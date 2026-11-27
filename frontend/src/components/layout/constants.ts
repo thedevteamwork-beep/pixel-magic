@@ -19,6 +19,7 @@ export const studioTools: readonly StudioLink[] = [
   { label: "Video", href: "/video", icon: "video" },
   { label: "Upscale", href: "/upscale", icon: "upscale" },
   { label: "Influencer", href: "/influencer", icon: "user" },
+  { label: "Marketing", href: "/marketing", icon: "megaphone" },
 ];
 
 /** Below the studios: where everything made in them is kept. */
@@ -36,6 +37,7 @@ export const headerContent: { links: NavLink[] } = {
     { label: "Video", href: "/video" },
     { label: "Upscale", href: "/upscale" },
     { label: "Influencer", href: "/influencer" },
+    { label: "Marketing", href: "/marketing" },
     { label: "Templates", href: "/#templates" },
     { label: "Models", href: "/#models" },
     { label: "Pricing", href: "/pricing" },
@@ -49,6 +51,7 @@ export const signedInLinks: NavLink[] = [
   { label: "Video", href: "/video" },
   { label: "Upscale", href: "/upscale" },
   { label: "Influencer", href: "/influencer" },
+  { label: "Marketing", href: "/marketing" },
   { label: "My creations", href: "/creations" },
   { label: "Pricing", href: "/pricing" },
 ];

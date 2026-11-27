@@ -1,0 +1,164 @@
+.workspace {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  height: calc(100dvh - var(--header-height));
+  min-height: 560px;
+  padding: 12px 16px 16px;
+  overflow: hidden;
+}
+
+.workspace:focus {
+  outline: none;
+}
+
+.canvas {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.header {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px 8px;
+}
+
+.header h1 {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.header p {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+
+.tabs button:hover {
+  color: var(--foreground);
+}
+
+.tabs button[aria-selected="true"] {
+  border-color: var(--border-strong);
+  background: var(--surface-raised);
+  color: var(--foreground);
+}
+
+.tabs button span {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 17px;
+  padding-inline: 4px;
+  border-radius: 5px;
+  background: var(--overlay-hover);
+  color: var(--subtle);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.panel {
+  flex: 1;
+  min-height: 0;
+  padding: 8px 18px 18px;
+  overflow-y: auto;
+}
+
+.empty {
+  padding: 48px 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+/* The composer bar's place until it is built; pinned under the canvas. */
+.composer {
+  flex-shrink: 0;
+  height: 92px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.error {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.error button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--primary-foreground, #fff);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs button {
+    transition: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .workspace {
+    height: auto;
+    padding: 10px 12px 0;
+    overflow: visible;
+  }
+
+  .canvas {
+    min-height: 520px;
+  }
+
+  .composer {
+    position: sticky;
+    bottom: 0;
+    margin-bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 5;
+  }
+}

@@ -1,0 +1,40 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  height: calc(100dvh - var(--header-height));
+  min-height: 560px;
+  padding: 20px 24px 16px;
+  overflow: hidden;
+}
+
+.title {
+  width: 240px;
+  height: 28px;
+}
+
+.tabs {
+  width: 220px;
+  height: 36px;
+}
+
+.grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.card {
+  height: 280px;
+  border-radius: 16px;
+}
+
+.composer {
+  flex-shrink: 0;
+  height: 92px;
+  border-radius: 16px;
+}
