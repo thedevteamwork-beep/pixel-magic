@@ -16,4 +16,5 @@ export const T = {
   creditAllocations: "app.credit_allocations",
   creditLedger: "app.credit_ledger",
   projects: "app.projects",
+  marketingRequests: "app.marketing_requests",
 } as const;
