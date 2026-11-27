@@ -15,6 +15,7 @@ import {
   type LibraryQuery,
   type PickedMedia,
 } from "@/lib/media-library/api";
+import { visibleParts } from "@/lib/media-library/view";
 import { Button } from "@/ui/Button";
 import { Modal } from "@/ui/Modal";
 import { MediaGrid } from "./MediaGrid";
@@ -202,6 +203,7 @@ function LibraryBody({ extraTabs = NO_TABS, onPick, onClose }: Omit<MediaLibrary
   }
 
   const empty = emptyText[tab.id];
+  const show = visibleParts(tab.id, status, items.length);
 
   return (
     <div className={styles.body}>
@@ -252,42 +254,41 @@ function LibraryBody({ extraTabs = NO_TABS, onPick, onClose }: Omit<MediaLibrary
             {message}
           </p>
         )}
-        {status === "error" ? (
+        {show.grid && (
+          <MediaGrid
+            items={items}
+            pickingKey={pickingKey}
+            uploading={uploading}
+            disabled={busy}
+            onUploadFile={show.uploadTile ? (file) => void uploadFile(file) : undefined}
+            onPick={(item) => void pick(item)}
+          />
+        )}
+        {show.error && (
           <div className={styles.status} role="alert">
             <span>Couldn&apos;t load your media.</span>
             <Button variant="outline" size="sm" onClick={() => change(() => setAttempt((count) => count + 1))}>
               Retry
             </Button>
           </div>
-        ) : (
-          <>
-            <MediaGrid
-              items={items}
-              pickingKey={pickingKey}
-              uploading={uploading}
-              disabled={busy}
-              onUploadFile={tab.id === "uploads" ? (file) => void uploadFile(file) : undefined}
-              onPick={(item) => void pick(item)}
-            />
-            {status === "loading" && <p className={styles.status}>Loading…</p>}
-            {status === "ready" && items.length === 0 && (
-              <p className={styles.status}>
-                <span>{empty?.text ?? "Nothing here yet."}</span>
-                {empty?.href && (
-                  <Link href={empty.href} onClick={onClose}>
-                    {empty.link}
-                  </Link>
-                )}
-              </p>
+        )}
+        {show.loading && <p className={styles.status}>Loading…</p>}
+        {show.empty && (
+          <p className={styles.status}>
+            <span>{empty?.text ?? "Nothing here yet."}</span>
+            {empty?.href && (
+              <Link href={empty.href} onClick={onClose}>
+                {empty.link}
+              </Link>
             )}
-            {nextCursor && (
-              <div className={styles.more}>
-                <Button variant="outline" size="sm" disabled={loadingMore} onClick={() => void loadMore()}>
-                  {loadingMore ? "Loading…" : "Load more"}
-                </Button>
-              </div>
-            )}
-          </>
+          </p>
+        )}
+        {nextCursor && (
+          <div className={styles.more}>
+            <Button variant="outline" size="sm" disabled={loadingMore} onClick={() => void loadMore()}>
+              {loadingMore ? "Loading…" : "Load more"}
+            </Button>
+          </div>
         )}
       </div>
     </div>
