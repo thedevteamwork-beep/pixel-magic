@@ -27,7 +27,7 @@ type Pending = { timer: ReturnType<typeof setTimeout>; run: () => Promise<void> 
 
 /** A saved item is not in the backend while sample mode is on. */
 let sampleCount = 0;
-const sampleId = () => `sample-${(sampleCount += 1)}`;
+export const sampleId = () => `sample-${(sampleCount += 1)}`;
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -330,6 +330,7 @@ export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
       createAvatar,
       editAvatar,
       removeAvatar,
+      removeLater,
       addReference,
       removeReference,
     }),
@@ -346,6 +347,7 @@ export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
       createAvatar,
       editAvatar,
       removeAvatar,
+      removeLater,
       addReference,
       removeReference,
     ],

@@ -17,12 +17,23 @@ import { referenceCap, referenceLimitMessage } from "@/lib/marketing/assets";
 import type { PickedMedia } from "@/lib/media-library/api";
 import {
   applyTemplate as applyTemplateToComposer,
+  changeFormat,
   initialComposer,
   type ComposerState,
 } from "@/lib/marketing/composer";
 import { referenceVideoModels } from "@/lib/marketing/api";
-import type { AdAvatar, AdProduct, AdSettings, GalleryTemplate, PresetAvatar } from "@/types/marketing";
+import type { PresetKind } from "./usePresetActions";
+import type {
+  AdAvatar,
+  AdFormat,
+  AdProduct,
+  AdSettings,
+  GalleryTemplate,
+  PresetAvatar,
+  PromptPreset,
+} from "@/types/marketing";
 import { useAssetActions } from "./useAssetActions";
+import { usePresetActions } from "./usePresetActions";
 
 export type MarketingView = "templates" | "ads";
 export type ModelsStatus = "loading" | "ready" | "error";
@@ -51,6 +62,10 @@ export type State = {
   productLoading: boolean;
   productError: string;
   avatarBusy: boolean;
+  // The user's saved hooks and settings (first page).
+  myHooks: PromptPreset[];
+  mySettings: PromptPreset[];
+  presetsStatus: AssetsStatus;
   notice: Notice | null;
 };
 
@@ -63,6 +78,13 @@ export type Action =
   | { type: "template"; template: GalleryTemplate }
   | { type: "product"; product?: AdProduct }
   | { type: "avatar"; avatar?: ComposerState["avatar"] }
+  | { type: "format"; format?: AdFormat }
+  | { type: "hook"; hook?: PromptPreset }
+  | { type: "setting"; setting?: PromptPreset }
+  | { type: "presets-loading" }
+  | { type: "presets-loaded"; hooks: PromptPreset[]; settings: PromptPreset[] }
+  | { type: "presets-failed" }
+  | { type: "preset-saved"; kind: PresetKind; preset: PromptPreset; select: boolean }
   | { type: "references"; references: ComposerState["references"] }
   | { type: "add-reference"; reference: ComposerState["references"][number] }
   | { type: "remove-reference"; index: number }
@@ -111,6 +133,9 @@ function initialState(sample: boolean): State {
     productLoading: false,
     productError: "",
     avatarBusy: false,
+    myHooks: [],
+    mySettings: [],
+    presetsStatus: "idle",
     notice: null,
   };
 }
@@ -123,6 +148,12 @@ function replaceOrAdd<T extends { projectId?: string }>(list: T[], item: T & { p
   return list.some((x) => x.projectId === item.projectId)
     ? list.map((x) => (x.projectId === item.projectId ? item : x))
     : [item, ...list];
+}
+
+function replaceMine(list: PromptPreset[], preset: PromptPreset): PromptPreset[] {
+  return list.some((x) => x.mineId === preset.mineId)
+    ? list.map((x) => (x.mineId === preset.mineId ? preset : x))
+    : [preset, ...list];
 }
 
 /** Sets the composer; photos past the model's reference cap (newest first) are dropped with a message. */
@@ -143,6 +174,25 @@ function reducer(state: State, action: Action): State {
   if (action.type === "template") return withComposer(state, applyTemplateToComposer(state.composer, action.template));
   if (action.type === "product") return { ...state, composer: { ...state.composer, product: action.product } };
   if (action.type === "avatar") return withComposer(state, { ...state.composer, avatar: action.avatar });
+  if (action.type === "format") return { ...state, composer: changeFormat(state.composer, action.format) };
+  if (action.type === "hook") return { ...state, composer: { ...state.composer, hook: action.hook } };
+  if (action.type === "setting") return { ...state, composer: { ...state.composer, setting: action.setting } };
+  if (action.type === "presets-loading") return { ...state, presetsStatus: "loading" };
+  if (action.type === "presets-failed") return { ...state, presetsStatus: "error" };
+  if (action.type === "presets-loaded") {
+    return { ...state, presetsStatus: "ready", myHooks: action.hooks, mySettings: action.settings };
+  }
+  if (action.type === "preset-saved") {
+    const { kind, preset, select } = action;
+    const key = kind === "hook" ? "hook" : "setting";
+    const listKey = kind === "hook" ? "myHooks" : "mySettings";
+    const inSlot = state.composer[key]?.mineId === preset.mineId;
+    return {
+      ...state,
+      [listKey]: replaceMine(state[listKey], preset),
+      composer: select || inSlot ? { ...state.composer, [key]: preset } : state.composer,
+    };
+  }
   if (action.type === "references") return withComposer(state, { ...state.composer, references: action.references });
   if (action.type === "add-reference") {
     const model = state.models.find((m) => m.key === state.composer.settings.modelKey);
@@ -178,11 +228,16 @@ function reducer(state: State, action: Action): State {
     return action.use || inSlot ? withComposer(next, { ...state.composer, avatar }) : next;
   }
   if (action.type === "hide") {
-    const inSlot = state.composer.product?.projectId === action.id;
+    const { composer } = state;
     return {
       ...state,
       hidden: [...state.hidden, action.id],
-      composer: inSlot ? { ...state.composer, product: undefined } : state.composer,
+      composer: {
+        ...composer,
+        product: composer.product?.projectId === action.id ? undefined : composer.product,
+        hook: composer.hook?.mineId === action.id ? undefined : composer.hook,
+        setting: composer.setting?.mineId === action.id ? undefined : composer.setting,
+      },
     };
   }
   if (action.type === "unhide") return { ...state, hidden: state.hidden.filter((id) => id !== action.id) };
@@ -192,6 +247,8 @@ function reducer(state: State, action: Action): State {
       hidden: state.hidden.filter((id) => id !== action.id),
       products: state.products.filter((p) => p.projectId !== action.id),
       avatars: state.avatars.filter((a) => a.projectId !== action.id),
+      myHooks: state.myHooks.filter((p) => p.mineId !== action.id),
+      mySettings: state.mySettings.filter((p) => p.mineId !== action.id),
     };
   }
   if (action.type === "product-loading") {
@@ -215,16 +272,22 @@ export type SavedAvatar = AdAvatar & { projectId: string };
 
 type AssetActions = ReturnType<typeof useAssetActions>;
 
-type MarketingValue = AssetActions & {
-  state: State;
-  dispatch: Dispatch<Action>;
-  /** Saved products and avatars, without the ones whose removal can still be undone. */
-  products: AdProduct[];
-  avatars: SavedAvatar[];
-  applyTemplate: (template: GalleryTemplate) => void;
-  retryModels: () => void;
-  selectedModel: PublicModel | undefined;
-};
+type PresetActions = ReturnType<typeof usePresetActions>;
+
+type MarketingValue = AssetActions &
+  PresetActions & {
+    state: State;
+    dispatch: Dispatch<Action>;
+    /** Saved products and avatars, without the ones whose removal can still be undone. */
+    products: AdProduct[];
+    avatars: SavedAvatar[];
+    /** Saved hooks and settings, without the ones whose deletion can still be undone. */
+    myHooks: PromptPreset[];
+    mySettings: PromptPreset[];
+    applyTemplate: (template: GalleryTemplate) => void;
+    retryModels: () => void;
+    selectedModel: PublicModel | undefined;
+  };
 
 const MarketingContext = createContext<MarketingValue | null>(null);
 
@@ -251,6 +314,7 @@ export function MarketingProvider({ sample, children }: { sample: boolean; child
 
   const applyTemplate = useCallback((template: GalleryTemplate) => dispatch({ type: "template", template }), []);
   const assetActions = useAssetActions(dispatch, sample);
+  const presetActions = usePresetActions(dispatch, sample, assetActions.removeLater);
 
   const products = useMemo(
     () => state.products.filter((p) => !state.hidden.includes(p.projectId)),
@@ -261,14 +325,46 @@ export function MarketingProvider({ sample, children }: { sample: boolean; child
     [state.avatars, state.hidden],
   );
 
+  const myHooks = useMemo(
+    () => state.myHooks.filter((p) => !p.mineId || !state.hidden.includes(p.mineId)),
+    [state.myHooks, state.hidden],
+  );
+  const mySettings = useMemo(
+    () => state.mySettings.filter((p) => !p.mineId || !state.hidden.includes(p.mineId)),
+    [state.mySettings, state.hidden],
+  );
+
   const selectedModel = useMemo(
     () => state.models.find((m) => m.key === state.composer.settings.modelKey),
     [state.models, state.composer.settings.modelKey],
   );
 
   const value = useMemo(
-    () => ({ ...assetActions, state, dispatch, products, avatars, applyTemplate, retryModels, selectedModel }),
-    [assetActions, state, products, avatars, applyTemplate, retryModels, selectedModel],
+    () => ({
+      ...assetActions,
+      ...presetActions,
+      state,
+      dispatch,
+      products,
+      avatars,
+      myHooks,
+      mySettings,
+      applyTemplate,
+      retryModels,
+      selectedModel,
+    }),
+    [
+      assetActions,
+      presetActions,
+      state,
+      products,
+      avatars,
+      myHooks,
+      mySettings,
+      applyTemplate,
+      retryModels,
+      selectedModel,
+    ],
   );
 
   return <MarketingContext value={value}>{children}</MarketingContext>;
