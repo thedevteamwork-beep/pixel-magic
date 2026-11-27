@@ -20,7 +20,7 @@ const PAGE_SIZE = 24;
 export type WritePromptBody = {
   mode: "advertisement";
   brief: string;
-  duration: "8";
+  duration: string;
   charactersLimit: number;
   productUploadId: string;
   avatarUploadId?: string;
@@ -175,9 +175,9 @@ export function adFromView(v: ProjectView): SavedAd | null {
   return { projectId: v.projectId, title: v.title, data, createdAt: v.createdAt };
 }
 
-/** Models that take reference images and make a video, Seedance 2.5 first. */
+/** Video models with a reference images field, Seedance 2.5 first and the rest in list order. */
 export function referenceVideoModels(models: PublicModel[]): PublicModel[] {
-  const list = models.filter((m) => m.category.includes("reference-to-video"));
+  const list = models.filter((m) => m.kind === "video" && m.input.reference_images?.type === "image");
   return [...list.filter((m) => m.key === SEEDANCE_KEY), ...list.filter((m) => m.key !== SEEDANCE_KEY)];
 }
 

@@ -41,15 +41,46 @@ const seedance: PublicModel = {
   operation: "generate",
   name: "Seedance 2.5",
   kind: "video",
-  category: ["image-to-video", "text-to-video", "reference-to-video"],
+  category: ["image-to-video", "text-to-video"],
   description: "",
   credits: { min: 1, max: 2 },
   input: {
     prompt: text(5000),
     reference_images: refs(4),
     resolution: choice(["480p", "720p"], "720p"),
-    duration: choice(["4", "5", "8", "10"], "5"),
-    aspect_ratio: choice(["21:9", "16:9", "9:16"], "16:9"),
+    duration: choice(
+      [
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+        "16",
+        "17",
+        "18",
+        "19",
+        "20",
+        "21",
+        "22",
+        "23",
+        "24",
+        "25",
+        "26",
+        "27",
+        "28",
+        "29",
+        "30",
+      ],
+      "5",
+    ),
+    aspect_ratio: choice(["21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], "16:9"),
     audio: { type: "boolean", description: "", default: true },
   },
 };
@@ -62,12 +93,21 @@ const kling: PublicModel = {
   input: {
     prompt: text(2500),
     reference_images: refs(4),
-    resolution: choice(["720p", "1080p"], "1080p"),
-    duration: choice(["3", "5", "8"], "5"),
-    aspect_ratio: choice(["16:9", "9:16"], "16:9"),
+    resolution: choice(["720p", "1080p", "2160p"], "1080p"),
+    duration: choice(["3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15"], "5"),
+    aspect_ratio: choice(["16:9", "9:16", "1:1"], "16:9"),
+    audio: { type: "boolean", description: "", default: false },
   },
 };
-const imageModel: PublicModel = { ...seedance, key: "nano_generate", kind: "image", category: ["text-to-image"] };
+const silent: PublicModel = { ...kling, key: "silent_generate", input: { ...kling.input } };
+delete silent.input.audio;
+const noRefs: PublicModel = { ...kling, key: "plain_generate", input: { prompt: text(2500) } };
+const imageModel: PublicModel = {
+  ...seedance,
+  key: "nano_generate",
+  kind: "image",
+  category: ["text-to-image"],
+};
 
 const settings = {
   modelKey: "seedance25_generate",
@@ -100,8 +140,8 @@ describe("promptLimit", () => {
 });
 
 describe("referenceVideoModels", () => {
-  it("lists reference-to-video models with Seedance 2.5 first", () => {
-    const list = referenceVideoModels([kling, imageModel, seedance]);
+  it("lists video models with reference images, Seedance 2.5 first, dropping the rest", () => {
+    const list = referenceVideoModels([kling, imageModel, noRefs, seedance]);
     expect(list.map((m) => m.key)).toEqual(["seedance25_generate", "klingO3Ref_generate"]);
   });
 });
@@ -119,9 +159,10 @@ describe("adJobInput", () => {
   });
 
   it("cuts references to the model's limit and has no audio without the field", () => {
-    const input = adJobInput(kling, { prompt: "hi", uploadIds: ids(5), settings });
+    const input = adJobInput(silent, { prompt: "hi", uploadIds: ids(5), settings });
     expect(input.reference_images).toEqual(ids(4));
     expect("audio" in input).toBe(false);
+    expect(adJobInput(kling, { prompt: "hi", uploadIds: [], settings }).audio).toBe(true);
   });
 });
 
@@ -201,7 +242,7 @@ describe("requests", () => {
     const body = {
       mode: "advertisement" as const,
       brief: "b",
-      duration: "8" as const,
+      duration: "12",
       charactersLimit: 4800,
       productUploadId: "u",
       referenceUploadIds: [],
