@@ -10,6 +10,7 @@ import {
   productFromView,
   updateMarketing,
 } from "@/lib/marketing/api";
+import { createLatest } from "@/lib/marketing/assets";
 import { sampleProduct } from "@/lib/marketing/samples";
 import type { PickedMedia } from "@/lib/media-library/api";
 import { uploadFromUrl } from "@/lib/media-library/files";
@@ -35,8 +36,8 @@ function wait(ms: number): Promise<void> {
 /** The product and avatar actions of the Marketing Studio. All are stable, so they never restart a child effect. */
 export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
   const assets = useRef<Promise<void> | null>(null);
-  const importToken = useRef(0);
-  const avatarToken = useRef(0);
+  const productImports = useRef(createLatest());
+  const avatarRequests = useRef(createLatest());
   const pending = useRef(new Map<string, Pending>());
 
   // A removal still waiting out its Undo is sent when the studio closes.
@@ -81,21 +82,29 @@ export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
     return (assets.current = load);
   }, [dispatch, sample]);
 
+  /** Something else fills the product slot: a link still loading must not replace it, and its spinner goes. */
+  const takeSlot = useCallback(() => {
+    productImports.current.cancel();
+    dispatch({ type: "product-loading", loading: false });
+  }, [dispatch]);
+
   const pickProduct = useCallback(
     (product: AdProduct) => {
-      importToken.current += 1;
-      dispatch({ type: "product-loading", loading: false });
+      takeSlot();
       dispatch({ type: "product", product });
     },
-    [dispatch],
+    [dispatch, takeSlot],
   );
 
-  const clearProduct = useCallback(() => dispatch({ type: "product" }), [dispatch]);
+  const clearProduct = useCallback(() => {
+    takeSlot();
+    dispatch({ type: "product" });
+  }, [dispatch, takeSlot]);
 
   /** Reads a product from a link. False when it failed, so the picker can open with the message and the upload option. */
   const importProductLink = useCallback(
     async (url: string): Promise<boolean> => {
-      const token = (importToken.current += 1);
+      const token = productImports.current.start();
       dispatch({ type: "product-loading", loading: true });
       try {
         let product: AdProduct;
@@ -105,12 +114,12 @@ export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
         } else {
           product = await importProduct(api, url);
         }
-        if (token !== importToken.current) return true;
+        if (!productImports.current.isCurrent(token)) return true;
         dispatch({ type: "product-loading", loading: false });
         dispatch({ type: "product-saved", product, use: true });
         return true;
       } catch (error) {
-        if (token !== importToken.current) return true;
+        if (!productImports.current.isCurrent(token)) return true;
         const message = error instanceof ApiError && error.status === 422 ? IMPORT_FAILED : messageForError(error);
         dispatch({ type: "product-loading", loading: false, error: message });
         return false;
@@ -130,6 +139,7 @@ export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
   const uploadProduct = useCallback(
     async (media: PickedMedia, name: string, description: string): Promise<void> => {
       if (!media.uploadId) throw new Error("This photo isn't ready. Choose it again.");
+      takeSlot();
       if (sample) {
         const product: AdProduct = {
           projectId: sampleId(),
@@ -146,7 +156,7 @@ export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
       if (!product) throw new Error("Couldn't save this product. Try again.");
       dispatch({ type: "product-saved", product, use: true });
     },
-    [dispatch, sample, save],
+    [dispatch, sample, save, takeSlot],
   );
 
   const editProduct = useCallback(
@@ -204,14 +214,14 @@ export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
   );
 
   const clearAvatar = useCallback(() => {
-    avatarToken.current += 1;
+    avatarRequests.current.cancel();
     dispatch({ type: "avatar-busy", busy: false });
     dispatch({ type: "avatar" });
   }, [dispatch]);
 
   const pickAvatar = useCallback(
     async (choice: AvatarChoice): Promise<void> => {
-      const token = (avatarToken.current += 1);
+      const token = avatarRequests.current.start();
       const fail = () => {
         dispatch({ type: "avatar-busy", busy: false });
         dispatch({ type: "avatar" });
@@ -236,11 +246,11 @@ export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
       dispatch({ type: "avatar-busy", busy: true });
       try {
         const uploadId = sample ? "sample-upload" : await uploadFromUrl(preset.url, `${preset.name}.jpg`);
-        if (token !== avatarToken.current) return;
+        if (!avatarRequests.current.isCurrent(token)) return;
         dispatch({ type: "avatar-busy", busy: false });
         dispatch({ type: "avatar", avatar: { url: preset.url, name: preset.name, uploadId, source: "preset" } });
       } catch {
-        if (token === avatarToken.current) fail();
+        if (avatarRequests.current.isCurrent(token)) fail();
       }
     },
     [dispatch, notify, sample],
@@ -249,7 +259,8 @@ export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
   const createAvatar = useCallback(
     async (media: PickedMedia, name: string, description: string): Promise<void> => {
       if (!media.uploadId) throw new Error("This photo isn't ready. Choose it again.");
-      avatarToken.current += 1;
+      avatarRequests.current.cancel();
+      dispatch({ type: "avatar-busy", busy: false });
       if (sample) {
         const avatar: SavedAvatar = {
           projectId: sampleId(),

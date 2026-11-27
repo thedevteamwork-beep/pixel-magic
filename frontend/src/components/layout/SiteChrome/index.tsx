@@ -6,7 +6,7 @@ import { StudioShell } from "@/components/layout/StudioShell";
 
 const authRoutes = new Set(["/sign-in", "/sign-up", "/forgot-password", "/reset-password"]);
 /** Full-height tools: the studio rail beside them (when `SHOW_STUDIO_RAIL` is on), no footer. */
-const studioRoutes = new Set(["/image", "/video", "/upscale", "/influencer"]);
+const studioRoutes = new Set(["/image", "/video", "/upscale", "/influencer", "/marketing"]);
 
 /** Server-rendered page content remains a slot; only chrome selection is client-side. */
 export function SiteChrome({

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PublicModel } from "@/lib/api/types";
-import { nameFromFile, referenceCap } from "./assets";
+import { createLatest, nameFromFile, referenceCap } from "./assets";
 
 function model(maxItems: number): PublicModel {
   return {
@@ -45,5 +45,22 @@ describe("nameFromFile", () => {
   it("drops the extension", () => {
     expect(nameFromFile("Red mug.JPG")).toBe("Red mug");
     expect(nameFromFile("Uploaded photo")).toBe("Uploaded photo");
+  });
+});
+
+describe("createLatest", () => {
+  it("only the newest request is current", () => {
+    const latest = createLatest();
+    const first = latest.start();
+    const second = latest.start();
+    expect(latest.isCurrent(first)).toBe(false);
+    expect(latest.isCurrent(second)).toBe(true);
+  });
+
+  it("cancel makes a pending request stale", () => {
+    const latest = createLatest();
+    const token = latest.start();
+    latest.cancel();
+    expect(latest.isCurrent(token)).toBe(false);
   });
 });
