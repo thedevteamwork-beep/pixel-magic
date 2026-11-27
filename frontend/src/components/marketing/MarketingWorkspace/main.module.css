@@ -134,7 +134,7 @@
   border: 0;
   border-radius: 9px;
   background: var(--primary);
-  color: var(--primary-foreground, #fff);
+  color: var(--primary-foreground);
   font-weight: 500;
 }
 
