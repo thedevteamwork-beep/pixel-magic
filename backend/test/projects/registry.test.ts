@@ -154,7 +154,7 @@ describe("marketing types", () => {
         referenceUploadIds: [uploadId],
         userPrompt: "go",
         model: "veo",
-        duration: 8,
+        duration: "8",
         aspectRatio: "9:16",
         resolution: "720p",
         audio: true,
@@ -210,5 +210,15 @@ describe("marketing types", () => {
         avatar: { name: "Mia", uploadId, source: "other" },
       }),
     ).toThrow(ZodError);
+  });
+
+  it("takes duration as a string, such as 15", () => {
+    const base = cases[4]!.minimal;
+    expect(marketingAd.data.parse({ ...base, duration: "15" })).toMatchObject({
+      duration: "15",
+    });
+    expect(() => marketingAd.data.parse({ ...base, duration: 8 })).toThrow(
+      ZodError,
+    );
   });
 });

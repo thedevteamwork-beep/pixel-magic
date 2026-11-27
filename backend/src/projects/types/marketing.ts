@@ -71,7 +71,7 @@ export const marketingAd: ProjectTypeDefinition = {
     referenceUploadIds: z.array(z.string().uuid()).max(4).default([]),
     userPrompt: z.string().max(5000).default(""),
     model: z.string().max(80),
-    duration: z.number().max(10).optional(),
+    duration: z.string().max(10).optional(),
     aspectRatio: z.string().max(10).optional(),
     resolution: z.string().max(10).optional(),
     audio: z.boolean().optional(),
