@@ -63,6 +63,11 @@ const baseSchema = z.object({
   RENEWAL_GRACE_MINUTES: int(60, 0),
   SUPABASE_SECRET_KEY: z.string().min(1),
   FAL_KEY: z.string().min(1),
+  /** Optional: without it the marketing studio is unavailable. */
+  GEMINI_API_KEY: optionalString(),
+  MARKETING_PROMPT_MODEL: z.string().min(1).default("gemini-3.1-flash-lite"),
+  MARKETING_PROMPTS_PER_HOUR: int(120, 1),
+  MARKETING_IMPORTS_PER_HOUR: int(30, 1),
   API_PUBLIC_URL: baseUrl(),
   WORKER_URL: baseUrl(),
   STORAGE_BUCKET_INPUTS: z.string().min(1).default("inputs"),

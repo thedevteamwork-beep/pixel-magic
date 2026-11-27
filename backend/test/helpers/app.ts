@@ -7,6 +7,7 @@ import { listModels } from "../../src/models/registry.js";
 import { loadCreditMapping } from "../../src/services/credits/estimate.js";
 import { FakePaddle } from "../fakes/paddle.js";
 import { FakeFal } from "../fakes/fal.js";
+import { FakeGemini } from "../fakes/gemini.js";
 import { FakeQueue } from "../fakes/tasks.js";
 import { FakeStorage } from "../fakes/storage.js";
 import { testJwks } from "./auth.js";
@@ -71,6 +72,9 @@ export function makeDeps(overrides: Partial<Deps> = {}): {
     RENEWAL_GRACE_MINUTES: 60,
     SUPABASE_SECRET_KEY: "test-supabase-secret",
     FAL_KEY: "test-fal-key",
+    MARKETING_PROMPT_MODEL: "gemini-3.1-flash-lite",
+    MARKETING_PROMPTS_PER_HOUR: 120,
+    MARKETING_IMPORTS_PER_HOUR: 30,
     API_PUBLIC_URL: "https://api.test",
     WORKER_URL: "https://worker.test",
     STORAGE_BUCKET_INPUTS: "inputs",
@@ -94,6 +98,7 @@ export function makeDeps(overrides: Partial<Deps> = {}): {
     paddle,
     storage,
     fal,
+    gemini: new FakeGemini(),
     queue,
     falKeys: testFalKeys,
     clock,

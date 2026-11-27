@@ -6,6 +6,7 @@ import {
   createFalKeySource,
   type FalPublicKeys,
 } from "./clients/falWebhook.js";
+import { createGeminiClient, type GeminiClient } from "./clients/gemini.js";
 import { createPaddleClient, type PaddleClient } from "./clients/paddle.js";
 import {
   createSupabaseStorage,
@@ -29,6 +30,8 @@ export type Deps = {
   paddle: PaddleClient;
   storage: StorageClient;
   fal: FalClient;
+  /** Null when GEMINI_API_KEY is not set. */
+  gemini: GeminiClient | null;
   falKeys: FalPublicKeys;
   queue: TaskQueue;
   clock: Clock;
@@ -51,6 +54,7 @@ export function createDeps(config: Config): Deps {
     paddle: createPaddleClient(config),
     storage: createSupabaseStorage(config),
     fal: createFalClient(config),
+    gemini: createGeminiClient(config),
     falKeys: createFalKeySource(config.FAL_JWKS_URL, systemClock),
     queue: createTaskQueue(config, logger),
     clock: systemClock,

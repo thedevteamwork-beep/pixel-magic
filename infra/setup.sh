@@ -20,6 +20,7 @@ SECRET_NAMES=(
   "DATABASE_MIGRATION_URL:pm-database-migration-url"
   "SUPABASE_SECRET_KEY:pm-supabase-secret-key"
   "FAL_KEY:pm-fal-key"
+  "GEMINI_API_KEY:pm-gemini-api-key"
   "PADDLE_API_KEY:pm-paddle-api-key"
   "PADDLE_WEBHOOK_SECRET:pm-paddle-webhook-secret"
 )
@@ -56,7 +57,7 @@ load_settings() {
 require_settings() {
   local name
   for name in GCP_PROJECT_ID GCP_REGION SUPABASE_URL DATABASE_URL \
-    DATABASE_MIGRATION_URL SUPABASE_SECRET_KEY FAL_KEY PADDLE_API_KEY \
+    DATABASE_MIGRATION_URL SUPABASE_SECRET_KEY FAL_KEY GEMINI_API_KEY PADDLE_API_KEY \
     PADDLE_WEBHOOK_SECRET; do
     [ -n "${!name:-}" ] || fail "required value is empty: $name (set it in $ENV_FILE)"
   done
