@@ -10,6 +10,7 @@ import { FakeFal } from "../fakes/fal.js";
 import { FakeGemini } from "../fakes/gemini.js";
 import { FakeQueue } from "../fakes/tasks.js";
 import { FakeStorage } from "../fakes/storage.js";
+import { FakeWeb } from "../fakes/web.js";
 import { testJwks } from "./auth.js";
 import { TEST_DATABASE_URL, testDb } from "./db.js";
 import { testFalKeys } from "./falWebhook.js";
@@ -43,6 +44,7 @@ export function makeDeps(overrides: Partial<Deps> = {}): {
   storage: FakeStorage;
   fal: FakeFal;
   queue: FakeQueue;
+  web: FakeWeb;
   clock: TestClock;
   logs: Array<Record<string, unknown>>;
 } {
@@ -100,6 +102,7 @@ export function makeDeps(overrides: Partial<Deps> = {}): {
     fal,
     gemini: new FakeGemini(),
     queue,
+    web: new FakeWeb(),
     falKeys: testFalKeys,
     clock,
     jwks: testJwks,
@@ -116,6 +119,7 @@ export function makeDeps(overrides: Partial<Deps> = {}): {
     storage: deps.storage as FakeStorage,
     fal: deps.fal as FakeFal,
     queue: deps.queue as FakeQueue,
+    web: deps.web as FakeWeb,
     clock,
     logs,
   };

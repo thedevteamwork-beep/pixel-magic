@@ -13,6 +13,7 @@ import {
   type StorageClient,
 } from "./clients/storage.js";
 import { createTaskQueue, type TaskQueue } from "./clients/tasks.js";
+import { createWebFetcher, type WebFetcher } from "./clients/web.js";
 import { DEFAULT_TIERED_CREDIT_MAPPING } from "./credits/defaultTieredCreditMapping.js";
 import type { TieredCreditMapping } from "./credits/tieredCredits.js";
 import type { Config } from "./config.js";
@@ -34,6 +35,8 @@ export type Deps = {
   gemini: GeminiClient | null;
   falKeys: FalPublicKeys;
   queue: TaskQueue;
+  /** Fetches outside links, refusing private and metadata addresses. */
+  web: WebFetcher;
   clock: Clock;
   jwks: JWTVerifyGetKey;
   creditMapping: TieredCreditMapping;
@@ -57,6 +60,7 @@ export function createDeps(config: Config): Deps {
     gemini: createGeminiClient(config),
     falKeys: createFalKeySource(config.FAL_JWKS_URL, systemClock),
     queue: createTaskQueue(config, logger),
+    web: createWebFetcher(),
     clock: systemClock,
     jwks: createRemoteJWKSet(
       new URL(`${config.SUPABASE_URL}/auth/v1/.well-known/jwks.json`),
