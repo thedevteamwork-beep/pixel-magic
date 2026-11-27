@@ -1,5 +1,6 @@
 "use client";
 
+import { Composer } from "../Composer";
 import { MarketingProvider, useMarketing, type MarketingView } from "../MarketingContext";
 import { MarketingSkeleton } from "../MarketingSkeleton";
 import { TemplatesView } from "../TemplatesView";
@@ -73,8 +74,7 @@ function Studio() {
           {state.view === "ads" && <p className={styles.empty}>Your ads will appear here.</p>}
         </div>
       </section>
-      {/* The composer bar goes here. */}
-      <div className={styles.composer} aria-hidden="true" />
+      <Composer />
     </main>
   );
 }

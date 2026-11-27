@@ -107,15 +107,6 @@
   text-align: center;
 }
 
-/* The composer bar's place until it is built; pinned under the canvas. */
-.composer {
-  flex-shrink: 0;
-  height: 92px;
-  border: 1px solid var(--border);
-  border-radius: 16px;
-  background: var(--surface);
-}
-
 .error {
   display: flex;
   flex: 1;
@@ -153,12 +144,5 @@
 
   .canvas {
     min-height: 520px;
-  }
-
-  .composer {
-    position: sticky;
-    bottom: 0;
-    margin-bottom: max(12px, env(safe-area-inset-bottom));
-    z-index: 5;
   }
 }
