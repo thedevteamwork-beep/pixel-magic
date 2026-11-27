@@ -44,3 +44,24 @@ export type PresetAvatar = {
   url: string;
   description?: string;
 };
+
+export type AdAsset = { url: string; name: string; description?: string; uploadId?: string };
+
+export type TokenAssignment = {
+  token: string;
+  kind: "product" | "avatar" | "reference";
+  url: string;
+  name: string;
+  description?: string;
+};
+
+export type BriefInput = {
+  galleryTemplate?: GalleryTemplate;
+  format?: AdFormat;
+  hook?: PromptPreset;
+  setting?: PromptPreset;
+  product?: AdAsset;
+  avatar?: AdAsset;
+  references: readonly AdAsset[];
+  userPrompt: string;
+};

@@ -1,0 +1,69 @@
+import type { AdAsset, TokenAssignment } from "@/types/marketing";
+
+const IMAGE_TOKEN_REGEX = /@image(\d+)/gi;
+
+type TokenParts = { product?: AdAsset; avatar?: AdAsset; references: readonly AdAsset[] };
+
+// Product is @Image1, avatar is @Image2 when present, references continue after them.
+export function imageTokenAssignments({ product, avatar, references }: TokenParts): TokenAssignment[] {
+  const list: TokenAssignment[] = [];
+
+  if (product?.url) {
+    list.push({
+      token: "@Image1",
+      kind: "product",
+      url: product.url,
+      name: product.name || "Product",
+      description: product.description || "",
+    });
+  }
+
+  if (avatar?.url) {
+    list.push({ token: "@Image2", kind: "avatar", url: avatar.url, name: avatar.name || "Avatar" });
+  }
+
+  const start = avatar?.url ? 3 : product?.url ? 2 : 1;
+  references
+    .filter((image) => image?.url)
+    .forEach((image, index) => {
+      list.push({
+        token: `@Image${start + index}`,
+        kind: "reference",
+        url: image.url,
+        name: image.name || `Reference ${index + 1}`,
+      });
+    });
+
+  return list;
+}
+
+// The same image added twice gets a different key each time.
+function assetKeys(list: TokenAssignment[]): string[] {
+  const seen = new Map<string, number>();
+  return list.map((item) => {
+    const base = `${item.kind}:${item.url}`;
+    const count = seen.get(base) ?? 0;
+    seen.set(base, count + 1);
+    return `${base}:${count}`;
+  });
+}
+
+// Renumbers existing @ImageN mentions in one pass. It never inserts tokens.
+export function retokenizePrompt(prompt: string, before: TokenAssignment[], after: TokenAssignment[]): string {
+  const afterByKey = new Map<string, TokenAssignment>();
+  assetKeys(after).forEach((key, index) => afterByKey.set(key, after[index]));
+
+  const replacements = new Map<string, string>();
+  assetKeys(before).forEach((key, index) => {
+    const next = afterByKey.get(key);
+    if (!next || next.token === before[index].token) return;
+    replacements.set(before[index].token.toLowerCase(), next.token);
+  });
+
+  if (!replacements.size) return prompt;
+
+  return String(prompt || "").replace(
+    IMAGE_TOKEN_REGEX,
+    (match, tokenNumber) => replacements.get(`@image${tokenNumber}`) ?? match,
+  );
+}
