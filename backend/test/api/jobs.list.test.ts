@@ -268,6 +268,29 @@ describe("GET /v1/jobs", () => {
     });
   });
 
+  it.each(["asc", "desc"] as const)(
+    "pages each job once with microsecond timestamps, order=%s",
+    async (order) => {
+      const made: string[] = [];
+      for (const us of ["123456", "123457", "123458"]) {
+        const id = await addJob(userId, 1);
+        await testDb(T.jobs)
+          .where({ id })
+          .update({ created_at: `2026-03-10 12:00:00.${us}+00` });
+        made.push(id);
+      }
+      const seen: string[] = [];
+      let query = `?limit=1&order=${order}`;
+      for (let i = 0; i < 5; i++) {
+        const res = await list(query);
+        seen.push(...ids(res));
+        if (!res.body.nextCursor) break;
+        query = `?limit=1&order=${order}&cursor=${res.body.nextCursor}`;
+      }
+      expect(seen).toEqual(order === "asc" ? made : [...made].reverse());
+    },
+  );
+
   it("needs a login", async () => {
     const res = await request(createApp(h.deps)).get("/v1/jobs");
     expect(res.status).toBe(401);

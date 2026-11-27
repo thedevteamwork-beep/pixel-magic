@@ -1,5 +1,9 @@
 import type { Knex } from "knex";
-import type { PageCursor } from "../../services/jobs/cursor.js";
+import {
+  cursorAtSql,
+  type PageCursor,
+  type WithCursorAt,
+} from "../../services/jobs/cursor.js";
 import type { UploadRow } from "../rows.js";
 import { T } from "../tables.js";
 
@@ -56,8 +60,9 @@ export async function listUserUploads(
     since?: Date;
     mimeTypes: readonly string[];
   },
-): Promise<UploadRow[]> {
+): Promise<WithCursorAt<UploadRow>[]> {
   const query = db(T.uploads)
+    .select("*", db.raw(cursorAtSql("created_at")))
     .where("user_id", userId)
     .whereIn("mime_type", p.mimeTypes)
     .orderBy([
@@ -68,7 +73,10 @@ export async function listUserUploads(
   if (p.since) query.where("created_at", ">=", p.since);
   if (p.before) {
     const op = p.order === "asc" ? ">" : "<";
-    query.whereRaw(`(created_at, id) ${op} (?, ?)`, [p.before.at, p.before.id]);
+    query.whereRaw(`(created_at, id) ${op} (?::timestamptz, ?)`, [
+      p.before.at,
+      p.before.id,
+    ]);
   }
   return query;
 }

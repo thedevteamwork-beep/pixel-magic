@@ -132,3 +132,44 @@ describe("GET /v1/uploads", () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe("GET /v1/uploads paging with microsecond timestamps", () => {
+  it.each(["asc", "desc"] as const)(
+    "pages each row once, order=%s",
+    async (order) => {
+      await resetDb();
+      await seedTestCatalog(testDb);
+      const h = makeDeps();
+      const userId = await insertProfile(testDb);
+      const made: string[] = [];
+      for (const us of ["123456", "123457", "123458"]) {
+        const id = randomUUID();
+        made.push(id);
+        await testDb(T.uploads).insert({
+          id,
+          user_id: userId,
+          bucket: "inputs",
+          path: `${userId}/${id}`,
+          mime_type: "image/png",
+          size_bytes: 1,
+          status: "ready",
+          created_at: `2026-03-10 12:00:00.${us}+00`,
+          updated_at: `2026-03-10 12:00:00.${us}+00`,
+        });
+      }
+      const seen: string[] = [];
+      let query = `?limit=1&order=${order}`;
+      for (let i = 0; i < 5; i++) {
+        const res = await request(createApp(h.deps))
+          .get(`/v1/uploads${query}`)
+          .set(await authHeader(userId));
+        seen.push(
+          ...res.body.items.map((x: { uploadId: string }) => x.uploadId),
+        );
+        if (!res.body.nextCursor) break;
+        query = `?limit=1&order=${order}&cursor=${res.body.nextCursor}`;
+      }
+      expect(seen).toEqual(order === "asc" ? made : [...made].reverse());
+    },
+  );
+});

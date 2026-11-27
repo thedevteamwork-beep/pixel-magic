@@ -1,7 +1,11 @@
 import type { Knex } from "knex";
 import type { JobRow, JobStatus } from "../rows.js";
 import { ACTIVE_JOB_STATUSES } from "../rows.js";
-import type { PageCursor } from "../../services/jobs/cursor.js";
+import {
+  cursorAtSql,
+  type PageCursor,
+  type WithCursorAt,
+} from "../../services/jobs/cursor.js";
 import { T } from "../tables.js";
 
 type Db = Knex | Knex.Transaction;
@@ -78,10 +82,10 @@ export async function listUserJobs(
     /** Only jobs in a project of this type. */
     projectType?: string;
   },
-): Promise<JobRow[]> {
+): Promise<WithCursorAt<JobRow>[]> {
   const order = p.order ?? "desc";
   const query = db(T.jobs)
-    .select(`${T.jobs}.*`)
+    .select(`${T.jobs}.*`, db.raw(cursorAtSql(`${T.jobs}.created_at`)))
     .where(`${T.jobs}.user_id`, userId)
     .orderBy([
       { column: `${T.jobs}.created_at`, order },
@@ -98,10 +102,10 @@ export async function listUserJobs(
   }
   if (p.before) {
     const op = order === "asc" ? ">" : "<";
-    query.whereRaw(`(${T.jobs}.created_at, ${T.jobs}.id) ${op} (?, ?)`, [
-      p.before.at,
-      p.before.id,
-    ]);
+    query.whereRaw(
+      `(${T.jobs}.created_at, ${T.jobs}.id) ${op} (?::timestamptz, ?)`,
+      [p.before.at, p.before.id],
+    );
   }
   return query;
 }

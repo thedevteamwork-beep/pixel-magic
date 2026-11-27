@@ -9,7 +9,11 @@ import { AppError } from "../../../lib/errors.js";
 import { listModels } from "../../../models/registry.js";
 import type { ModelKind } from "../../../models/types.js";
 import { checkSubmittedJob } from "../../../services/jobs/checkJob.js";
-import { decodeCursor, encodeCursor } from "../../../services/jobs/cursor.js";
+import {
+  decodeCursor,
+  encodeCursor,
+  withoutCursorAt,
+} from "../../../services/jobs/cursor.js";
 import { createJob, jobView, jobViews } from "../../../services/jobs/jobs.js";
 import { validate } from "../../middlewares/validate.js";
 
@@ -82,13 +86,14 @@ export function jobsRoutes(deps: Deps): Router {
       since,
       projectType,
     });
-    const page = rows.slice(0, limit);
-    const last = page[page.length - 1];
+    const fetched = rows.slice(0, limit);
+    const last = fetched[fetched.length - 1];
+    const page = fetched.map(withoutCursorAt);
     res.json({
       jobs: await jobViews(deps, page),
       nextCursor:
         rows.length > limit
-          ? encodeCursor({ at: last.created_at, id: last.id })
+          ? encodeCursor({ at: last.cursor_at, id: last.id })
           : null,
     });
   });
