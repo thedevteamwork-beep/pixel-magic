@@ -2,7 +2,7 @@ import express, { Router } from "express";
 import { z } from "zod";
 import type { Deps } from "../../../deps.js";
 import {
-  TEMPLATE_MEDIA_PREFIX,
+  isTemplateMediaUrl,
   adaptTemplatePrompt,
   writeAdvertisementPrompt,
 } from "../../../services/marketing/writePrompt.js";
@@ -21,7 +21,7 @@ const promptBody = z.discriminatedUnion("mode", [
       .string()
       .url()
       .max(2048)
-      .startsWith(TEMPLATE_MEDIA_PREFIX)
+      .refine(isTemplateMediaUrl)
       .optional(),
   }),
   z.strictObject({

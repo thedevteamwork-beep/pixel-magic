@@ -12,6 +12,29 @@ import {
 
 export const TEMPLATE_MEDIA_PREFIX =
   "https://cdn.pixelbin.io/v2/dummy-cloudname/original/__pixelbin_console_assets/";
+const TEMPLATE_URL = new URL(TEMPLATE_MEDIA_PREFIX);
+
+/** True for a link on the template CDN under the template folder, with no tricks (userinfo, port, dot segments). */
+export function isTemplateMediaUrl(value: string): boolean {
+  const bad = /\.\.|%2e|%2f|\\/i;
+  if (bad.test(value)) return false;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  return (
+    url.protocol === "https:" &&
+    url.hostname === TEMPLATE_URL.hostname &&
+    url.username === "" &&
+    url.password === "" &&
+    url.port === "" &&
+    url.pathname.startsWith(TEMPLATE_URL.pathname) &&
+    !bad.test(url.pathname)
+  );
+}
+
 export const MAX_TEMPLATE_VIDEO_BYTES = 15 * 1024 * 1024;
 
 export type AdvertisementInput = {
@@ -68,6 +91,16 @@ async function loadMedia(
     userId,
     items.map((i) => i.uploadId),
   );
+  // Only photos go to Gemini as images (resolveUploads also accepts clips).
+  for (const row of rows) {
+    if (!deps.config.UPLOAD_MIME_TYPES.includes(row.mime_type)) {
+      throw new AppError(
+        422,
+        "VALIDATION_FAILED",
+        "Use a JPEG, PNG or WebP photo.",
+      );
+    }
+  }
   return rows.map((upload, i) => ({ label: items[i].label, upload }));
 }
 

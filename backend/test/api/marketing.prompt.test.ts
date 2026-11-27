@@ -106,6 +106,37 @@ describe("POST /v1/marketing/prompt", () => {
     expect(gemini.calls).toHaveLength(0);
   });
 
+  it("422 for template urls that escape the folder", async () => {
+    const bad = [
+      `${TEMPLATE_MEDIA_PREFIX}../x`,
+      `${TEMPLATE_MEDIA_PREFIX}%2e%2e/x`,
+      `${TEMPLATE_MEDIA_PREFIX}%2E%2E/x`,
+      "https://cdn.pixelbin.io@evil.test/v2/dummy-cloudname/original/__pixelbin_console_assets/a.mp4",
+      `${TEMPLATE_MEDIA_PREFIX.replace("cdn.pixelbin.io", "cdn.pixelbin.io:8443")}a.mp4`,
+    ];
+    for (const templateVideoUrl of bad) {
+      const res = await post(await adBody({ templateVideoUrl }));
+      expect(res.status).toBe(422);
+      expect(res.body.code).toBe("VALIDATION_FAILED");
+    }
+    expect(h.web.calls).toHaveLength(0);
+  });
+
+  it("422 for a video as the product, without using the allowance", async () => {
+    const up = await request(app())
+      .post("/v1/uploads")
+      .set(await authHeader(userId))
+      .send({ filename: "v.mp4", mimeType: "video/mp4", sizeBytes: 100 });
+    h.storage.putBytes("inputs", up.body.path, Buffer.from("vid"), "video/mp4");
+    const res = await post(await adBody({ productUploadId: up.body.uploadId }));
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe("VALIDATION_FAILED");
+    const count = await testDb.raw(
+      "select count(*)::int as n from app.marketing_requests",
+    );
+    expect(count.rows[0].n).toBe(0);
+  });
+
   it("422 UPLOAD_NOT_READY for another user's product, without using the allowance", async () => {
     const other = await insertProfile(testDb);
     const res = await post({
