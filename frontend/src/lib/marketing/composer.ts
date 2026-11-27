@@ -1,0 +1,132 @@
+import { adFormats } from "@/components/marketing/templates";
+import type {
+  AdAsset,
+  AdAvatar,
+  AdFormat,
+  AdProduct,
+  AdSettings,
+  GalleryTemplate,
+  MarketingAdData,
+  PromptPreset,
+  SavedAd,
+} from "@/types/marketing";
+import { findGalleryTemplate, formatForType, galleryCharacterUrl } from "./gallery";
+
+type TemplateAvatar = { url: string; name: string; source: "template" };
+
+export type ComposerState = {
+  product?: AdProduct;
+  avatar?: AdAvatar | TemplateAvatar;
+  references: AdAsset[];
+  userPrompt: string;
+  format?: AdFormat;
+  hook?: PromptPreset;
+  setting?: PromptPreset;
+  galleryTemplate?: GalleryTemplate;
+  // The template's own prompt and character, to tell when the prompt still needs adapting.
+  baseline?: { prompt: string; avatarUrl?: string };
+  lastAdapted?: string;
+  settings: AdSettings;
+};
+
+const TEMPLATE_DURATION = "8";
+
+export function initialComposer(settings: AdSettings): ComposerState {
+  return { references: [], userPrompt: "", settings };
+}
+
+function templateAvatar(t: GalleryTemplate): TemplateAvatar | undefined {
+  const url = galleryCharacterUrl(t);
+  return url ? { url, name: t.title, source: "template" } : undefined;
+}
+
+export function applyTemplate(state: ComposerState, t: GalleryTemplate): ComposerState {
+  const avatar = templateAvatar(t);
+  return {
+    ...state,
+    userPrompt: t.prompt,
+    format: formatForType(t.type),
+    settings: { ...state.settings, duration: TEMPLATE_DURATION },
+    avatar,
+    galleryTemplate: t,
+    baseline: { prompt: t.prompt, avatarUrl: avatar?.url },
+    lastAdapted: undefined,
+  };
+}
+
+export function needsAdapt(state: ComposerState): boolean {
+  const { baseline } = state;
+  if (!baseline) return false;
+  if (state.userPrompt !== baseline.prompt && state.userPrompt !== state.lastAdapted) return false;
+  return Boolean(state.product) || state.avatar?.url !== baseline.avatarUrl;
+}
+
+export function restoreTemplateAvatar(state: ComposerState): ComposerState {
+  const t = state.galleryTemplate;
+  if (!t || !state.baseline) return state;
+  return { ...state, avatar: templateAvatar(t), userPrompt: state.baseline.prompt, lastAdapted: undefined };
+}
+
+export function changeFormat(state: ComposerState, f?: AdFormat): ComposerState {
+  return { ...state, format: f, galleryTemplate: undefined };
+}
+
+export function generateBlocker(
+  state: ComposerState,
+  s: { adapting: boolean; writing: boolean; promptTooLong: boolean },
+): string | null {
+  if (!state.product) return "Add your product first.";
+  if (s.adapting) return "Adapting the prompt to your product…";
+  if (s.writing) return "Writing your ad prompt…";
+  if (s.promptTooLong) return "The prompt is too long for this model.";
+  return null;
+}
+
+// Callers check `generateBlocker` first, so a missing product is a bug.
+export function adData(state: ComposerState): MarketingAdData {
+  const { product, avatar, settings } = state;
+  if (!product) throw new Error("Add your product first.");
+  const data: MarketingAdData = {
+    productProjectId: product.projectId,
+    productUploadId: product.uploadId,
+    referenceUploadIds: state.references.flatMap((r) => (r.uploadId ? [r.uploadId] : [])),
+    userPrompt: state.userPrompt,
+    model: settings.modelKey,
+  };
+  if (state.galleryTemplate) data.templateKey = state.galleryTemplate.templateKey;
+  if (state.format) data.format = state.format.title;
+  if (state.hook) data.hook = { title: state.hook.title, prompt: state.hook.prompt };
+  if (state.setting) data.setting = { title: state.setting.title, prompt: state.setting.prompt };
+  // A template avatar has no upload until Generate uploads it.
+  if (avatar && "uploadId" in avatar) {
+    data.avatar = { name: avatar.name, uploadId: avatar.uploadId, source: avatar.source };
+  }
+  if (settings.duration) data.duration = settings.duration;
+  if (settings.aspectRatio) data.aspectRatio = settings.aspectRatio;
+  if (settings.resolution) data.resolution = settings.resolution;
+  if (settings.audio !== undefined) data.audio = settings.audio;
+  return data;
+}
+
+function savedPreset(kind: "hook" | "setting", v: { title: string; prompt: string }): PromptPreset {
+  return { title: v.title, category: "Saved", description: "", prompt: v.prompt, slug: `saved-${kind}-${v.title}` };
+}
+
+export function composerFromAd(ad: SavedAd, product?: AdProduct): ComposerState {
+  const d = ad.data;
+  const settings: AdSettings = { modelKey: d.model, duration: d.duration ?? "", aspectRatio: d.aspectRatio ?? "" };
+  if (d.resolution !== undefined) settings.resolution = d.resolution;
+  if (d.audio !== undefined) settings.audio = d.audio;
+  return {
+    product,
+    // The saved avatar's image url is not stored, so it is empty here.
+    avatar: d.avatar ? { ...d.avatar, url: "" } : undefined,
+    references: d.referenceUploadIds.map((uploadId, i) => ({ url: "", name: `Reference ${i + 1}`, uploadId })),
+    userPrompt: d.userPrompt,
+    format: d.format ? adFormats.find((f) => f.title === d.format) : undefined,
+    hook: d.hook ? savedPreset("hook", d.hook) : undefined,
+    setting: d.setting ? savedPreset("setting", d.setting) : undefined,
+    galleryTemplate: d.templateKey ? findGalleryTemplate(d.templateKey) : undefined,
+    settings,
+  };
+}
