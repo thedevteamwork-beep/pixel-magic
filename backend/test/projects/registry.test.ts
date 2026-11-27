@@ -6,6 +6,13 @@ import {
 } from "../../src/projects/registry.js";
 import { aiInfluencer } from "../../src/projects/types/aiInfluencer.js";
 import { influencerStyle } from "../../src/projects/types/influencerStyle.js";
+import {
+  marketingAd,
+  marketingAvatar,
+  marketingHook,
+  marketingProduct,
+  marketingSetting,
+} from "../../src/projects/types/marketing.js";
 
 describe("project type registry", () => {
   it("finds ai-influencer with image models", () => {
@@ -27,6 +34,11 @@ describe("project type registry", () => {
       "ai-influencer",
       "influencer-style",
       "video",
+      "marketing-product",
+      "marketing-avatar",
+      "marketing-hook",
+      "marketing-setting",
+      "marketing-ad",
     ]);
   });
 });
@@ -97,5 +109,106 @@ describe("ai-influencer data", () => {
     ["unknown field", { other: 1 }],
   ])("rejects %s", (_name, input) => {
     expect(() => aiInfluencer.data.parse(input)).toThrow(ZodError);
+  });
+});
+
+describe("marketing types", () => {
+  const uploadId = "6f1c8e1e-6a0a-4d55-9a3a-2a7f0d6f5b11";
+  const productProjectId = "7a1c8e1e-6a0a-4d55-9a3a-2a7f0d6f5b22";
+
+  const cases = [
+    {
+      def: marketingProduct,
+      full: { description: "A mug", uploadId, sourceUrl: "https://x.com/p" },
+      minimal: { uploadId },
+      minimalParsed: { description: "", uploadId },
+    },
+    {
+      def: marketingAvatar,
+      full: { description: "Young woman", uploadId },
+      minimal: { uploadId },
+      minimalParsed: { description: "", uploadId },
+    },
+    {
+      def: marketingHook,
+      full: { description: "d", prompt: "p", sourceTitle: "t" },
+      minimal: { prompt: "p" },
+      minimalParsed: { description: "", prompt: "p" },
+    },
+    {
+      def: marketingSetting,
+      full: { description: "d", prompt: "p", sourceTitle: "t" },
+      minimal: { prompt: "p" },
+      minimalParsed: { description: "", prompt: "p" },
+    },
+    {
+      def: marketingAd,
+      full: {
+        templateKey: "ugc",
+        format: "UGC",
+        hook: { title: "h", prompt: "hp" },
+        setting: { title: "s", prompt: "sp" },
+        productProjectId,
+        productUploadId: uploadId,
+        avatar: { name: "Mia", uploadId, source: "preset" },
+        referenceUploadIds: [uploadId],
+        userPrompt: "go",
+        model: "veo",
+        duration: 8,
+        aspectRatio: "9:16",
+        resolution: "720p",
+        audio: true,
+      },
+      minimal: { productProjectId, productUploadId: uploadId, model: "veo" },
+      minimalParsed: {
+        productProjectId,
+        productUploadId: uploadId,
+        model: "veo",
+        referenceUploadIds: [],
+        userPrompt: "",
+      },
+    },
+  ];
+
+  it.each(cases)("$def.type parses full and minimal data", (c) => {
+    expect(c.def.data.parse(c.full)).toEqual(c.full);
+    expect(c.def.data.parse(c.minimal)).toEqual(c.minimalParsed);
+  });
+
+  it.each(cases)("$def.type rejects an unknown key", (c) => {
+    expect(() => c.def.data.parse({ ...c.full, extra: 1 })).toThrow(ZodError);
+  });
+
+  it("registers upload fields and model kinds", () => {
+    expect(marketingProduct.uploadField).toBe("uploadId");
+    expect(marketingAvatar.uploadField).toBe("uploadId");
+    expect(marketingHook.modelKinds).toEqual([]);
+    expect(getProjectType("marketing-ad")!.modelKinds).toEqual(["video"]);
+  });
+
+  it("rejects a product description of 801 characters", () => {
+    expect(() =>
+      marketingProduct.data.parse({ uploadId, description: "a".repeat(801) }),
+    ).toThrow(ZodError);
+  });
+
+  it("rejects an empty hook prompt", () => {
+    expect(() => marketingHook.data.parse({ prompt: "" })).toThrow(ZodError);
+  });
+
+  it("rejects 5 reference uploads and an unknown avatar source", () => {
+    const base = cases[4]!.minimal;
+    expect(() =>
+      marketingAd.data.parse({
+        ...base,
+        referenceUploadIds: Array(5).fill(uploadId),
+      }),
+    ).toThrow(ZodError);
+    expect(() =>
+      marketingAd.data.parse({
+        ...base,
+        avatar: { name: "Mia", uploadId, source: "other" },
+      }),
+    ).toThrow(ZodError);
   });
 });
