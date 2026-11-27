@@ -322,6 +322,8 @@ type InfluencerContextValue = {
   cancel: () => void;
   /** Returns an error message, or null when the photo was accepted. */
   attachReference: (file: File) => string | null;
+  /** Attaches a photo already in the user's uploads (from the media library), so Generate doesn't upload it again. */
+  attachLibraryPhoto: (photo: { uploadId: string; url: string; name: string }) => void;
   removeReference: () => void;
   /** Picks a saved style for the next Generate, or clears it with null. */
   selectStyle: (style: StyleReference | null) => void;
@@ -814,6 +816,14 @@ export function InfluencerProvider({
     return null;
   }, []);
 
+  const attachLibraryPhoto = useCallback((photo: { uploadId: string; url: string; name: string }) => {
+    if (photoUrl.current) URL.revokeObjectURL(photoUrl.current);
+    // A link made in this browser (a file just uploaded) is ours to revoke later; a signed link is not.
+    photoUrl.current = photo.url.startsWith("blob:") ? photo.url : null;
+    photoFile.current = null;
+    dispatch({ type: "reference", reference: { url: photo.url, name: photo.name, uploadId: photo.uploadId } });
+  }, []);
+
   const removeReference = useCallback(() => {
     if (photoUrl.current) URL.revokeObjectURL(photoUrl.current);
     photoUrl.current = null;
@@ -871,6 +881,7 @@ export function InfluencerProvider({
       registerField,
       cancel,
       attachReference,
+      attachLibraryPhoto,
       removeReference,
       selectStyle,
       newInfluencer,
@@ -890,6 +901,7 @@ export function InfluencerProvider({
       registerField,
       cancel,
       attachReference,
+      attachLibraryPhoto,
       removeReference,
       selectStyle,
       newInfluencer,

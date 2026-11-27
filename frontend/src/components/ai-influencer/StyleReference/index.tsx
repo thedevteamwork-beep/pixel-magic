@@ -2,6 +2,7 @@
 
 import { ImagePlus } from "lucide-react";
 import { useState } from "react";
+import { MediaLibrary } from "@/components/media-library";
 import { Modal } from "@/ui/Modal";
 import type { StyleReference as SavedStyle } from "@/types/ai-influencer";
 import { useInfluencer } from "../InfluencerContext";
@@ -18,6 +19,7 @@ export function StyleReference() {
   const { state, selectStyle, selectedModel, referencesUsed } = useInfluencer();
   const library = useStyleReferences();
   const [open, setOpen] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const busy = state.status === "generating";
   const picked = state.style;
 
@@ -71,13 +73,21 @@ export function StyleReference() {
           draftError={library.draftError}
           saving={library.saving}
           onRetry={() => void library.load()}
-          onPickFile={library.pickFile}
+          onAdd={() => setChoosing(true)}
           onNameChange={library.changeName}
           onSave={() => void saveAndChoose()}
           onDiscard={library.discardDraft}
           onChoose={choose}
         />
       </Modal>
+      <MediaLibrary
+        open={choosing}
+        title="Choose a style image"
+        onClose={() => setChoosing(false)}
+        onPick={(media) => {
+          if (media.uploadId) library.pickPhoto({ uploadId: media.uploadId, url: media.url, name: media.name });
+        }}
+      />
     </div>
   );
 }

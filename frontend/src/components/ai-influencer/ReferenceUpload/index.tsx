@@ -1,17 +1,18 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { REFERENCE_MIME_TYPES } from "@/constants/image-generator";
+import { useState } from "react";
+import { MediaLibrary } from "@/components/media-library";
 import { useInfluencer } from "../InfluencerContext";
 import { AttachedPhoto } from "./AttachedPhoto";
 import { UploadDropzone } from "./UploadDropzone";
 import styles from "./main.module.css";
 
-/** Optional face photo. It is uploaded with the next Generate, if the selected model takes one. */
+/** Optional face photo, chosen from the media library or dropped on the box. A dropped file is uploaded with the next Generate, if the selected model takes one. */
 export function ReferenceUpload() {
-  const { state, attachReference, removeReference, selectedModel, modelTakesReference } = useInfluencer();
+  const { state, attachReference, attachLibraryPhoto, removeReference, selectedModel, modelTakesReference } =
+    useInfluencer();
   const [error, setError] = useState("");
-  const input = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
   const busy = state.status === "generating";
   // Shown inside the box, which keeps its height: the models load after the first paint, so a line below it would
   // push the whole panel down.
@@ -24,23 +25,21 @@ export function ReferenceUpload() {
 
   return (
     <div>
-      <input
-        ref={input}
-        className={styles.file}
-        type="file"
-        accept={REFERENCE_MIME_TYPES.join(",")}
-        tabIndex={-1}
-        aria-label="Upload your photo"
-        onChange={(event) => {
-          pick(event.currentTarget.files);
-          event.currentTarget.value = "";
-        }}
-      />
       {state.reference ? (
         <AttachedPhoto photo={state.reference} note={note} disabled={busy} onRemove={removeReference} />
       ) : (
-        <UploadDropzone note={note} disabled={busy} onBrowse={() => input.current?.click()} onFiles={pick} />
+        <UploadDropzone note={note} disabled={busy} onBrowse={() => setOpen(true)} onFiles={pick} />
       )}
+      <MediaLibrary
+        open={open}
+        title="Choose your photo"
+        onClose={() => setOpen(false)}
+        onPick={(media) => {
+          if (!media.uploadId) return;
+          setError("");
+          attachLibraryPhoto({ uploadId: media.uploadId, url: media.url, name: media.name });
+        }}
+      />
       {error && (
         <p className={styles.error} role="alert">
           {error}
