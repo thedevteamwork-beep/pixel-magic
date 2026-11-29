@@ -8,8 +8,10 @@ import {
   adJobInput,
   adaptAdPrompt,
   avatarFromView,
+  createAdJob,
   createMarketing,
   deleteMarketing,
+  fitSettings,
   importProduct,
   listMarketing,
   presetFromView,
@@ -166,6 +168,38 @@ describe("adJobInput", () => {
   });
 });
 
+describe("fitSettings", () => {
+  it("keeps the values the new model offers", () => {
+    expect(fitSettings(kling, settings)).toEqual({
+      modelKey: "klingO3Ref_generate",
+      duration: "8",
+      aspectRatio: "9:16",
+      resolution: "720p",
+      audio: true,
+    });
+  });
+
+  it("uses the model's defaults for values it doesn't offer", () => {
+    const wide = { ...settings, duration: "20", aspectRatio: "21:9", resolution: "480p", audio: undefined };
+    expect(fitSettings(kling, wide)).toEqual({
+      modelKey: "klingO3Ref_generate",
+      duration: "5",
+      aspectRatio: "16:9",
+      resolution: "1080p",
+      audio: false,
+    });
+  });
+
+  it("drops audio for a model without it, and keeps fields the model doesn't list", () => {
+    expect("audio" in fitSettings(silent, settings)).toBe(false);
+    expect(fitSettings(noRefs, settings)).toEqual({
+      modelKey: "plain_generate",
+      duration: "8",
+      aspectRatio: "9:16",
+    });
+  });
+});
+
 describe("adEstimateBody", () => {
   it("prices with a stand-in prompt and one placeholder per upload", () => {
     const body = adEstimateBody(seedance, settings, 2);
@@ -255,6 +289,23 @@ describe("requests", () => {
   it("adapts a prompt", async () => {
     const api = fakeApi();
     expect(await adaptAdPrompt(api, { mode: "adapt", prompt: "p", charactersLimit: 1000 })).toBe("written");
+  });
+
+  it("starts the ad's job in its project, with the idempotency key", async () => {
+    const api = fakeApi();
+    api.post.mockResolvedValue({ jobId: "j1" });
+    const job = await createAdJob(api, {
+      model: seedance,
+      projectId: "ad1",
+      input: { prompt: "p" },
+      idempotencyKey: "k",
+    });
+    expect(job).toEqual({ jobId: "j1" });
+    expect(api.post).toHaveBeenCalledWith(
+      "/v1/jobs/seedance25/generate",
+      { input: { prompt: "p" }, projectId: "ad1" },
+      { idempotencyKey: "k" },
+    );
   });
 
   it("imports a product from a link", async () => {

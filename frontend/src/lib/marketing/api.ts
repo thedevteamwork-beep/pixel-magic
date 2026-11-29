@@ -1,5 +1,5 @@
 import type { ApiClient } from "@/lib/api/client";
-import type { FieldSchema, ProjectList, ProjectView, PublicModel } from "@/lib/api/types";
+import type { FieldSchema, JobView, ProjectList, ProjectView, PublicModel } from "@/lib/api/types";
 import { ESTIMATE_PROMPT, placeholderUploadId } from "@/lib/generate/estimate";
 import type {
   AdAvatar,
@@ -72,6 +72,15 @@ export function createMarketing(
   data: Record<string, unknown>,
 ): Promise<ProjectView> {
   return api.post<ProjectView>("/v1/projects", { type, title, data });
+}
+
+/** Starts an ad's video job inside its `marketing-ad` project. */
+export function createAdJob(
+  api: ApiClient,
+  p: { model: PublicModel; projectId: string; input: Record<string, unknown>; idempotencyKey: string },
+): Promise<JobView> {
+  const path = `/v1/jobs/${encodeURIComponent(p.model.plugin)}/${encodeURIComponent(p.model.operation)}`;
+  return api.post<JobView>(path, { input: p.input, projectId: p.projectId }, { idempotencyKey: p.idempotencyKey });
 }
 
 export function updateMarketing(
@@ -206,6 +215,20 @@ function settingValues(model: PublicModel, s: AdSettings): Record<string, unknow
   const audio = model.input.audio;
   if (audio?.type === "boolean") values.audio = s.audio ?? audio.default;
   return values;
+}
+
+/** The settings moved to `model`: values it offers stay, the rest take its defaults; audio only when it has audio. */
+export function fitSettings(model: PublicModel, s: AdSettings): AdSettings {
+  const next: AdSettings = {
+    modelKey: model.key,
+    duration: pick(model.input.duration, s.duration) ?? s.duration,
+    aspectRatio: pick(model.input.aspect_ratio, s.aspectRatio) ?? s.aspectRatio,
+  };
+  const resolution = pick(model.input.resolution, s.resolution);
+  if (resolution !== undefined) next.resolution = resolution;
+  const audio = model.input.audio;
+  if (audio?.type === "boolean") next.audio = s.audio ?? audio.default;
+  return next;
 }
 
 function referenceField(model: PublicModel): { maxItems: number } | undefined {

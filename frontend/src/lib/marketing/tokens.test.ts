@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { imageTokenAssignments, retokenizePrompt } from "./tokens";
+import { imageTokenAssignments, insertToken, retokenizePrompt } from "./tokens";
 import type { AdAsset } from "@/types/marketing";
 
 const reference: AdAsset = { url: "https://cdn.example.com/reference.png", name: "Moodboard" };
@@ -40,5 +40,17 @@ describe("image tokens", () => {
     const before = imageTokenAssignments({ references: [reference] });
     const after = imageTokenAssignments({ product, references: [reference] });
     expect(retokenizePrompt("plain text @Image9", before, after)).toBe("plain text @Image9");
+  });
+});
+
+describe("insertToken", () => {
+  it("puts the token at the caret with a space on each side where needed", () => {
+    expect(insertToken("Hold up", "@Image1", 4, 4)).toEqual({ text: "Hold @Image1 up", caret: 12 });
+    expect(insertToken("Hold", "@Image1", 4, 4)).toEqual({ text: "Hold @Image1 ", caret: 13 });
+    expect(insertToken("", "@Image1", 0, 0)).toEqual({ text: "@Image1 ", caret: 8 });
+  });
+
+  it("replaces the selected text", () => {
+    expect(insertToken("Hold it up", "@Image2", 5, 7)).toEqual({ text: "Hold @Image2 up", caret: 12 });
   });
 });

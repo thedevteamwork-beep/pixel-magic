@@ -67,3 +67,15 @@ export function retokenizePrompt(prompt: string, before: TokenAssignment[], afte
     (match, tokenNumber) => replacements.get(`@image${tokenNumber}`) ?? match,
   );
 }
+
+/** Puts `token` in place of the selection `start`–`end`, spaced from its neighbours; and where the caret goes after. */
+export function insertToken(text: string, token: string, start: number, end: number): { text: string; caret: number } {
+  const before = text.slice(0, start);
+  const after = text.slice(end);
+  const lead = before && !/\s$/.test(before) ? " " : "";
+  const trail = /^\s/.test(after) ? "" : " ";
+  return {
+    text: `${before}${lead}${token}${trail}${after}`,
+    caret: before.length + lead.length + token.length + trail.length,
+  };
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { adFormats, adHooks, adSettings, galleryTemplates } from "@/components/marketing/templates";
-import type { ProjectView } from "@/lib/api/types";
+import type { FieldSchema, ProjectView, PublicModel } from "@/lib/api/types";
 import type { AdProduct, AdSettings } from "@/types/marketing";
 import { adFromView } from "./api";
 import {
@@ -8,9 +8,11 @@ import {
   applyTemplate,
   changeFormat,
   composerFromAd,
+  fitReferences,
   generateBlocker,
   initialComposer,
   needsAdapt,
+  renumberTokens,
   restoreTemplateAvatar,
 } from "./composer";
 import { findGalleryTemplate, formatForType, galleryCharacterUrl } from "./gallery";
@@ -163,5 +165,65 @@ describe("composerFromAd", () => {
     expect(restored.hook?.category).toBe("Saved");
     expect(restored.avatar).toMatchObject({ uploadId: "au", name: "A", source: "influencer", url: "" });
     expect(restored.userPrompt).toBe("my prompt");
+  });
+});
+
+const videoModel = (maxItems: number): PublicModel => ({
+  key: `m${maxItems}`,
+  plugin: "m",
+  operation: "generate",
+  name: "M",
+  kind: "video",
+  category: [],
+  description: "",
+  credits: { min: 1, max: 1 },
+  input: {
+    reference_images: { type: "image", description: "", required: false, maxItems, supportedContentTypes: [] },
+  } satisfies Record<string, FieldSchema>,
+});
+const refs = (n: number) => Array.from({ length: n }, (_, i) => ({ url: `https://x/r${i}.png`, name: `R${i}` }));
+
+describe("fitReferences", () => {
+  const avatar = { url: "https://x/a.png", name: "A", source: "upload" as const, uploadId: "au" };
+
+  it("drops the newest photos past the model's cap and says what the cap is", () => {
+    const s = { ...initialComposer(settings), product, avatar, references: refs(3) };
+    const { composer, cap } = fitReferences(s, videoModel(4));
+    expect(composer.references).toEqual(refs(2));
+    expect(cap).toBe(2);
+  });
+
+  it("keeps the state as it is within the cap or without a model", () => {
+    const s = { ...initialComposer(settings), product, references: refs(3) };
+    expect(fitReferences(s, videoModel(4))).toEqual({ composer: s });
+    expect(fitReferences(s, videoModel(4)).composer).toBe(s);
+    expect(fitReferences(s, undefined).composer).toBe(s);
+  });
+});
+
+describe("renumberTokens", () => {
+  const avatar = { url: "https://x/a.png", name: "A", source: "upload" as const, uploadId: "au" };
+  const before = {
+    ...initialComposer(settings),
+    product,
+    references: refs(1),
+    userPrompt: "@Image1 beside @Image2",
+    lastAdapted: "@Image1 beside @Image2",
+  };
+
+  it("renumbers the prompt and the last adapted text so each token keeps its photo", () => {
+    const after = renumberTokens(before, { ...before, avatar });
+    expect(after.userPrompt).toBe("@Image1 beside @Image3");
+    expect(after.lastAdapted).toBe("@Image1 beside @Image3");
+  });
+
+  it("leaves a prompt the change set itself", () => {
+    const next = { ...before, avatar, userPrompt: "@Image2 is new" };
+    expect(renumberTokens(before, next)).toBe(next);
+  });
+
+  it("returns the same state when no token moved", () => {
+    const next = { ...before, references: [...before.references, ...refs(2).slice(1)] };
+    expect(renumberTokens(before, next)).toBe(next);
   });
 });

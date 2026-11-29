@@ -10,7 +10,10 @@ import type {
   PromptPreset,
   SavedAd,
 } from "@/types/marketing";
+import type { PublicModel } from "@/lib/api/types";
+import { referenceCap } from "./assets";
 import { findGalleryTemplate, formatForType, galleryCharacterUrl } from "./gallery";
+import { imageTokenAssignments, retokenizePrompt } from "./tokens";
 
 type TemplateAvatar = { url: string; name: string; source: "template" };
 
@@ -65,6 +68,31 @@ export function restoreTemplateAvatar(state: ComposerState): ComposerState {
   const t = state.galleryTemplate;
   if (!t || !state.baseline) return state;
   return { ...state, avatar: templateAvatar(t), userPrompt: state.baseline.prompt, lastAdapted: undefined };
+}
+
+/** Drops the newest reference photos past the model's cap; `cap` is set only when some were dropped. */
+export function fitReferences(
+  state: ComposerState,
+  model: PublicModel | undefined,
+): { composer: ComposerState; cap?: number } {
+  if (!model) return { composer: state };
+  const cap = referenceCap(model, Boolean(state.avatar));
+  if (state.references.length <= cap) return { composer: state };
+  return { composer: { ...state, references: state.references.slice(0, cap) }, cap };
+}
+
+/**
+ * After the photos change, renumbers the `@ImageN` mentions in the prompt (and in the last adapted text, so it still
+ * counts as unedited) so each still points at the same photo. A change that set the prompt itself is left alone.
+ */
+export function renumberTokens(before: ComposerState, after: ComposerState): ComposerState {
+  if (after.userPrompt !== before.userPrompt) return after;
+  const from = imageTokenAssignments(before);
+  const to = imageTokenAssignments(after);
+  const userPrompt = retokenizePrompt(after.userPrompt, from, to);
+  if (userPrompt === after.userPrompt) return after;
+  const lastAdapted = after.lastAdapted === undefined ? undefined : retokenizePrompt(after.lastAdapted, from, to);
+  return { ...after, userPrompt, lastAdapted };
 }
 
 export function changeFormat(state: ComposerState, f?: AdFormat): ComposerState {

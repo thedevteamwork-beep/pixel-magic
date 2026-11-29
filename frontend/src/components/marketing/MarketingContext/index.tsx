@@ -11,17 +11,19 @@ import {
   type ReactNode,
 } from "react";
 import { fetchModels } from "@/lib/api/models";
-import type { PublicModel } from "@/lib/api/types";
+import type { JobView, PublicModel } from "@/lib/api/types";
 import { messageForError } from "@/lib/generate/messages";
 import { referenceCap, referenceLimitMessage } from "@/lib/marketing/assets";
 import type { PickedMedia } from "@/lib/media-library/api";
 import {
   applyTemplate as applyTemplateToComposer,
   changeFormat,
+  fitReferences,
   initialComposer,
+  renumberTokens,
   type ComposerState,
 } from "@/lib/marketing/composer";
-import { referenceVideoModels } from "@/lib/marketing/api";
+import { fitSettings, referenceVideoModels } from "@/lib/marketing/api";
 import type { PresetKind } from "./usePresetActions";
 import type {
   AdAvatar,
@@ -31,8 +33,10 @@ import type {
   GalleryTemplate,
   PresetAvatar,
   PromptPreset,
+  SavedAd,
 } from "@/types/marketing";
 import { useAssetActions } from "./useAssetActions";
+import { blockerOf, useGenerateActions } from "./useGenerateActions";
 import { usePresetActions } from "./usePresetActions";
 
 export type MarketingView = "templates" | "ads";
@@ -40,6 +44,9 @@ export type ModelsStatus = "loading" | "ready" | "error";
 
 export type Notice = { id: number; text: string; action?: { label: string; run: () => void } };
 export type AssetsStatus = "idle" | "loading" | "ready" | "error";
+
+/** An ad made here: its project, and its job once started (none when it didn't start). My ads shows these. */
+export type MarketingAd = SavedAd & { job?: JobView; sample?: boolean };
 
 /** Where an avatar choice comes from; the template's character is set by the template itself. */
 export type AvatarChoice =
@@ -66,6 +73,12 @@ export type State = {
   myHooks: PromptPreset[];
   mySettings: PromptPreset[];
   presetsStatus: AssetsStatus;
+  // The prompt is being adapted to the product, or written for Review or Generate; an ad is being started.
+  adapting: boolean;
+  writing: boolean;
+  starting: boolean;
+  // Ads made in this visit, newest first.
+  ads: MarketingAd[];
   notice: Notice | null;
 };
 
@@ -98,6 +111,15 @@ export type Action =
   | { type: "forget"; id: string }
   | { type: "product-loading"; loading: boolean; error?: string }
   | { type: "avatar-busy"; busy: boolean }
+  | { type: "settings"; patch: Partial<AdSettings> }
+  | { type: "prompt"; prompt: string }
+  | { type: "adapted"; prompt: string }
+  | { type: "adapting"; busy: boolean }
+  | { type: "writing"; busy: boolean }
+  | { type: "starting"; busy: boolean }
+  | { type: "template-avatar"; url: string; avatar?: AdAvatar }
+  | { type: "ad-added"; ad: MarketingAd }
+  | { type: "ad-job"; projectId: string; job: JobView }
   | { type: "notice"; text: string; action?: Notice["action"] }
   | { type: "dismiss-notice" };
 
@@ -136,6 +158,10 @@ function initialState(sample: boolean): State {
     myHooks: [],
     mySettings: [],
     presetsStatus: "idle",
+    adapting: false,
+    writing: false,
+    starting: false,
+    ads: [],
     notice: null,
   };
 }
@@ -159,14 +185,32 @@ function replaceMine(list: PromptPreset[], preset: PromptPreset): PromptPreset[]
 /** Sets the composer; photos past the model's reference cap (newest first) are dropped with a message. */
 function withComposer(state: State, composer: ComposerState): State {
   const model = state.models.find((m) => m.key === composer.settings.modelKey);
-  if (!model) return { ...state, composer };
-  const cap = referenceCap(model, Boolean(composer.avatar));
-  if (composer.references.length <= cap) return { ...state, composer };
-  const next = { ...state, composer: { ...composer, references: composer.references.slice(0, cap) } };
-  return withNotice(next, referenceLimitMessage(cap));
+  const fitted = fitReferences(composer, model);
+  const next = { ...state, composer: fitted.composer };
+  return fitted.cap === undefined ? next : withNotice(next, referenceLimitMessage(fitted.cap));
 }
 
+/** A flag set to `busy`; the same state when it already is, so typing doesn't re-render for nothing. */
+function withFlag(state: State, key: "adapting" | "writing" | "starting", busy: boolean): State {
+  return state[key] === busy ? state : { ...state, [key]: busy };
+}
+
+/** The slot still holds the template's character, not yet uploaded. */
+function holdsTemplateAvatar(composer: ComposerState, url: string): boolean {
+  const { avatar } = composer;
+  return Boolean(avatar && avatar.source === "template" && !("uploadId" in avatar) && avatar.url === url);
+}
+
+// After photos are added, removed or replaced, the prompt's @ImageN mentions are renumbered to keep their photos.
+// A template or a whole new composer brings its own prompt, which is left as it is.
 function reducer(state: State, action: Action): State {
+  const next = update(state, action);
+  if (next.composer === state.composer || action.type === "template" || action.type === "composer") return next;
+  const composer = renumberTokens(state.composer, next.composer);
+  return composer === next.composer ? next : { ...next, composer };
+}
+
+function update(state: State, action: Action): State {
   if (action.type === "view") return { ...state, view: action.view };
   if (action.type === "models-loading") return { ...state, modelsStatus: "loading", modelsError: "" };
   if (action.type === "models-failed") return { ...state, modelsStatus: "error", modelsError: action.message };
@@ -255,6 +299,28 @@ function reducer(state: State, action: Action): State {
     return { ...state, productLoading: action.loading, productError: action.error ?? "" };
   }
   if (action.type === "avatar-busy") return { ...state, avatarBusy: action.busy };
+  if (action.type === "settings") {
+    const settings = { ...state.composer.settings, ...action.patch };
+    const model = state.models.find((m) => m.key === settings.modelKey);
+    // A new model keeps the settings it offers, and takes fewer photos maybe.
+    return withComposer(state, { ...state.composer, settings: model ? fitSettings(model, settings) : settings });
+  }
+  if (action.type === "prompt") return { ...state, composer: { ...state.composer, userPrompt: action.prompt } };
+  if (action.type === "adapted") {
+    return { ...state, composer: { ...state.composer, userPrompt: action.prompt, lastAdapted: action.prompt } };
+  }
+  if (action.type === "adapting" || action.type === "writing" || action.type === "starting") {
+    return withFlag(state, action.type, action.busy);
+  }
+  if (action.type === "template-avatar") {
+    if (!holdsTemplateAvatar(state.composer, action.url)) return state;
+    return withComposer(state, { ...state.composer, avatar: action.avatar });
+  }
+  if (action.type === "ad-added") return { ...state, ads: [action.ad, ...state.ads] };
+  if (action.type === "ad-job") {
+    const ads = state.ads.map((ad) => (ad.projectId === action.projectId ? { ...ad, job: action.job } : ad));
+    return { ...state, ads };
+  }
   if (action.type === "notice") return withNotice(state, action.text, action.action);
   if (action.type === "dismiss-notice") return { ...state, notice: null };
   // models-loaded: set the first settings, but keep any the user already chose.
@@ -274,8 +340,11 @@ type AssetActions = ReturnType<typeof useAssetActions>;
 
 type PresetActions = ReturnType<typeof usePresetActions>;
 
+type GenerateActions = ReturnType<typeof useGenerateActions>;
+
 type MarketingValue = AssetActions &
-  PresetActions & {
+  PresetActions &
+  GenerateActions & {
     state: State;
     dispatch: Dispatch<Action>;
     /** Saved products and avatars, without the ones whose removal can still be undone. */
@@ -287,6 +356,8 @@ type MarketingValue = AssetActions &
     applyTemplate: (template: GalleryTemplate) => void;
     retryModels: () => void;
     selectedModel: PublicModel | undefined;
+    /** Why Generate and Review prompt can't run now, or null. */
+    blocker: string | null;
   };
 
 const MarketingContext = createContext<MarketingValue | null>(null);
@@ -315,6 +386,7 @@ export function MarketingProvider({ sample, children }: { sample: boolean; child
   const applyTemplate = useCallback((template: GalleryTemplate) => dispatch({ type: "template", template }), []);
   const assetActions = useAssetActions(dispatch, sample);
   const presetActions = usePresetActions(dispatch, sample, assetActions.removeLater);
+  const generateActions = useGenerateActions(dispatch, state);
 
   const products = useMemo(
     () => state.products.filter((p) => !state.hidden.includes(p.projectId)),
@@ -339,10 +411,13 @@ export function MarketingProvider({ sample, children }: { sample: boolean; child
     [state.models, state.composer.settings.modelKey],
   );
 
+  const blocker = useMemo(() => blockerOf(state), [state]);
+
   const value = useMemo(
     () => ({
       ...assetActions,
       ...presetActions,
+      ...generateActions,
       state,
       dispatch,
       products,
@@ -352,10 +427,12 @@ export function MarketingProvider({ sample, children }: { sample: boolean; child
       applyTemplate,
       retryModels,
       selectedModel,
+      blocker,
     }),
     [
       assetActions,
       presetActions,
+      generateActions,
       state,
       products,
       avatars,
@@ -364,6 +441,7 @@ export function MarketingProvider({ sample, children }: { sample: boolean; child
       applyTemplate,
       retryModels,
       selectedModel,
+      blocker,
     ],
   );
 

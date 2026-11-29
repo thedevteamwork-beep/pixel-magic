@@ -1,15 +1,304 @@
-/* The bar pinned under the canvas. */
+/* The bar pinned under the canvas: the photos and notes, then the choices and the actions. */
 .bar {
   position: relative;
   display: flex;
   flex-shrink: 0;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
+  flex-direction: column;
+  gap: 8px;
   padding: 10px 12px;
   border: 1px solid var(--border);
   border-radius: 16px;
   background: var(--surface);
+}
+
+.barRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+}
+
+/* Review prompt and Generate, at the end of the second row. */
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* Holds a disabled button's reason as a tooltip, since the button itself takes no pointer events. */
+.hint {
+  display: inline-flex;
+}
+
+.blocker {
+  margin-top: -4px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  text-align: right;
+}
+
+/* The notes box: grows from two lines to three, then scrolls. */
+.prompt {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+  gap: 4px;
+  padding: 7px 10px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  transition: border-color 0.15s;
+}
+
+.prompt:focus-within,
+.prompt[data-busy="true"] {
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.promptInput {
+  flex: 1;
+  width: 100%;
+  min-height: 40px;
+  max-height: 60px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--fs-base);
+  line-height: 20px;
+  resize: none;
+  field-sizing: content;
+}
+
+.promptInput::placeholder {
+  color: var(--muted);
+}
+
+.promptTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+}
+
+.tokenChip {
+  padding: 1px 8px;
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  color: var(--primary);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
+
+.tokenChip:hover {
+  background: color-mix(in srgb, var(--primary) 18%, transparent);
+}
+
+.adaptButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--primary);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+
+.adaptButton:hover {
+  background: var(--overlay-hover);
+}
+
+.adapting {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.promptCount {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.promptCount[data-over="true"] {
+  color: var(--danger);
+}
+
+/* "8s · 9:16": looks like the model menu beside it. */
+.settingsButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--overlay-hover);
+  color: var(--foreground);
+  font-size: var(--fs-md);
+  white-space: nowrap;
+  transition: border-color 0.15s;
+}
+
+.settingsButton svg {
+  color: var(--muted);
+}
+
+.settingsButton:hover {
+  border-color: var(--border-strong);
+}
+
+.settingsButton[aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.settingsButton:focus-visible,
+.pill:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.settingsPanel {
+  position: fixed;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(400px, calc(100vw - 24px));
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  box-shadow: 0 18px 50px color-mix(in srgb, var(--shadow-color) 45%, transparent);
+}
+
+.settingRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settingLabel {
+  color: var(--muted);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pills[data-dense="true"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 4px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--subtle);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.pills[data-dense="true"] .pill {
+  padding: 0;
+}
+
+.pill:hover {
+  background: var(--overlay-hover);
+  color: var(--foreground);
+}
+
+.pill[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+}
+
+/* The Review prompt dialog. */
+.review {
+  width: min(640px, calc(100% - 32px));
+}
+
+.reviewBody {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 20px 20px;
+}
+
+.reviewWaiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 40px 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.reviewWaiting p {
+  color: var(--foreground);
+  font-size: var(--fs-base);
+}
+
+.reviewInput {
+  width: 100%;
+  min-height: 240px;
+  max-height: 50dvh;
+  padding: 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.reviewInput[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.reviewCount {
+  align-self: flex-end;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.reviewCount[data-over="true"] {
+  color: var(--danger);
 }
 
 /* A slot: a 56px tile with its label and name beside it. */
@@ -367,6 +656,11 @@
 @media (prefers-reduced-motion: reduce) {
   .spin {
     animation: none;
+  }
+
+  .prompt,
+  .settingsButton {
+    transition: none;
   }
 }
 
