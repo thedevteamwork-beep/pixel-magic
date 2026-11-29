@@ -429,10 +429,10 @@
 **Interfaces:**
 - Consumes: every context action from Tasks 13–17 (no behaviour changes); `groupGallery`, `galleryVideoUrl`, `galleryTemplates`; `MediaLibrary`.
 - Produces: `heroSamples(templates): GalleryTemplate[]` (5 templates, one per category in the order UGC, TikTok, Commercial, UGC, TikTok — first variant of different families; tested); `RecreateModal({ template, onClose })` (applies the template + product/avatar + edit text and calls `generate()`); `StyleModal({ kind: "format" | "hook" | "setting", open, onClose })`.
-- Spec: the design addendum "Higgsfield-style design" **and** its sub-section "Match Pixel Magic's own studios" (which wins where they differ: no sidebar, no floating pill, composer = the Image studio's dock pinned at the bottom, hero = the influencer's HeroFan, our tokens/type). References: session scratchpad `higgsfield/01…08` (Higgsfield), `10-pm-image-studio.jpg`, `11-pm-influencer.jpg` (ours), `00-current-pixel-magic.png` (previous design).
+- Spec: the design addendum "Higgsfield-style design" **and** its sub-section "Higgsfield is the inspiration; Pixel Magic's design system keeps it consistent" (which wins where they differ: Higgsfield-inspired layout, no sidebar, composer in the hero that docks at the bottom when scrolled away, our components/tokens/type). References: session scratchpad `higgsfield/01…08` (Higgsfield), `10-pm-image-studio.jpg`, `11-pm-influencer.jpg` (ours), `00-current-pixel-magic.png` (previous design).
 
 - [ ] **Step 1: Write the failing test** `heroSamples.test.ts`: returns 5 templates, category order UGC, TikTok, Commercial, UGC, TikTok, no two from the same family.
-- [ ] **Step 2: Implement** the layout (view tabs, hero, explore masonry, the Image-studio-style dock pinned at the bottom with PRODUCT/AVATAR tiles, Recreate modal, Style modal) reusing the existing actions; keep sample mode working; don't change the Image studio's or influencer's behaviour.
+- [ ] **Step 2: Implement** the layout (view tabs, hero with fanned previews and headline, the composer card under it that docks at the bottom when scrolled away, PRODUCT/AVATAR tiles, explore masonry, Recreate modal, Style modal) reusing the existing actions; keep sample mode working; don't change the Image studio's or influencer's behaviour.
 - [ ] **Step 3: Run** tsc, eslint, `npx vitest run`. Expected: clean, PASS.
 - [ ] **Step 4: Controller browser check** at 1485×812 and 390 px wide (sample mode), screenshots saved for Task 17c.
 - [ ] **Step 5: Commit** `feat(marketing): higgsfield-style studio layout`.
