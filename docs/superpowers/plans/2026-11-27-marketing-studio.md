@@ -424,15 +424,15 @@
 
 **Files:**
 - Modify: `components/marketing/MarketingWorkspace/*`, `components/marketing/Composer/*`, `components/marketing/TemplatesView/*`, `components/layout/SiteChrome/index.tsx` (if the page stops being full-height)
-- Create: `components/marketing/StudioSidebar/`, `components/marketing/Hero/`, `components/marketing/StyleModal/` (replaces the PresetPicker modal look for Style/Hook/Setting), `components/marketing/RecreateModal/`, `components/marketing/FloatingComposer/`, `frontend/src/lib/marketing/heroSamples.ts` (+ test)
+- Create: `components/marketing/Hero/` (wraps a generalised `ai-influencer/ExploreView/HeroFan`), `components/marketing/StyleModal/` (Style/Hook/Setting), `components/marketing/RecreateModal/`, `frontend/src/lib/marketing/heroSamples.ts` (+ test)
 
 **Interfaces:**
 - Consumes: every context action from Tasks 13–17 (no behaviour changes); `groupGallery`, `galleryVideoUrl`, `galleryTemplates`; `MediaLibrary`.
 - Produces: `heroSamples(templates): GalleryTemplate[]` (5 templates, one per category in the order UGC, TikTok, Commercial, UGC, TikTok — first variant of different families; tested); `RecreateModal({ template, onClose })` (applies the template + product/avatar + edit text and calls `generate()`); `StyleModal({ kind: "format" | "hook" | "setting", open, onClose })`.
-- Spec: the design addendum "Higgsfield-style design" in the spec is the requirement; reference screenshots in the session scratchpad `higgsfield/01…08`, the previous design in `higgsfield/00-current-pixel-magic.png`.
+- Spec: the design addendum "Higgsfield-style design" **and** its sub-section "Match Pixel Magic's own studios" (which wins where they differ: no sidebar, no floating pill, composer = the Image studio's dock pinned at the bottom, hero = the influencer's HeroFan, our tokens/type). References: session scratchpad `higgsfield/01…08` (Higgsfield), `10-pm-image-studio.jpg`, `11-pm-influencer.jpg` (ours), `00-current-pixel-magic.png` (previous design).
 
 - [ ] **Step 1: Write the failing test** `heroSamples.test.ts`: returns 5 templates, category order UGC, TikTok, Commercial, UGC, TikTok, no two from the same family.
-- [ ] **Step 2: Implement** the layout (sidebar, hero, composer card, floating composer, explore masonry, Recreate modal, Style modal) reusing the existing actions; keep sample mode working.
+- [ ] **Step 2: Implement** the layout (view tabs, hero, explore masonry, the Image-studio-style dock pinned at the bottom with PRODUCT/AVATAR tiles, Recreate modal, Style modal) reusing the existing actions; keep sample mode working; don't change the Image studio's or influencer's behaviour.
 - [ ] **Step 3: Run** tsc, eslint, `npx vitest run`. Expected: clean, PASS.
 - [ ] **Step 4: Controller browser check** at 1485×812 and 390 px wide (sample mode), screenshots saved for Task 17c.
 - [ ] **Step 5: Commit** `feat(marketing): higgsfield-style studio layout`.

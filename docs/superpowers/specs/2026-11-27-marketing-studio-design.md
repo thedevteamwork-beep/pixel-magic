@@ -328,3 +328,31 @@ assets, copy and logo are not copied; Pixel Magic's colour tokens stay (its lime
 - **Not adopted**: Image/Video switch (video only), count stepper (one video per Generate), Liked/Favorites, Elements.
 - **Verification**: after the redesign, a QA agent and a frontend-designer agent compare screenshots of our page with
   the Higgsfield references and the previous design, and their findings are fixed before Task 18.
+
+### Match Pixel Magic's own studios (user, 2026-11-29 — overrides the Higgsfield addendum where they differ)
+
+The page takes Higgsfield's *structure* (hero → composer → explore templates → Recreate modal → Choose style
+modal → My ads) but Pixel Magic's *look and parts*, so it feels like the Image studio and AI influencer pages
+(screenshots `higgsfield/10-pm-image-studio.jpg`, `higgsfield/11-pm-influencer.jpg`):
+
+- **No studio sidebar, no floating pill.** Like the Image studio: the page is one viewport tall, the content scrolls,
+  and the composer card is pinned at the bottom (the Image studio's `composerBand`/`dock`), with view tabs at the top
+  right in the Image studio's underline style: **Templates** · **My ads** (count).
+- **Composer = the Image studio's dock.** Same card, radius, padding, textarea and chip-row styling and the same lime
+  "Generate / ✦ N credits" button (copy the Image studio's `.dock`, `.dockToolbar`, `.generate` values or extract a
+  shared piece without changing the Image studio's behaviour). Chips use the same pill style with leading icons:
+  "+" (reference photos), Style, Hook, Setting, model (like `ModelPicker`), ratio (`RatioIcon`), duration, "⚙".
+  PRODUCT and AVATAR are compact square tiles inside the dock, left of Generate (Higgsfield's PRODUCT tile, our
+  styling). "Review prompt" sits as a quiet text button in the dock toolbar's right end.
+- **Hero = the influencer's Explore hero.** Reuse `ai-influencer/ExploreView/HeroFan` (generalise it to take items) with
+  five template previews, and the same display heading style in sentence case — "Turn any product into a video ad"
+  — with a muted one-line subtitle, like "Your influencer, your viral hit". A small "Marketing Studio" eyebrow pill
+  above is fine. No uppercase Higgsfield headline.
+- **Explore templates**: a section heading in the Image studio's "What will you create?" style ("Explore templates")
+  with the category chips (All, UGC, TikTok, Commercial) in our chip style; the masonry grid of template variants
+  (Higgsfield layout) using our card styling: rounded like the Image studio's template cards, a category tag pill top
+  left (like "Portrait remix"), the family title on the card's lower edge on hover.
+- **Modals** (Recreate template, Choose style, pickers): `ui/Modal` with the same dark surface, tab pills and tiles
+  as the shared media library (already in our style).
+- **Tokens and type**: only existing CSS variables (`--surface`, `--border`, `--primary`, `--fs-*`, `--font-display`)
+  — no new colours or fonts.
