@@ -1,24 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, type Dispatch } from "react";
-import { api, newIdempotencyKey } from "@/lib/api/client";
+import { api, ApiError, newIdempotencyKey } from "@/lib/api/client";
 import type { PublicModel } from "@/lib/api/types";
+import { notifyCreditsChanged } from "@/lib/balance";
 import { adaptAdPrompt, adJobInput, createAdJob, createMarketing, writeAdPrompt } from "@/lib/marketing/api";
 import { createLatest } from "@/lib/marketing/assets";
 import { adData, generateBlocker, needsAdapt, type ComposerState } from "@/lib/marketing/composer";
 import {
   PROMPT_FAILED,
   adErrorMessage,
+  adRequest,
   adTitle,
   adUploadIds,
   adaptBody,
   advertisementBody,
   briefFor,
+  continueAttempt,
+  keepAfterFailure,
+  type AdAttempt,
 } from "@/lib/marketing/generate";
 import { SAMPLE_RENDER_MS, finishedSampleJob, sampleAdJob, sampleAdaptedPrompt } from "@/lib/marketing/samples";
 import { uploadFromUrl } from "@/lib/media-library/files";
 import type { AdAvatar, AdSettings } from "@/types/marketing";
 import { ADAPT_DELAY_MS, NOTES_LIMIT, SAMPLE_ADAPT_MS } from "../constants";
 import { sampleId } from "./useAssetActions";
-import type { Action, MarketingAd, Notice, State } from "./index";
+import type { Action, Notice, State } from "./index";
 
 const AVATAR_FAILED = "Couldn't use this avatar. Upload one instead.";
 const ADAPT_FAILED = "Couldn't adapt the prompt to your product. Try again.";
@@ -41,6 +46,9 @@ class AvatarUploadError extends Error {
     this.name = "AvatarUploadError";
   }
 }
+
+const isOutOfCredits = (error: unknown) =>
+  error instanceof ApiError && (error.status === 402 || error.code === "INSUFFICIENT_CREDITS");
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -68,6 +76,8 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
   const current = useRef(state);
   const adapt = useRef<Adapt>({ timer: null, call: null, latest: createLatest(), last: null });
   const starting = useRef(false);
+  // The last Generate that didn't finish starting, so a Retry of the same request reuses what it made.
+  const attempts = useRef<AdAttempt | null>(null);
   const sampleTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
   // A notice's Retry runs the latest action through this, since a callback can't name itself.
   const retries = useRef<{ adapt: () => void; generate: (reviewed?: string) => void }>({
@@ -257,7 +267,8 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
 
   /**
    * Generate: write the prompt (unless reviewed), save the ad as a `marketing-ad` project, start its job, then show it
-   * in My ads. The composer keeps its inputs.
+   * in My ads. The composer keeps its inputs. A Retry, or Generate again with nothing changed, goes on with the failed
+   * attempt: the same project, prompt and job key, so it can't make a second ad or charge twice.
    */
   const generate = useCallback(
     async (reviewed?: string): Promise<void> => {
@@ -270,10 +281,12 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
 
       starting.current = true;
       dispatch({ type: "starting", busy: true });
-      let saved: MarketingAd | null = null;
+      let attempt: AdAttempt | null = null;
       try {
         const composer = await withUploadedAvatar(s.composer);
-        let prompt = reviewed;
+        let next = continueAttempt(attempts.current, adRequest(composer, model, reviewed), newIdempotencyKey);
+        attempt = attempts.current = next;
+        let prompt = reviewed ?? next.prompt;
         if (prompt === undefined) {
           dispatch({ type: "writing", busy: true });
           try {
@@ -281,23 +294,27 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
           } finally {
             dispatch({ type: "writing", busy: false });
           }
+          attempt = attempts.current = next = { ...next, prompt };
         }
         const data = adData(composer);
-        const project = await createMarketing(api, "marketing-ad", adTitle(composer), data);
-        saved = { projectId: project.projectId, title: project.title, data, createdAt: project.createdAt };
+        let ad = next.ad;
+        if (!ad) {
+          const project = await createMarketing(api, "marketing-ad", adTitle(composer), data);
+          ad = { projectId: project.projectId, title: project.title, data, createdAt: project.createdAt };
+          attempt = attempts.current = next = { ...next, ad };
+        }
         const input = adJobInput(model, { prompt, uploadIds: adUploadIds(data), settings: composer.settings });
-        const job = await createAdJob(api, {
-          model,
-          projectId: project.projectId,
-          input,
-          idempotencyKey: newIdempotencyKey(),
-        });
-        dispatch({ type: "ad-added", ad: { ...saved, job } });
+        const job = await createAdJob(api, { model, projectId: ad.projectId, input, idempotencyKey: next.key });
+        attempts.current = null;
+        notifyCreditsChanged();
+        dispatch({ type: "ad-added", ad: { ...ad, job } });
         dispatch({ type: "view", view: "ads" });
       } catch (error) {
         if (error instanceof AvatarUploadError) return notify(error.message);
-        // The project stays: My ads shows it as an ad that didn't start.
-        if (saved) dispatch({ type: "ad-added", ad: saved });
+        if (attempt) attempts.current = keepAfterFailure(attempt, error);
+        // The project stays: My ads shows it as an ad that didn't start, until a Retry starts its job.
+        if (attempt?.ad) dispatch({ type: "ad-added", ad: attempt.ad });
+        if (isOutOfCredits(error)) notifyCreditsChanged();
         const { text, retry } = adErrorMessage(error);
         notify(text, retry ? { label: "Retry", run: () => retries.current.generate(reviewed) } : undefined);
       } finally {

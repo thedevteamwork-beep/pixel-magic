@@ -217,6 +217,22 @@ describe("renumberTokens", () => {
     expect(after.lastAdapted).toBe("@Image1 beside @Image3");
   });
 
+  it("renumbers the untouched recipe too, so adding a product still adapts it", () => {
+    const plain = { ...template, imageReference: null, prompt: "Show @Image1 on a table." };
+    const applied = applyTemplate({ ...initialComposer(settings), references: refs(1) }, plain);
+    expect(applied.avatar).toBeUndefined();
+    const after = renumberTokens(applied, { ...applied, product });
+    expect(after.userPrompt).toBe("Show @Image2 on a table.");
+    expect(after.baseline?.prompt).toBe("Show @Image2 on a table.");
+    expect(needsAdapt(after)).toBe(true);
+  });
+
+  it("keeps the same baseline when its text didn't move", () => {
+    const applied = { ...applyTemplate({ ...initialComposer(settings), product }, template), userPrompt: "@Image1 x" };
+    const next = { ...applied, references: refs(1) };
+    expect(renumberTokens(applied, next)).toBe(next);
+  });
+
   it("leaves a prompt the change set itself", () => {
     const next = { ...before, avatar, userPrompt: "@Image2 is new" };
     expect(renumberTokens(before, next)).toBe(next);

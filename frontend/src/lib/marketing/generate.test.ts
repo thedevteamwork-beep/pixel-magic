@@ -5,10 +5,19 @@ import type { FieldSchema, PublicModel } from "@/lib/api/types";
 import { OUT_OF_CREDITS_MESSAGE } from "@/lib/generate/messages";
 import type { AdProduct, AdSettings } from "@/types/marketing";
 import { buildBrief } from "./brief";
-import { applyTemplate, changeFormat, initialComposer, type ComposerState } from "./composer";
+import { adData, applyTemplate, changeFormat, initialComposer, type ComposerState } from "./composer";
 import { galleryCharacterUrl, galleryVideoUrl } from "./gallery";
-import { adData } from "./composer";
-import { adErrorMessage, adTitle, adUploadIds, adaptBody, advertisementBody } from "./generate";
+import {
+  adErrorMessage,
+  adRequest,
+  adTitle,
+  adUploadIds,
+  adaptBody,
+  advertisementBody,
+  continueAttempt,
+  keepAfterFailure,
+  type AdAttempt,
+} from "./generate";
 
 const text = (maxLength: number): FieldSchema => ({ type: "string", description: "", required: true, maxLength });
 const model = (maxLength: number): PublicModel => ({
@@ -113,6 +122,19 @@ describe("adaptBody", () => {
     expect(body).toMatchObject({ avatarUploadId: "au", avatarName: "Ana", avatarDescription: "Smiles" });
   });
 
+  it("leaves out the template's character even once it is uploaded", () => {
+    const templated = applyTemplate(ready, template);
+    const uploaded = {
+      ...templated,
+      avatar: { url: galleryCharacterUrl(template), name: template.title, uploadId: "tu", source: "template" as const },
+    };
+    const body = adaptBody(uploaded, seedance)!;
+    expect("avatarUploadId" in body).toBe(false);
+    expect("avatarName" in body).toBe(false);
+    expect("avatarDescription" in body).toBe(false);
+    expect(body.productUploadId).toBe("pu");
+  });
+
   it("leaves out the product without one", () => {
     const s = { ...applyTemplate(initialComposer(settings), template), avatar };
     const body = adaptBody(s, seedance)!;
@@ -125,6 +147,49 @@ describe("adUploadIds", () => {
   it("sends the product, then the avatar, then the references", () => {
     expect(adUploadIds(adData({ ...ready, avatar }))).toEqual(["pu", "au", "r1", "r2"]);
     expect(adUploadIds(adData(ready))).toEqual(["pu", "r1", "r2"]);
+  });
+});
+
+describe("attempts", () => {
+  const ad = { projectId: "ad1", title: "Mug · Ad", data: adData(ready), createdAt: "t0" };
+  const keys = () => {
+    let n = 0;
+    return () => `key-${(n += 1)}`;
+  };
+
+  it("fingerprints what was asked for: the same composer gives the same request, a change a new one", () => {
+    expect(adRequest(ready, seedance)).toBe(adRequest({ ...ready }, seedance));
+    expect(adRequest({ ...ready, userPrompt: "Dark kitchen" }, seedance)).not.toBe(adRequest(ready, seedance));
+    expect(adRequest(ready, seedance, "reviewed")).not.toBe(adRequest(ready, seedance));
+    const kling = { ...seedance, key: "klingO3Ref_generate" };
+    expect(adRequest(ready, kling)).not.toBe(adRequest(ready, seedance));
+  });
+
+  it("reuses the saved project, prompt and key for the same request", () => {
+    const request = adRequest(ready, seedance);
+    const saved: AdAttempt = { request, key: "key-old", prompt: "written", ad };
+    expect(continueAttempt(saved, request, keys())).toEqual(saved);
+  });
+
+  it("starts over with a new key for a changed request", () => {
+    const saved: AdAttempt = { request: adRequest(ready, seedance), key: "key-old", prompt: "written", ad };
+    const changed = adRequest({ ...ready, userPrompt: "Dark kitchen" }, seedance);
+    expect(continueAttempt(saved, changed, keys())).toEqual({ request: changed, key: "key-1" });
+    expect(continueAttempt(null, changed, keys())).toEqual({ request: changed, key: "key-1" });
+  });
+
+  it("gets a new key after a refused request (4xx), keeping only the saved project and prompt", () => {
+    const request = adRequest(ready, seedance);
+    const saved: AdAttempt = { request, key: "key-old", prompt: "written", ad };
+    const refused = keepAfterFailure(saved, new ApiError(402, "INSUFFICIENT_CREDITS", "Not enough credits"));
+    expect(refused).toEqual({ request, prompt: "written", ad });
+    expect(continueAttempt(refused, request, keys())).toEqual({ request, key: "key-1", prompt: "written", ad });
+  });
+
+  it("keeps the key after a failure that may have created the job", () => {
+    const saved: AdAttempt = { request: adRequest(ready, seedance), key: "key-old", ad };
+    expect(keepAfterFailure(saved, new ApiError(502, "HTTP_ERROR", "Bad gateway"))).toBe(saved);
+    expect(keepAfterFailure(saved, new ApiError(0, "NETWORK_ERROR", "offline"))).toBe(saved);
   });
 });
 

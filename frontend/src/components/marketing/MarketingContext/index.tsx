@@ -316,7 +316,14 @@ function update(state: State, action: Action): State {
     if (!holdsTemplateAvatar(state.composer, action.url)) return state;
     return withComposer(state, { ...state.composer, avatar: action.avatar });
   }
-  if (action.type === "ad-added") return { ...state, ads: [action.ad, ...state.ads] };
+  if (action.type === "ad-added") {
+    // A Retry adds the same project again, now with its job.
+    const known = state.ads.some((ad) => ad.projectId === action.ad.projectId);
+    const ads = known
+      ? state.ads.map((ad) => (ad.projectId === action.ad.projectId ? action.ad : ad))
+      : [action.ad, ...state.ads];
+    return { ...state, ads };
+  }
   if (action.type === "ad-job") {
     const ads = state.ads.map((ad) => (ad.projectId === action.projectId ? { ...ad, job: action.job } : ad));
     return { ...state, ads };

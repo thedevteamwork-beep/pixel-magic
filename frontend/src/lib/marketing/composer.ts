@@ -82,17 +82,22 @@ export function fitReferences(
 }
 
 /**
- * After the photos change, renumbers the `@ImageN` mentions in the prompt (and in the last adapted text, so it still
- * counts as unedited) so each still points at the same photo. A change that set the prompt itself is left alone.
+ * After the photos change, renumbers the `@ImageN` mentions in the prompt, the last adapted text and the template's
+ * recipe, so each still points at the same photo and an untouched prompt still counts as unedited. A change that set
+ * the prompt itself is left alone; the baseline is a new object only when its text moved.
  */
 export function renumberTokens(before: ComposerState, after: ComposerState): ComposerState {
   if (after.userPrompt !== before.userPrompt) return after;
   const from = imageTokenAssignments(before);
   const to = imageTokenAssignments(after);
-  const userPrompt = retokenizePrompt(after.userPrompt, from, to);
-  if (userPrompt === after.userPrompt) return after;
-  const lastAdapted = after.lastAdapted === undefined ? undefined : retokenizePrompt(after.lastAdapted, from, to);
-  return { ...after, userPrompt, lastAdapted };
+  const renumber = (text: string) => retokenizePrompt(text, from, to);
+  const userPrompt = renumber(after.userPrompt);
+  const lastAdapted = after.lastAdapted === undefined ? undefined : renumber(after.lastAdapted);
+  let baseline = after.baseline;
+  const recipe = baseline && renumber(baseline.prompt);
+  if (baseline && recipe !== undefined && recipe !== baseline.prompt) baseline = { ...baseline, prompt: recipe };
+  if (userPrompt === after.userPrompt && lastAdapted === after.lastAdapted && baseline === after.baseline) return after;
+  return { ...after, userPrompt, lastAdapted, baseline };
 }
 
 export function changeFormat(state: ComposerState, f?: AdFormat): ComposerState {

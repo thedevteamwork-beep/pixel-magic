@@ -1,10 +1,10 @@
 import { ApiError } from "@/lib/api/client";
 import type { PublicModel } from "@/lib/api/types";
 import { isSessionEnded, messageForError, OUT_OF_CREDITS_MESSAGE } from "@/lib/generate/messages";
-import type { AdAsset, MarketingAdData } from "@/types/marketing";
+import type { AdAsset, MarketingAdData, SavedAd } from "@/types/marketing";
 import { promptLimit, type AdaptPromptBody, type WritePromptBody } from "./api";
 import { buildBrief } from "./brief";
-import type { ComposerState } from "./composer";
+import { adData, type ComposerState } from "./composer";
 import { galleryVideoUrl } from "./gallery";
 
 // The longest adapted recipe the backend writes.
@@ -59,7 +59,8 @@ export function adaptBody(state: ComposerState, model: PublicModel): AdaptPrompt
     body.productName = product.name;
     if (product.description) body.productDescription = product.description;
   }
-  if (avatar && "uploadId" in avatar) {
+  // The template's own character is the recipe's, so it isn't sent, even once Review or Generate uploaded it.
+  if (avatar && avatar.source !== "template" && "uploadId" in avatar) {
     body.avatarUploadId = avatar.uploadId;
     body.avatarName = avatar.name;
     if (avatar.description) body.avatarDescription = avatar.description;
@@ -93,4 +94,49 @@ export function adErrorMessage(error: unknown, fallback = START_FAILED): { text:
   if (error.status === 502) return { text: PROMPT_FAILED, retry: true };
   const known = messageForError(error);
   return { text: known === UNKNOWN ? fallback : known, retry: true };
+}
+
+/**
+ * One Generate and its Retries. It remembers what it already made, so a Retry of the same request never makes a second
+ * project, writes a second prompt or starts a second job: the job keeps its idempotency key.
+ */
+export type AdAttempt = {
+  /** What was asked for (`adRequest`); a different request starts a new attempt. */
+  request: string;
+  /** The job's idempotency key; none after the server refused the job, so the next try gets a new one. */
+  key?: string;
+  /** The prompt already written for this request. */
+  prompt?: string;
+  /** The ad's project, once saved. */
+  ad?: SavedAd;
+};
+
+// A 4xx means the server refused the request, so nothing was created and the key can go.
+// Anything else (network, 5xx) may have created the job, so a retry must reuse the key.
+function isClientError(error: unknown): boolean {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500;
+}
+
+/** A fingerprint of what the user asked for: the model, the ad's data, the brief and a reviewed prompt. */
+export function adRequest(state: ComposerState, model: PublicModel, reviewed?: string): string {
+  return JSON.stringify({ model: model.key, data: adData(state), brief: briefFor(state), reviewed: reviewed ?? null });
+}
+
+/** The attempt a Generate goes on with: the saved one for the same request, else a new one; with a key either way. */
+export function continueAttempt(
+  saved: AdAttempt | null,
+  request: string,
+  newKey: () => string,
+): AdAttempt & { key: string } {
+  const attempt = saved?.request === request ? saved : { request };
+  return attempt.key ? { ...attempt, key: attempt.key } : { ...attempt, key: newKey() };
+}
+
+/** What a failed attempt keeps for a Retry: everything, unless the server refused it (4xx); then not the key. */
+export function keepAfterFailure(attempt: AdAttempt, error: unknown): AdAttempt {
+  if (!isClientError(error)) return attempt;
+  const kept: AdAttempt = { request: attempt.request };
+  if (attempt.prompt !== undefined) kept.prompt = attempt.prompt;
+  if (attempt.ad) kept.ad = attempt.ad;
+  return kept;
 }
