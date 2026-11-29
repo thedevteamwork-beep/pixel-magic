@@ -272,3 +272,59 @@ like the image studio's Animate handoff).
 - The per-user limit for prompt writing (for example a count per hour) and how it is stored.
 - The adapt pause length (Pixelbin uses 600 ms) and how "My influencers" lists portraits.
 - Whether the brief builder lives in `lib/marketing/` with tests next to it.
+
+## Addendum (2026-11-29): Higgsfield-style design (replaces Decision 1's layout)
+
+The user asked for the look and structure of Higgsfield's Marketing Studio (https://higgsfield.ai/marketing-studio).
+Reference screenshots: the session scratchpad `higgsfield/01…08`. Behaviour (Decisions 2–9) is unchanged; this
+replaces the page layout, the composer's look, the pickers' look and what a template click does. Higgsfield's
+assets, copy and logo are not copied; Pixel Magic's colour tokens stay (its lime `--primary` is the accent).
+
+```
+┌ site header (Pixel Magic nav) ──────────────────────────────────────────┐
+├ studio sidebar ┬ main column (scrolls) ─────────────────────────────────┤
+│ Marketing      │            [ MARKETING STUDIO ]                        │
+│ Studio         │    fanned row of 5 sample ads, centre one larger       │
+│ ● Home         │            TURN ANY PRODUCT                            │
+│ ○ My ads  3    │       INTO A READY-TO-POST VIDEO AD                    │
+│ Tools          │ ┌ composer card ─────────────────────────┬──────┬────┐ │
+│ ○ Product link │ │ Describe the video ad you want…        │PRODUC│GENE│ │
+│ Recent ads     │ │ [+][Style][Hook][Setting][9:16][8s][⚙] │AVATAR│RATE│ │
+│  · …           │ └────────────────────────────────────────┴──────┴────┘ │
+│                │ EXPLORE TEMPLATES   [All][UGC][TikTok][Commercial]     │
+│                │ ▇▇▇ ▇▇ ▇▇▇▇ ▇▇  masonry of template tiles, no captions  │
+└────────────────┴─────────────────────────────────────────────────────────┘
+```
+
+- **Studio sidebar** (~230 px, collapsible to icons; on phones a Home / My ads switch replaces it): "Marketing
+  Studio", Home, My ads (count), Tools → "Product link" (opens the product picker on its link field), "Recent ads"
+  (the 5 newest ads; a click opens My ads at that ad).
+- **Main column** scrolls (as on Higgsfield). The primary action stays reachable: when the composer card scrolls out
+  of view, a floating mini composer pill appears bottom-centre ("Describe the video ad you want…" + Generate);
+  clicking it scrolls back and focuses the composer. This replaces the "one viewport, pinned bar" rule for this page.
+- **Hero**: a "MARKETING STUDIO" pill, a fanned row of 5 sample tiles (one per category, centre larger, each with a
+  small label like "UGC"), our template preview videos muted (play in view; posters under reduced motion), and a
+  two-line uppercase display heading "TURN ANY PRODUCT" / "INTO A READY-TO-POST VIDEO AD".
+- **Composer card** (~880 px, rounded, raised surface): the prompt textarea; a chip row: "+" (reference photos from the
+  media library), Style (= Format), Hook, Setting, ratio, duration, model, and a "⚙" menu (resolution, audio); on the
+  right a PRODUCT tile (required) and an AVATAR tile (optional) — square, "+" and label when empty, thumbnail with ×
+  when filled — and a large accent GENERATE button with the credits under it. "Review prompt" is a small text button
+  under the card; a blocked Generate shows its reason there.
+- **Choose style modal** (Style, Hook and Setting use the same modal): a left column of categories (Style: UGC,
+  TikTok, Commercial; Hook: Mine if any, Stunt, Subtle; Setting: Mine if any, Realistic, Unrealistic), a search box and
+  a grid of preview cards (image/video, title under, accent border when chosen). Hook/Setting cards keep the edit
+  pencil, "New hook/setting" and the save-as-mine editor.
+- **Explore templates**: uppercase heading, category chips with icons, a masonry grid (4 columns desktop, 2 phones,
+  ~4 px gaps, small radius, no captions), one tile per template variant (75), muted previews that play on hover/in
+  view; hover shows the family title and "Recreate".
+- **Template click → Recreate modal** (replaces "click fills the composer"): a large playing preview on the left;
+  on the right "RECREATE TEMPLATE", "Replace product" (Required) and "Replace avatar" (Optional, showing the template's
+  character until swapped), "Describe your edit" ("What do you want to change?"), and a large accent "Recreate ·
+  N credits" button; below, "Explore more" with other templates of the category. Recreate applies the template, the
+  product/avatar and the edit text (added to the user notes) and runs the normal Generate (adapting first when
+  needed); the page composer reflects the applied template afterwards.
+- **My ads** (sidebar): "‹ My ads" header with the count, the ads grid (Task 18 states), an empty state "Nothing here
+  yet" / "Your ads appear here" with "Browse templates", and the composer card docked at the bottom of the view.
+- **Not adopted**: Image/Video switch (video only), count stepper (one video per Generate), Liked/Favorites, Elements.
+- **Verification**: after the redesign, a QA agent and a frontend-designer agent compare screenshots of our page with
+  the Higgsfield references and the previous design, and their findings are fixed before Task 18.

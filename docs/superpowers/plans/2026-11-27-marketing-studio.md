@@ -420,6 +420,29 @@
 - [ ] **Step 3: Check in the browser** with `?sample=1`: apply a template with a product set (adapt runs), edit the prompt (adapt stops), Review prompt shows the editable text and counter, switch to Kling O3 Reference (limit shown 2300), Generate shows a pending card; the network panel shows no `/v1/marketing` or `/v1/jobs` requests.
 - [ ] **Step 4: Commit** `feat(marketing): prompt, review and generate`.
 
+### Task 17b: Higgsfield-style redesign (user request, 2026-11-29)
+
+**Files:**
+- Modify: `components/marketing/MarketingWorkspace/*`, `components/marketing/Composer/*`, `components/marketing/TemplatesView/*`, `components/layout/SiteChrome/index.tsx` (if the page stops being full-height)
+- Create: `components/marketing/StudioSidebar/`, `components/marketing/Hero/`, `components/marketing/StyleModal/` (replaces the PresetPicker modal look for Style/Hook/Setting), `components/marketing/RecreateModal/`, `components/marketing/FloatingComposer/`, `frontend/src/lib/marketing/heroSamples.ts` (+ test)
+
+**Interfaces:**
+- Consumes: every context action from Tasks 13–17 (no behaviour changes); `groupGallery`, `galleryVideoUrl`, `galleryTemplates`; `MediaLibrary`.
+- Produces: `heroSamples(templates): GalleryTemplate[]` (5 templates, one per category in the order UGC, TikTok, Commercial, UGC, TikTok — first variant of different families; tested); `RecreateModal({ template, onClose })` (applies the template + product/avatar + edit text and calls `generate()`); `StyleModal({ kind: "format" | "hook" | "setting", open, onClose })`.
+- Spec: the design addendum "Higgsfield-style design" in the spec is the requirement; reference screenshots in the session scratchpad `higgsfield/01…08`, the previous design in `higgsfield/00-current-pixel-magic.png`.
+
+- [ ] **Step 1: Write the failing test** `heroSamples.test.ts`: returns 5 templates, category order UGC, TikTok, Commercial, UGC, TikTok, no two from the same family.
+- [ ] **Step 2: Implement** the layout (sidebar, hero, composer card, floating composer, explore masonry, Recreate modal, Style modal) reusing the existing actions; keep sample mode working.
+- [ ] **Step 3: Run** tsc, eslint, `npx vitest run`. Expected: clean, PASS.
+- [ ] **Step 4: Controller browser check** at 1485×812 and 390 px wide (sample mode), screenshots saved for Task 17c.
+- [ ] **Step 5: Commit** `feat(marketing): higgsfield-style studio layout`.
+
+### Task 17c: Design verification (QA + frontend designer)
+
+- [ ] **Step 1:** The controller captures our page (home top, explore masonry, Recreate modal, Choose style modal, product picker, My ads empty, floating composer, phone width) at the same sizes as the references.
+- [ ] **Step 2:** Dispatch, in parallel, a QA agent (flows, states, keyboard, errors, sample mode, regressions against Tasks 13–17) and a frontend-designer agent (layout, proportions, hierarchy, spacing, typography, colour against the Higgsfield references and the previous design). Each returns ranked findings with screenshot evidence.
+- [ ] **Step 3:** One fix wave for Critical/Important findings (resume the Task 17b implementer), then the controller re-captures and the two agents re-check once. Minor findings go to the ledger.
+
 ### Task 18: My ads
 
 **Files:**
@@ -430,6 +453,7 @@
 - Consumes: `listMarketing("marketing-ad")`, `adFromView`, `deleteMarketing` (Task 11); `listProjectJobs` (`lib/ai-influencer/projects.ts`); `GenerationLoader` (`ui/GenerationLoader`); `cssAspectRatio` (`helpers/studio.ts`); `downloadFile` (`lib/download.ts`); `composerFromAd` (Task 12).
 - Produces: `type AdCard = { projectId: string; title: string; status: "running" | "done" | "failed"; aspectRatio: string; videoUrl?: string; error?: string; ad: SavedAd; job?: JobView }`; `adCards(ads: SavedAd[], jobs: ReadonlyMap<string, JobView>): AdCard[]` (newest first; `queued`/`submitting`/`running` jobs → `running`; completed → `done` with `outputs[0].url`; failed or no job → `failed` with the job's error message or "This ad didn't start. Try again."); context `ads`, `loadMoreAds`, `reuseAd(card)`, `deleteAd(card)`, `retryAd(card)`.
 - Loading: list ads (20 a page, Load more), then each ad's jobs with `listProjectJobs` in parallel; poll running jobs every 4 s with `GET /v1/jobs/:id` until done.
+- Design (Task 17b addendum): reached from the studio sidebar "My ads"; "‹ My ads" header with the count; masonry-like grid of ad tiles in their aspect ratio; empty state "Nothing here yet" / "Your ads appear here" with "Browse templates"; the composer card docked at the bottom of the view; replace the minimal ads list Task 17 added in MarketingWorkspace.
 - Card: running → `GenerationLoader` in a frame of the ad's aspect ratio with "Creating your ad…"; done → video plays on hover, menu: Download, Reuse input, Details, Delete (removes the project; Undo recreates nothing, so Undo is a 5 s delay before the delete call); failed → reason, Retry (same inputs as a new ad), Reuse input. Next steps on the newest done ad: Generate again, Reuse input, Download, New ad. "Sample" badge on sample ads.
 
 - [ ] **Step 1: Write the failing tests**: **a `running` job → a `running` card with the ad's `aspectRatio`** (Review Focus); completed → `videoUrl`; failed → its message; an ad with no job → `failed` with "This ad didn't start. Try again."; order newest first.
