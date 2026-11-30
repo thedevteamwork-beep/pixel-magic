@@ -240,6 +240,7 @@ function Body({ template: first, onClose }: RecreateModalProps) {
             key={template.templateKey}
             media={{ kind: "video", src: galleryVideoUrl(template), alt: `${familyTitle} preview` }}
             fill
+            stillFrame
           />
         </div>
 

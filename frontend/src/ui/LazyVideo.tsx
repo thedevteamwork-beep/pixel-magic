@@ -12,6 +12,8 @@ type LazyVideoProps = {
    * long grids of videos: phones allow only so many media players at once.
    */
   unloadWhenFar?: boolean;
+  /** Without a poster, shows a still frame of the video itself while it isn't playing (loads its metadata). */
+  stillFrame?: boolean;
 };
 
 /** How far off screen a video may be before `unloadWhenFar` lets go of it. */
@@ -20,9 +22,16 @@ const FAR_MARGIN = "150% 0px";
 /**
  * Muted looping video that only downloads once it's near the viewport,
  * and pauses while off-screen. Doesn't autoplay for reduced-motion users.
- * Without a poster, a frame of the video itself shows while it isn't playing.
+ * With `stillFrame` and no poster, a frame of the video itself shows while it isn't playing.
  */
-export function LazyVideo({ src, poster, label, className, unloadWhenFar = false }: LazyVideoProps) {
+export function LazyVideo({
+  src,
+  poster,
+  label,
+  className,
+  unloadWhenFar = false,
+  stillFrame = false,
+}: LazyVideoProps) {
   const ref = useRef<HTMLVideoElement>(null);
   const [inView, setInView] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -77,7 +86,7 @@ export function LazyVideo({ src, poster, label, className, unloadWhenFar = false
   }, [inView, loaded]);
 
   // A start time makes browsers paint that frame once the video's metadata is in.
-  const source = poster ? src : `${src}#t=0.1`;
+  const source = poster || !stillFrame ? src : `${src}#t=0.1`;
 
   return (
     <video
@@ -87,7 +96,7 @@ export function LazyVideo({ src, poster, label, className, unloadWhenFar = false
       muted
       loop
       playsInline
-      preload={loaded ? "metadata" : "none"}
+      preload={loaded && stillFrame ? "metadata" : "none"}
       aria-label={label}
       className={className}
     />

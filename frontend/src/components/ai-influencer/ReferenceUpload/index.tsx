@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MediaLibrary } from "@/components/media-library";
 import { useInfluencer } from "../InfluencerContext";
 import { AttachedPhoto } from "./AttachedPhoto";
@@ -13,6 +13,9 @@ export function ReferenceUpload() {
     useInfluencer();
   const [error, setError] = useState("");
   const [open, setOpen] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  // The library needs a session; signed-out visitors pick a file, which is uploaded with Generate after sign-in.
+  const signedOut = state.projectsStatus === "signed-out";
   const busy = state.status === "generating";
   // Shown inside the box, which keeps its height: the models load after the first paint, so a line below it would
   // push the whole panel down.
@@ -28,10 +31,25 @@ export function ReferenceUpload() {
       {state.reference ? (
         <AttachedPhoto photo={state.reference} note={note} disabled={busy} onRemove={removeReference} />
       ) : (
-        <UploadDropzone note={note} disabled={busy} onBrowse={() => setOpen(true)} onFiles={pick} />
+        <UploadDropzone
+          note={note}
+          disabled={busy}
+          onBrowse={() => (signedOut ? fileInput.current?.click() : setOpen(true))}
+          onFiles={pick}
+        />
       )}
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        hidden
+        onChange={(event) => {
+          pick(event.target.files);
+          event.target.value = "";
+        }}
+      />
       <MediaLibrary
-        open={open}
+        open={open && !signedOut}
         title="Choose your photo"
         onClose={() => setOpen(false)}
         onPick={(media) => {

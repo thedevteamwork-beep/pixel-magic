@@ -26,6 +26,7 @@ import {
   renumberTokens,
   restoreTemplateAvatar,
   templateAvatar,
+  uploadInUse,
   type ComposerState,
   type TemplateAvatar,
 } from "@/lib/marketing/composer";
@@ -210,6 +211,8 @@ function withFlag(state: State, key: "adapting" | "writing" | "starting" | "recr
   return state[key] === busy ? state : { ...state, [key]: busy };
 }
 
+const PHOTO_IN_AD = "This photo is already in your ad.";
+
 /** The slot still holds the template's character, not yet uploaded. */
 function holdsTemplateAvatar(composer: ComposerState, url: string): boolean {
   const { avatar } = composer;
@@ -231,8 +234,16 @@ function update(state: State, action: Action): State {
   if (action.type === "models-failed") return { ...state, modelsStatus: "error", modelsError: action.message };
   if (action.type === "composer") return { ...state, composer: action.composer };
   if (action.type === "template") return withComposer(state, applyTemplateToComposer(state.composer, action.template));
-  if (action.type === "product") return { ...state, composer: { ...state.composer, product: action.product } };
-  if (action.type === "avatar") return withComposer(state, { ...state.composer, avatar: action.avatar });
+  if (action.type === "product") {
+    const id = action.product?.uploadId;
+    if (id && uploadInUse(state.composer, id, "product")) return withNotice(state, PHOTO_IN_AD);
+    return { ...state, composer: { ...state.composer, product: action.product } };
+  }
+  if (action.type === "avatar") {
+    const id = action.avatar && "uploadId" in action.avatar ? action.avatar.uploadId : undefined;
+    if (id && uploadInUse(state.composer, id, "avatar")) return withNotice(state, PHOTO_IN_AD);
+    return withComposer(state, { ...state.composer, avatar: action.avatar });
+  }
   if (action.type === "format") return { ...state, composer: changeFormat(state.composer, action.format) };
   if (action.type === "hook") return { ...state, composer: { ...state.composer, hook: action.hook } };
   if (action.type === "setting") return { ...state, composer: { ...state.composer, setting: action.setting } };
@@ -254,6 +265,8 @@ function update(state: State, action: Action): State {
   }
   if (action.type === "references") return withComposer(state, { ...state.composer, references: action.references });
   if (action.type === "add-reference") {
+    const { uploadId } = action.reference;
+    if (uploadId && uploadInUse(state.composer, uploadId, "reference")) return withNotice(state, PHOTO_IN_AD);
     const model = state.models.find((m) => m.key === state.composer.settings.modelKey);
     const cap = model ? referenceCap(model, Boolean(state.composer.avatar)) : 0;
     if (state.composer.references.length >= cap) return withNotice(state, referenceLimitMessage(cap));
@@ -489,7 +502,8 @@ export function MarketingProvider({ sample, children }: { sample: boolean; child
   const { galleryTemplate, avatar: slotAvatar } = state.composer;
   const templateAvatarOffer = useMemo(() => {
     const character = galleryTemplate && templateAvatar(galleryTemplate);
-    return character && slotAvatar?.url !== character.url ? character : undefined;
+    // A restored ad's avatar may have no link yet: judge by its source, not its url.
+    return character && slotAvatar?.source !== "template" ? character : undefined;
   }, [galleryTemplate, slotAvatar]);
 
   const value = useMemo(

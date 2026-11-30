@@ -27,7 +27,12 @@ export function ExploreMore({ items, disabled, onPick }: ExploreMoreProps) {
               onClick={() => onPick(item.template)}
             >
               <span className={styles.moreMedia}>
-                <Media media={{ kind: "video", src: galleryVideoUrl(item.template), alt: "" }} fill unloadWhenFar />
+                <Media
+                  media={{ kind: "video", src: galleryVideoUrl(item.template), alt: "" }}
+                  fill
+                  unloadWhenFar
+                  stillFrame
+                />
               </span>
               <span className={styles.moreTitle} aria-hidden="true">
                 {item.title}

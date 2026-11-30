@@ -4,6 +4,7 @@ import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { MediaLibrary } from "@/components/media-library";
 import { imageTokenAssignments } from "@/lib/marketing/tokens";
+import { NEUTRAL_THUMB } from "../constants";
 import { useMarketing } from "../MarketingContext";
 import styles from "./main.module.css";
 
@@ -19,7 +20,7 @@ export function References() {
       {references.map((reference, index) => (
         <div key={`${reference.url}:${index}`} className={styles.reference}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={reference.url} alt={reference.name} />
+          <img src={reference.url || NEUTRAL_THUMB} alt={reference.name} />
           <span className={styles.referenceToken}>{tokens[index]?.token}</span>
           <button
             type="button"

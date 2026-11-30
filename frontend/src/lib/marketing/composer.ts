@@ -136,15 +136,35 @@ function savedPreset(kind: "hook" | "setting", v: { title: string; prompt: strin
   return { title: v.title, category: "Saved", description: "", prompt: v.prompt, slug: `saved-${kind}-${v.title}` };
 }
 
-export function composerFromAd(ad: SavedAd, product?: AdProduct): ComposerState {
+/** True when `uploadId` is already held by a slot other than `slot` (any reference counts for "reference"), so adding it would send the same upload twice. */
+export function uploadInUse(
+  composer: ComposerState,
+  uploadId: string,
+  slot: "product" | "avatar" | "reference",
+): boolean {
+  if (slot !== "product" && composer.product?.uploadId === uploadId) return true;
+  const avatar = composer.avatar;
+  if (slot !== "avatar" && avatar && "uploadId" in avatar && avatar.uploadId === uploadId) return true;
+  return composer.references.some((r) => r.uploadId === uploadId);
+}
+
+function restoredAvatarUrl(d: MarketingAdData, avatars: readonly AdAsset[]): string {
+  const saved = avatars.find((a) => a.uploadId === d.avatar?.uploadId);
+  if (saved) return saved.url;
+  const template = d.avatar?.source === "template" && d.templateKey ? findGalleryTemplate(d.templateKey) : undefined;
+  return template ? galleryCharacterUrl(template) : "";
+}
+
+/** Restores the composer of a saved ad; `avatars` (the saved ones) give the avatar its image link back. */
+export function composerFromAd(ad: SavedAd, product?: AdProduct, avatars: readonly AdAsset[] = []): ComposerState {
   const d = ad.data;
   const settings: AdSettings = { modelKey: d.model, duration: d.duration ?? "", aspectRatio: d.aspectRatio ?? "" };
   if (d.resolution !== undefined) settings.resolution = d.resolution;
   if (d.audio !== undefined) settings.audio = d.audio;
   return {
     product,
-    // The saved avatar's image url is not stored, so it is empty here.
-    avatar: d.avatar ? { ...d.avatar, url: "" } : undefined,
+    // The ad stores no image link: it comes from the saved avatars, or the template's character; else it stays empty.
+    avatar: d.avatar ? { ...d.avatar, url: restoredAvatarUrl(d, avatars) } : undefined,
     references: d.referenceUploadIds.map((uploadId, i) => ({ url: "", name: `Reference ${i + 1}`, uploadId })),
     userPrompt: d.userPrompt,
     format: d.format ? adFormats.find((f) => f.title === d.format) : undefined,

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { adFormats, adHooks, adSettings, galleryTemplates } from "@/components/marketing/templates";
 import type { FieldSchema, ProjectView, PublicModel } from "@/lib/api/types";
-import type { AdProduct, AdSettings } from "@/types/marketing";
+import type { AdProduct, AdSettings, SavedAd } from "@/types/marketing";
 import { adFromView } from "./api";
+import { buildBrief } from "./brief";
+import { imageTokenAssignments } from "./tokens";
 import {
   adData,
   applyTemplate,
@@ -13,6 +15,7 @@ import {
   needsAdapt,
   renumberTokens,
   restoreTemplateAvatar,
+  uploadInUse,
 } from "./composer";
 import { findGalleryTemplate, formatForType, galleryCharacterUrl } from "./gallery";
 
@@ -144,6 +147,56 @@ describe("composerFromAd", () => {
     expect(restored.hook?.category).toBe("Saved");
     expect(restored.avatar).toMatchObject({ uploadId: "au", name: "A", source: "influencer", url: "" });
     expect(restored.userPrompt).toBe("my prompt");
+  });
+});
+
+describe("composerFromAd links", () => {
+  const ad = (data: Record<string, unknown>) =>
+    ({
+      projectId: "ad1",
+      title: "Mug ad",
+      data: { model: "seedance25_generate", productUploadId: "pu", productProjectId: "pp", userPrompt: "x", ...data },
+    }) as unknown as SavedAd;
+
+  it("keeps the avatar and reference tokens and brief sections after a restore", () => {
+    const restored = composerFromAd(
+      ad({ avatar: { name: "A", uploadId: "au", source: "upload" }, referenceUploadIds: ["r1", "r2"] }),
+      product,
+    );
+    const tokens = imageTokenAssignments(restored);
+    expect(tokens.map((t) => t.token)).toEqual(["@Image1", "@Image2", "@Image3", "@Image4"]);
+    const brief = buildBrief({ ...restored });
+    expect(brief).toContain("AVATAR DETAILS");
+    expect(brief).toContain("IMAGE REFERENCES");
+  });
+
+  it("fills the avatar link from the saved avatars", () => {
+    const saved = [{ url: "https://x/a.png", name: "A", source: "upload" as const, uploadId: "au" }];
+    const restored = composerFromAd(
+      ad({ avatar: { name: "A", uploadId: "au", source: "upload" }, referenceUploadIds: [] }),
+      product,
+      saved,
+    );
+    expect(restored.avatar?.url).toBe("https://x/a.png");
+  });
+});
+
+describe("uploadInUse", () => {
+  const avatar = { url: "https://x/a.png", name: "A", source: "upload" as const, uploadId: "au" };
+  const s = { ...initialComposer(settings), product, avatar, references: [{ url: "", name: "R", uploadId: "ru" }] };
+
+  it("finds an upload held by the product, the avatar or a reference", () => {
+    expect(uploadInUse(s, "pu", "reference")).toBe(true);
+    expect(uploadInUse(s, "au", "reference")).toBe(true);
+    expect(uploadInUse(s, "ru", "reference")).toBe(true);
+    expect(uploadInUse(s, "new", "reference")).toBe(false);
+  });
+
+  it("lets a slot take its own upload again, but not another slot's", () => {
+    expect(uploadInUse(s, "pu", "product")).toBe(false);
+    expect(uploadInUse(s, "ru", "product")).toBe(true);
+    expect(uploadInUse(s, "au", "avatar")).toBe(false);
+    expect(uploadInUse(s, "pu", "avatar")).toBe(true);
   });
 });
 

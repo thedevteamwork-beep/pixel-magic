@@ -19,7 +19,7 @@ export function useMyAds(
   removeLater: (id: string, text: string) => void,
   generate: () => Promise<void>,
 ) {
-  const { sample, ads, hidden, products } = state;
+  const { sample, ads, hidden, products, avatars } = state;
   const [jobs, setJobs] = useState<ReadonlyMap<string, JobView>>(new Map());
   const [loading, setLoading] = useState(!sample);
   const [error, setError] = useState<string | null>(null);
@@ -98,12 +98,12 @@ export function useMyAds(
   const restore = useCallback(
     (card: AdCard) => {
       const product = products.find((p) => p.projectId === card.ad.data.productProjectId);
-      const composer = composerFromAd(card.ad, product);
+      const composer = composerFromAd(card.ad, product, avatars);
       dispatch({ type: "composer", composer });
       dispatch({ type: "view", view: "templates" });
       return composer;
     },
-    [dispatch, products],
+    [dispatch, products, avatars],
   );
 
   const reuse = useCallback((card: AdCard) => void restore(card), [restore]);

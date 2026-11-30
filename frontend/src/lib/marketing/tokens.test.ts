@@ -36,6 +36,18 @@ describe("image tokens", () => {
     expect(retokenizePrompt("use @Image3 and @Image4", before, after)).toBe("use @Image2 and @Image3");
   });
 
+  it("counts photos that have an upload but no link yet", () => {
+    const list = imageTokenAssignments({
+      product,
+      avatar: { url: "", name: "Aria", uploadId: "au" },
+      references: [
+        { url: "", name: "R1", uploadId: "r1" },
+        { url: "", name: "R2", uploadId: "r2" },
+      ],
+    });
+    expect(list.map((item) => item.token)).toEqual(["@Image1", "@Image2", "@Image3", "@Image4"]);
+  });
+
   it("never inserts tokens and keeps unknown ones", () => {
     const before = imageTokenAssignments({ references: [reference] });
     const after = imageTokenAssignments({ product, references: [reference] });

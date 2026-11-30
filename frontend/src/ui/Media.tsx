@@ -26,6 +26,8 @@ type MediaProps = {
   imageProps?: MediaImageProps;
   /** A video lets go of its player when far off screen (see `LazyVideo`); for long grids of videos. */
   unloadWhenFar?: boolean;
+  /** A video without a poster shows a still frame of itself (see `LazyVideo`). */
+  stillFrame?: boolean;
 };
 
 /**
@@ -42,6 +44,7 @@ export function Media({
   style,
   imageProps,
   unloadWhenFar,
+  stillFrame,
 }: MediaProps) {
   return (
     <div
@@ -64,6 +67,7 @@ export function Media({
           poster={media.poster}
           label={media.alt}
           unloadWhenFar={unloadWhenFar}
+          stillFrame={stillFrame}
           className="absolute inset-0 size-full object-cover"
         />
       )}

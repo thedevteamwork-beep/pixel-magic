@@ -6,6 +6,7 @@ import { MediaLibrary } from "@/components/media-library";
 import { nameFromFile } from "@/lib/marketing/assets";
 import type { ComposerState, TemplateAvatar } from "@/lib/marketing/composer";
 import type { LibraryItem, PickedMedia } from "@/lib/media-library/api";
+import { NEUTRAL_THUMB } from "../constants";
 import { useMarketing, type AvatarChoice, type SavedAvatar } from "../MarketingContext";
 import { SlotTile } from "../SlotTile";
 import { AvatarDialog } from "./AvatarDialog";
@@ -93,7 +94,7 @@ export function AvatarSlot({ target, size = "small" }: AvatarSlotProps) {
         label="Avatar"
         hint="Optional"
         emptyText="Choose avatar"
-        image={avatar?.url}
+        image={avatar ? avatar.url || NEUTRAL_THUMB : undefined}
         name={avatar?.name}
         busy={busy ? "Getting avatar…" : undefined}
         size={size}

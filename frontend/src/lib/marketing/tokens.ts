@@ -4,11 +4,14 @@ const IMAGE_TOKEN_REGEX = /@image(\d+)/gi;
 
 type TokenParts = { product?: AdAsset; avatar?: AdAsset; references: readonly AdAsset[] };
 
+/** A photo counts for a token once it has an upload, even before its link is known (a restored ad). */
+const hasImage = (asset?: AdAsset): asset is AdAsset => Boolean(asset && (asset.url || asset.uploadId));
+
 // Product is @Image1, avatar is @Image2 when present, references continue after them.
 export function imageTokenAssignments({ product, avatar, references }: TokenParts): TokenAssignment[] {
   const list: TokenAssignment[] = [];
 
-  if (product?.url) {
+  if (hasImage(product)) {
     list.push({
       token: "@Image1",
       kind: "product",
@@ -18,21 +21,19 @@ export function imageTokenAssignments({ product, avatar, references }: TokenPart
     });
   }
 
-  if (avatar?.url) {
+  if (hasImage(avatar)) {
     list.push({ token: "@Image2", kind: "avatar", url: avatar.url, name: avatar.name || "Avatar" });
   }
 
-  const start = avatar?.url ? 3 : product?.url ? 2 : 1;
-  references
-    .filter((image) => image?.url)
-    .forEach((image, index) => {
-      list.push({
-        token: `@Image${start + index}`,
-        kind: "reference",
-        url: image.url,
-        name: image.name || `Reference ${index + 1}`,
-      });
+  const start = hasImage(avatar) ? 3 : hasImage(product) ? 2 : 1;
+  references.filter(hasImage).forEach((image, index) => {
+    list.push({
+      token: `@Image${start + index}`,
+      kind: "reference",
+      url: image.url,
+      name: image.name || `Reference ${index + 1}`,
     });
+  });
 
   return list;
 }

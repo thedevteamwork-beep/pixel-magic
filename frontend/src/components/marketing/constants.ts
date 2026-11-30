@@ -44,3 +44,7 @@ export const CATEGORY_ICONS: Record<string, LucideIcon> = {
   Realistic: Camera,
   Unrealistic: Sparkles,
 };
+
+/** A neutral grey square for a photo whose link isn't known (a restored ad), so its slot still shows as filled. */
+export const NEUTRAL_THUMB =
+  "data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='%23444'/%3E%3C/svg%3E";
