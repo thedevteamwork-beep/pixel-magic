@@ -45,4 +45,12 @@ describe("image handoff", () => {
     storage.setItem("pixelmagic:image-handoff", JSON.stringify({ target: "video", url: 7 }));
     expect(peekImage("video", storage)).toBeNull();
   });
+
+  it("delivers an image sent to the marketing studio", () => {
+    const storage = memoryStorage();
+    sendImage({ ...image, target: "marketing" }, storage, 1_000);
+    expect(peekImage("marketing", storage, 2_000)).toEqual({ ...image, target: "marketing", sentAt: 1_000 });
+    sendImage(image, storage, 1_000);
+    expect(peekImage("marketing", storage, 2_000)).toBeNull();
+  });
 });

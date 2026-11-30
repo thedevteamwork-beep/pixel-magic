@@ -5,7 +5,7 @@
  */
 
 /** Where an image can be sent. */
-export type HandoffTarget = "image" | "video" | "upscale";
+export type HandoffTarget = "image" | "video" | "upscale" | "marketing";
 
 export type ImageHandoff = {
   target: HandoffTarget;
@@ -23,7 +23,12 @@ const STORAGE_KEY = "pixelmagic:image-handoff";
 /** Long enough for a slow page load, short enough that a stale image never appears later. */
 export const HANDOFF_MAX_AGE_MS = 5 * 60_000;
 
-export const handoffPaths: Record<HandoffTarget, string> = { image: "/image", video: "/video", upscale: "/upscale" };
+export const handoffPaths: Record<HandoffTarget, string> = {
+  image: "/image",
+  video: "/video",
+  upscale: "/upscale",
+  marketing: "/marketing",
+};
 
 type Storage = Pick<globalThis.Storage, "getItem" | "setItem" | "removeItem">;
 
