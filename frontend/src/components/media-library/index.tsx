@@ -1,7 +1,12 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import beautyPortrait from "@/assets/images/ai-influencer/templates/beauty.jpg";
+import fashionPortrait from "@/assets/images/ai-influencer/templates/fashion.jpg";
+import luxuryPortrait from "@/assets/images/ai-influencer/templates/luxury.jpg";
+import streetwearPortrait from "@/assets/images/ai-influencer/templates/streetwear.jpg";
 import { api } from "@/lib/api/client";
 import { listInfluencerProjects } from "@/lib/ai-influencer/projects";
 import { imageFileError, uploadImage } from "@/lib/ai-influencer/upload";
@@ -53,10 +58,32 @@ async function loadInfluencerNames(): Promise<Map<string, string>> {
   return names;
 }
 
-const emptyText: Record<string, { text: string; href?: string; link?: string }> = {
+type EmptyState = {
+  text: string;
+  /** A promo card with a headline, two portraits and a button, instead of a plain line. */
+  promo?: { title: string; href: string; cta: string; images: [typeof fashionPortrait, typeof fashionPortrait] };
+};
+
+const emptyText: Record<string, EmptyState> = {
   uploads: { text: "No uploads yet." },
-  influencer: { text: "No influencers yet.", href: "/influencer", link: "Make an AI influencer" },
-  generations: { text: "No generated images yet.", href: "/image", link: "Generate an image" },
+  influencer: {
+    text: "No influencers yet.",
+    promo: {
+      title: "Build your next hype machine",
+      href: "/influencer",
+      cta: "Create your own AI influencer",
+      images: [fashionPortrait, streetwearPortrait],
+    },
+  },
+  generations: {
+    text: "No generated images yet.",
+    promo: {
+      title: "Make your first image",
+      href: "/image",
+      cta: "Generate an image",
+      images: [beautyPortrait, luxuryPortrait],
+    },
+  },
 };
 
 /** One modal to pick a photo from past uploads, AI influencer portraits or generated images, or to upload a new one. */
@@ -273,16 +300,23 @@ function LibraryBody({ extraTabs = NO_TABS, onPick, onClose }: Omit<MediaLibrary
           </div>
         )}
         {show.loading && <p className={styles.status}>Loading…</p>}
-        {show.empty && (
-          <p className={styles.status}>
-            <span>{empty?.text ?? "Nothing here yet."}</span>
-            {empty?.href && (
-              <Link href={empty.href} onClick={onClose}>
-                {empty.link}
+        {show.empty &&
+          (empty?.promo ? (
+            <div className={styles.promo}>
+              <h3>{empty.promo.title}</h3>
+              <div className={styles.promoImages} aria-hidden="true">
+                <Image src={empty.promo.images[0]} alt="" sizes="260px" />
+                <Image src={empty.promo.images[1]} alt="" sizes="260px" />
+              </div>
+              <Link href={empty.promo.href} className={styles.promoCta} onClick={onClose}>
+                {empty.promo.cta}
               </Link>
-            )}
-          </p>
-        )}
+            </div>
+          ) : (
+            <p className={styles.status}>
+              <span>{empty?.text ?? "Nothing here yet."}</span>
+            </p>
+          ))}
         {nextCursor && (
           <div className={styles.more}>
             <Button variant="outline" size="sm" disabled={loadingMore} onClick={() => void loadMore()}>
