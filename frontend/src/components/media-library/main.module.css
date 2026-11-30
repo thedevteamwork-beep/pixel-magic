@@ -1,4 +1,10 @@
 .modal {
+  /* Neutral greys, like a photo picker: the app's green-tinted surfaces made this dialog look murky. */
+  --surface: #1a1b1d;
+  --surface-raised: #232427;
+  --overlay-hover: #2d2e32;
+  --border: rgb(255 255 255 / 8%);
+  --border-strong: rgb(255 255 255 / 16%);
   width: min(1000px, calc(100% - 32px));
 }
 
