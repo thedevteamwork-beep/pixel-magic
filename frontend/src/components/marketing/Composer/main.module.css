@@ -717,15 +717,25 @@
 }
 
 .dialog {
-  width: min(440px, calc(100% - 32px));
+  --surface: #1a1b1d;
+  --surface-raised: #232427;
+  --overlay-hover: #2d2e32;
+  --border: rgb(255 255 255 / 8%);
+  --border-strong: rgb(255 255 255 / 16%);
+  width: min(480px, calc(100% - 32px));
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 82%);
 }
 
 .pickerBody,
 .form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px 20px 20px;
+  gap: 16px;
+  padding: 20px 22px 22px;
+  text-align: left;
 }
 
 .linkForm {
@@ -738,23 +748,26 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   font-size: var(--fs-sm);
+  font-weight: 500;
 }
 
 .field small {
   color: var(--muted);
+  font-weight: 400;
 }
 
 .field input,
 .field textarea {
   width: 100%;
-  padding: 9px 11px;
+  padding: 11px 13px;
   border: 1px solid var(--border-strong);
-  border-radius: 9px;
-  background: var(--surface);
+  border-radius: 12px;
+  background: var(--surface-raised);
   color: var(--foreground);
   font: inherit;
+  font-weight: 400;
   resize: vertical;
 }
 

@@ -309,46 +309,75 @@
   text-decoration: underline;
 }
 
-/* The hook and setting editor. */
+/* The hook and setting editor: neutral greys like the media library, left-aligned, roomier. */
 .dialog {
-  width: min(440px, calc(100% - 32px));
+  --surface: #1a1b1d;
+  --surface-raised: #232427;
+  --overlay-hover: #2d2e32;
+  --border: rgb(255 255 255 / 8%);
+  --border-strong: rgb(255 255 255 / 16%);
+  width: min(520px, calc(100% - 32px));
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 82%);
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px 20px 20px;
+  gap: 18px;
+  padding: 22px 24px 24px;
+  text-align: left;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  color: var(--foreground);
   font-size: var(--fs-sm);
+  font-weight: 500;
 }
 
 .field small {
   color: var(--muted);
+  font-weight: 400;
 }
 
 .field input,
 .field textarea {
   width: 100%;
-  padding: 9px 11px;
+  padding: 12px 14px;
   border: 1px solid var(--border-strong);
-  border-radius: 9px;
-  background: var(--surface);
+  border-radius: 12px;
+  background: var(--surface-raised);
   color: var(--foreground);
   font: inherit;
+  font-weight: 400;
+  line-height: 1.5;
   resize: vertical;
+  transition: border-color 0.15s;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--muted);
+}
+
+.field input:focus-visible,
+.field textarea:focus-visible {
+  border-color: var(--primary);
+  outline: none;
 }
 
 .count {
   align-self: flex-end;
+  font-variant-numeric: tabular-nums;
 }
 
 .error {
+  margin: 0;
   color: var(--danger);
   font-size: var(--fs-sm);
 }
@@ -357,6 +386,14 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+  padding-top: 4px;
+}
+
+.actions button[disabled] {
+  background: var(--overlay-hover);
+  color: var(--muted);
+  box-shadow: none;
+  opacity: 1;
 }
 
 @media (hover: none) {
