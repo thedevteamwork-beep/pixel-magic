@@ -8,6 +8,10 @@
   width: min(1000px, calc(100% - 32px));
 }
 
+.modal::backdrop {
+  background: rgb(0 0 0 / 82%);
+}
+
 .body {
   display: flex;
   flex-direction: column;
