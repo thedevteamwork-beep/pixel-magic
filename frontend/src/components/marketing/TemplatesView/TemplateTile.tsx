@@ -25,7 +25,7 @@ export function TemplateTile({ item, ratio, onOpen }: TemplateTileProps) {
       <Media
         media={{ kind: "video", src: galleryVideoUrl(template), alt: "" }}
         fill
-        sizes="(max-width: 600px) 50vw, 25vw"
+        unloadWhenFar
         className={styles.tileMedia}
       />
       <span className={styles.tileShade} aria-hidden="true" />

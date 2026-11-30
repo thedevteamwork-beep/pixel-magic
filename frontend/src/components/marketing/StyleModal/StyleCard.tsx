@@ -38,7 +38,7 @@ export function StyleCard({ item, chosen, editable, onChoose, onEdit }: StyleCar
       >
         <span className={styles.cardMedia}>
           {item.previewUrl ? (
-            <Media media={{ kind: "video", src: item.previewUrl, poster: item.imageUrl, alt: "" }} fill />
+            <Media media={{ kind: "video", src: item.previewUrl, poster: item.imageUrl, alt: "" }} fill unloadWhenFar />
           ) : item.imageUrl ? (
             // The preview pictures' host isn't one next/image is configured for.
             // eslint-disable-next-line @next/next/no-img-element

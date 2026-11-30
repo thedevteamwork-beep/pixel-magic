@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { galleryTemplates } from "@/components/marketing/templates";
+import { kling21Source, seedanceSource } from "@/lib/video-generator/testModels";
+import { referenceVideoModels } from "./api";
 import { galleryVideoUrl } from "./gallery";
 import {
+  SAMPLE_AD_CREDITS,
   SAMPLE_RENDER_MS,
+  SAMPLE_VIDEO_MODEL,
+  isSampleModel,
+  withSampleModel,
   finishedSampleJob,
   isSampleMode,
   sampleAdJob,
@@ -51,5 +57,25 @@ describe("sample ads", () => {
     expect(done.status).toBe("completed");
     expect(done.completedAt).toBe("t1");
     expect(done.outputs).toEqual([{ index: 0, mimeType: "video/mp4", url: galleryVideoUrl(second) }]);
+  });
+});
+
+describe("sample video model", () => {
+  it("is added when no listed model takes reference photos", () => {
+    const models = withSampleModel([kling21Source]);
+    expect(referenceVideoModels(models)).toEqual([SAMPLE_VIDEO_MODEL]);
+    expect(withSampleModel([])).toEqual([SAMPLE_VIDEO_MODEL]);
+  });
+
+  it("is left out when a real one is listed", () => {
+    const models = [seedanceSource, kling21Source];
+    expect(withSampleModel(models)).toBe(models);
+  });
+
+  it("has a fixed price and is told apart from real models", () => {
+    expect(SAMPLE_AD_CREDITS).toBeGreaterThan(0);
+    expect(isSampleModel(SAMPLE_VIDEO_MODEL)).toBe(true);
+    expect(isSampleModel(seedanceSource)).toBe(false);
+    expect(isSampleModel(undefined)).toBe(false);
   });
 });

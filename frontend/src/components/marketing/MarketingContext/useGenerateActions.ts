@@ -4,7 +4,8 @@ import type { PublicModel } from "@/lib/api/types";
 import { notifyCreditsChanged } from "@/lib/balance";
 import { adaptAdPrompt, adJobInput, createAdJob, createMarketing, writeAdPrompt } from "@/lib/marketing/api";
 import { createLatest } from "@/lib/marketing/assets";
-import { adData, generateBlocker, needsAdapt, type ComposerState } from "@/lib/marketing/composer";
+import { adBlocker, NO_VIDEO_MODELS, type Blocker } from "@/lib/marketing/blockers";
+import { adData, needsAdapt, type ComposerState } from "@/lib/marketing/composer";
 import {
   PROMPT_FAILED,
   adErrorMessage,
@@ -27,8 +28,8 @@ import type { Action, Notice, State } from "./index";
 
 const AVATAR_FAILED = "Couldn't use this avatar. Upload one instead.";
 const TEMPLATE_AVATAR_BACK = "The template's avatar is back, with its prompt.";
+const NOTES_REPLACED = "Your notes were replaced by the template's prompt.";
 const ADAPT_FAILED = "Couldn't adapt the prompt to your product. Try again.";
-const NO_MODEL = "Choose a model first.";
 
 /** What an automatic adapt was last run for: the applied template, the product and the avatar. */
 type Trigger = { baseline: ComposerState["baseline"]; productId?: string; avatarUrl?: string };
@@ -49,7 +50,16 @@ type Recreation = {
   before: ComposerState["baseline"];
   edit: string;
   prompt?: string;
+  /** Notes the user had typed, which the template's prompt replaced; Undo brings them back. */
+  replacedNotes?: string;
 };
+
+/** The notes are the user's own typing: not empty, not the template's recipe and not its adapted text. */
+function typedNotes(composer: ComposerState): string | undefined {
+  const { userPrompt, baseline, lastAdapted } = composer;
+  const typed = userPrompt.trim() !== "" && userPrompt !== baseline?.prompt && userPrompt !== lastAdapted;
+  return typed ? userPrompt : undefined;
+}
 
 /** The template's character couldn't be copied into the user's uploads. */
 class AvatarUploadError extends Error {
@@ -71,13 +81,16 @@ export function selectedModelOf(state: State): PublicModel | undefined {
 }
 
 /** Why Generate and Review prompt can't run now, or null when they can. */
-export function blockerOf(state: State): string | null {
-  const reason = generateBlocker(state.composer, {
+export function blockerOf(state: State): Blocker | null {
+  return adBlocker({
+    hasModel: Boolean(selectedModelOf(state)),
+    hasProduct: Boolean(state.composer.product),
+    productLoading: state.productLoading,
+    avatarLoading: state.avatarBusy,
     adapting: state.adapting,
     writing: state.writing,
     promptTooLong: state.composer.userPrompt.length > NOTES_LIMIT,
   });
-  return reason ?? (selectedModelOf(state) ? null : NO_MODEL);
 }
 
 /**
@@ -209,7 +222,13 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
    */
   const runRecreate = useCallback(
     (edit: string, apply: () => void) => {
-      recreation.current = { phase: "apply", before: current.current.composer.baseline, edit: edit.trim() };
+      const now = current.current.composer;
+      recreation.current = {
+        phase: "apply",
+        before: now.baseline,
+        edit: edit.trim(),
+        replacedNotes: typedNotes(now),
+      };
       dispatch({ type: "recreating", busy: true });
       apply();
     },
@@ -243,6 +262,16 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
     }
     finish();
     void retries.current.generate();
+    const notes = r.replacedNotes;
+    if (notes) {
+      notify(NOTES_REPLACED, {
+        label: "Undo",
+        run: () => {
+          stopAdapt();
+          dispatch({ type: "prompt", prompt: notes });
+        },
+      });
+    }
   });
 
   /** The user's own typing: a hand edit stops any adapting. */
@@ -259,11 +288,8 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
   /** "Use the template's avatar": the recipe comes back with it. Notes typed over the recipe can be had back with Undo. */
   const restoreTemplateAvatar = useCallback(() => {
     const before = current.current.composer;
-    const { baseline } = before;
-    const edited =
-      Boolean(baseline) && before.userPrompt !== baseline?.prompt && before.userPrompt !== before.lastAdapted;
     dispatch({ type: "restore-template-avatar" });
-    if (!edited) return;
+    if (!typedNotes(before)) return;
     notify(TEMPLATE_AVATAR_BACK, {
       label: "Undo",
       run: () => {
@@ -297,7 +323,7 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
       const s = current.current;
       const model = selectedModelOf(s);
       const blocked = blockerOf(s);
-      if (blocked || !model) throw new Error(blocked ?? NO_MODEL);
+      if (blocked || !model) throw new Error(blocked?.text ?? NO_VIDEO_MODELS);
       if (s.sample) return briefFor(s.composer);
       dispatch({ type: "writing", busy: true });
       try {
@@ -349,7 +375,7 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
       const s = current.current;
       const model = selectedModelOf(s);
       const blocked = blockerOf(s);
-      if (blocked || !model) return notify(blocked ?? NO_MODEL);
+      if (blocked || !model) return notify(blocked?.text ?? NO_VIDEO_MODELS);
       if (s.sample) return addSampleAd(s.composer, model, reviewed);
 
       starting.current = true;

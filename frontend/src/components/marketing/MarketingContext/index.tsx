@@ -27,6 +27,8 @@ import {
   type TemplateAvatar,
 } from "@/lib/marketing/composer";
 import { fitSettings, referenceVideoModels } from "@/lib/marketing/api";
+import type { Blocker } from "@/lib/marketing/blockers";
+import { SAMPLE_VIDEO_MODEL, withSampleModel } from "@/lib/marketing/samples";
 import type { PresetKind } from "./usePresetActions";
 import type {
   AdAvatar,
@@ -385,7 +387,7 @@ type MarketingValue = AssetActions &
     retryModels: () => void;
     selectedModel: PublicModel | undefined;
     /** Why Generate and Review prompt can't run now, or null. */
-    blocker: string | null;
+    blocker: Blocker | null;
   };
 
 const MarketingContext = createContext<MarketingValue | null>(null);
@@ -393,16 +395,21 @@ const MarketingContext = createContext<MarketingValue | null>(null);
 export function MarketingProvider({ sample, children }: { sample: boolean; children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, sample, initialState);
 
+  // Sample mode always has a video model to try the studio with, even when the backend lists none or can't be reached.
   const loadModels = useCallback(() => {
     let current = true;
     fetchModels().then(
-      (models) => current && dispatch({ type: "models-loaded", models }),
-      (error: unknown) => current && dispatch({ type: "models-failed", message: messageForError(error) }),
+      (models) => current && dispatch({ type: "models-loaded", models: sample ? withSampleModel(models) : models }),
+      (error: unknown) => {
+        if (!current) return;
+        if (sample) dispatch({ type: "models-loaded", models: [SAMPLE_VIDEO_MODEL] });
+        else dispatch({ type: "models-failed", message: messageForError(error) });
+      },
     );
     return () => {
       current = false;
     };
-  }, []);
+  }, [sample]);
 
   useEffect(() => loadModels(), [loadModels]);
 

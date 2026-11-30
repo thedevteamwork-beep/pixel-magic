@@ -20,6 +20,9 @@ type PromptBoxProps = {
 
 type Selection = { start: number; end: number };
 
+/** The notes box's id, so "Change" in the Recreate modal and the phone sheet can put the caret in it. */
+export const NOTES_ID = "marketing-ad-notes";
+
 /** The user's own notes for the ad, with chips that insert the photos' `@ImageN` tokens. */
 export function PromptBox({ value, tokens, adapting, canAdapt, onChange, onAdapt }: PromptBoxProps) {
   const input = useRef<HTMLTextAreaElement>(null);
@@ -43,6 +46,7 @@ export function PromptBox({ value, tokens, adapting, canAdapt, onChange, onAdapt
     <div className={styles.prompt} data-busy={adapting}>
       <textarea
         ref={input}
+        id={NOTES_ID}
         className={styles.promptInput}
         value={value}
         rows={2}

@@ -106,18 +106,7 @@ export function changeFormat(state: ComposerState, f?: AdFormat): ComposerState 
   return { ...state, format: f, galleryTemplate: undefined };
 }
 
-export function generateBlocker(
-  state: ComposerState,
-  s: { adapting: boolean; writing: boolean; promptTooLong: boolean },
-): string | null {
-  if (!state.product) return "Add your product first.";
-  if (s.adapting) return "Adapting the prompt to your product…";
-  if (s.writing) return "Writing your ad prompt…";
-  if (s.promptTooLong) return "The prompt is too long for this model.";
-  return null;
-}
-
-// Callers check `generateBlocker` first, so a missing product is a bug.
+// Callers check `adBlocker` first, so a missing product is a bug.
 export function adData(state: ComposerState): MarketingAdData {
   const { product, avatar, settings } = state;
   if (!product) throw new Error("Add your product first.");

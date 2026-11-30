@@ -29,21 +29,26 @@
 }
 
 .card {
-  margin-inline: -10px;
+  margin-inline: -4px;
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   background: var(--surface-raised);
 }
 
+.edge {
+  width: 116px;
+  height: 156px;
+}
+
 .far {
-  width: 118px;
-  height: 196px;
+  width: 132px;
+  height: 184px;
 }
 
 .near {
   z-index: 1;
-  width: 140px;
-  height: 228px;
+  width: 136px;
+  height: 224px;
 }
 
 .middle {
@@ -76,7 +81,14 @@
   width: 100%;
   max-width: 1360px;
   margin-inline: auto;
-  padding: 76px 32px 0;
+  padding: 60px 32px 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
 }
 
 .heading {
@@ -84,10 +96,16 @@
   height: 30px;
 }
 
+.chips {
+  width: 340px;
+  height: 34px;
+  border-radius: 999px;
+}
+
 .grid {
   display: flex;
   gap: 6px;
-  margin-top: 70px;
+  margin-top: 14px;
 }
 
 .column {
@@ -107,26 +125,40 @@
   }
 
   .fan {
-    height: 204px;
+    height: 186px;
   }
 
   .card {
-    margin-inline: -8px;
+    margin-inline: -6px;
+  }
+
+  .edge {
+    display: none;
   }
 
   .far {
-    width: 74px;
-    height: 122px;
+    width: 60px;
+    height: 98px;
   }
 
   .near {
-    width: 94px;
-    height: 154px;
+    width: 80px;
+    height: 132px;
   }
 
   .middle {
-    width: 116px;
-    height: 196px;
+    width: 104px;
+    height: 176px;
+  }
+
+  .head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .chips {
+    width: 100%;
   }
 
   .composer {

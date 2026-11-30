@@ -1,7 +1,7 @@
 import { Skeleton } from "@/ui/Skeleton";
 import styles from "./main.module.css";
 
-const FAN = [styles.far, styles.near, styles.middle, styles.near, styles.far];
+const FAN = [styles.edge, styles.far, styles.near, styles.middle, styles.near, styles.far, styles.edge];
 const COLUMNS = [
   [180, 260, 200],
   [260, 190, 230],
@@ -25,7 +25,10 @@ export function MarketingSkeleton() {
         <Skeleton className={styles.composer} />
       </div>
       <div className={styles.explore}>
-        <Skeleton className={styles.heading} />
+        <div className={styles.head}>
+          <Skeleton className={styles.heading} />
+          <Skeleton className={styles.chips} />
+        </div>
         <div className={styles.grid}>
           {COLUMNS.map((column, index) => (
             <div key={index} className={styles.column}>

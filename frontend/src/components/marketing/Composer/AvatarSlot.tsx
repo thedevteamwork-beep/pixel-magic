@@ -27,7 +27,7 @@ export type AvatarTarget = {
   restoreTemplate?: () => void;
 };
 
-type AvatarSlotProps = { target: AvatarTarget; size?: "small" | "large" };
+type AvatarSlotProps = { target: AvatarTarget; size?: "small" | "compact" | "large" };
 
 const item = (key: string, p: { url: string; name: string; source: LibraryItem["source"]; uploadId?: string }) => ({
   key,
@@ -97,7 +97,7 @@ export function AvatarSlot({ target, size = "small" }: AvatarSlotProps) {
         name={avatar?.name}
         busy={busy ? "Getting avatar…" : undefined}
         size={size}
-        openLabel={avatar ? `Change avatar: ${avatar.name}` : "Add an avatar"}
+        openLabel={avatar ? `Change avatar: ${avatar.name}` : "Add an avatar (optional)"}
         onOpen={() => setPicker(true)}
         onRemove={target.clear}
         removeLabel="Remove avatar"

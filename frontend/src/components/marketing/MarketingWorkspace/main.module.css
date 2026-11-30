@@ -1,6 +1,7 @@
-/* The studio page scrolls; the docked composer leaves room at the bottom. */
+/* The studio page scrolls; the docked composer leaves room at the bottom. The composer writes its real height into
+   --dock-space once docked; this is the first guess. */
 .workspace {
-  --dock-space: 230px;
+  --dock-space: 140px;
   position: relative;
   width: 100%;
   min-height: calc(100dvh - var(--header-height));
@@ -223,7 +224,7 @@
 
 @media (max-width: 760px) {
   .workspace {
-    --dock-space: 200px;
+    --dock-space: 100px;
   }
 
   .topbar {

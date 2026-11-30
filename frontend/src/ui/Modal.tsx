@@ -21,6 +21,24 @@ const dialogClasses = cn(
   "max-[600px]:w-[calc(100%-24px)] max-[600px]:rounded-[var(--radius-card)]",
 );
 
+// One scroll lock for every open modal: the page scrolls again only when the last one closes, in whatever order they
+// close (a modal opened from inside another can outlive it).
+let openModals = 0;
+let pageOverflow = "";
+
+function lockPageScroll() {
+  if (openModals === 0) {
+    pageOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+  }
+  openModals += 1;
+}
+
+function unlockPageScroll() {
+  openModals = Math.max(0, openModals - 1);
+  if (openModals === 0) document.body.style.overflow = pageOverflow;
+}
+
 /** Native dialog provides focus trapping, Escape and focus restoration. */
 export function Modal({ open, onClose, title, children, className }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -29,11 +47,10 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
     const dialog = dialogRef.current;
     if (!dialog || !open) return;
     dialog.showModal();
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    lockPageScroll();
     return () => {
       dialog.close();
-      document.body.style.overflow = previousOverflow;
+      unlockPageScroll();
     };
   }, [open]);
 

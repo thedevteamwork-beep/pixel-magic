@@ -9,7 +9,6 @@ import {
   changeFormat,
   composerFromAd,
   fitReferences,
-  generateBlocker,
   initialComposer,
   needsAdapt,
   renumberTokens,
@@ -21,7 +20,6 @@ const settings: AdSettings = { modelKey: "seedance25_generate", duration: "12", 
 const product: AdProduct = { projectId: "pp", uploadId: "pu", url: "https://x/p.png", name: "Mug" };
 const template = galleryTemplates.find((t) => galleryCharacterUrl(t) !== "")!;
 const noCharacter = galleryTemplates.find((t) => galleryCharacterUrl(t) === "");
-const idle = { adapting: false, writing: false, promptTooLong: false };
 
 describe("applyTemplate", () => {
   it("sets the template fields and keeps the product", () => {
@@ -97,25 +95,6 @@ describe("changeFormat", () => {
     const s = changeFormat(applyTemplate(initialComposer(settings), template), adFormats[0]);
     expect(s.format).toBe(adFormats[0]);
     expect(s.galleryTemplate).toBeUndefined();
-  });
-});
-
-describe("generateBlocker", () => {
-  const ready = { ...initialComposer(settings), product };
-  it("checks the reasons in order", () => {
-    expect(generateBlocker(initialComposer(settings), { adapting: true, writing: true, promptTooLong: true })).toBe(
-      "Add your product first.",
-    );
-    expect(generateBlocker(ready, { adapting: true, writing: true, promptTooLong: true })).toBe(
-      "Adapting the prompt to your product…",
-    );
-    expect(generateBlocker(ready, { adapting: false, writing: true, promptTooLong: true })).toBe(
-      "Writing your ad prompt…",
-    );
-    expect(generateBlocker(ready, { adapting: false, writing: false, promptTooLong: true })).toBe(
-      "The prompt is too long for this model.",
-    );
-    expect(generateBlocker(ready, idle)).toBeNull();
   });
 });
 

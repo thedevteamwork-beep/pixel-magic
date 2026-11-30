@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import type { AdProduct } from "@/types/marketing";
 import { MediaLibrary } from "@/components/media-library";
 import type { PickedMedia } from "@/lib/media-library/api";
@@ -26,15 +26,43 @@ export type ProductTarget = {
   upload: (media: PickedMedia, name: string, description: string) => Promise<void>;
 };
 
-type ProductSlotProps = { target: ProductTarget; size?: "small" | "large" };
+/** Lets Generate point at the slot when the product is missing. */
+export type ProductSlotHandle = {
+  /** Opens the picker and rings the tile for a moment. */
+  ask: () => void;
+};
+
+type ProductSlotProps = {
+  target: ProductTarget;
+  size?: "small" | "compact" | "large";
+  ref?: Ref<ProductSlotHandle>;
+};
+
+/** How long the tile rings after Generate asked for the product. */
+const RING_MS = 1200;
 
 /** The required product (`@Image1`): a tile that shows it and opens the picker. */
-export function ProductSlot({ target, size = "small" }: ProductSlotProps) {
+export function ProductSlot({ target, size = "small", ref }: ProductSlotProps) {
   const { editProduct } = useMarketing();
   const [picker, setPicker] = useState(false);
   const [library, setLibrary] = useState(false);
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  // Each ask remounts the tile (`count`), so its ring animation starts over.
+  const [ring, setRing] = useState({ count: 0, on: false });
   const { product, loading } = target;
+
+  useImperativeHandle(ref, () => ({
+    ask: () => {
+      setPicker(true);
+      setRing((current) => ({ count: current.count + 1, on: true }));
+    },
+  }));
+
+  useEffect(() => {
+    if (!ring.on) return;
+    const timer = setTimeout(() => setRing((current) => ({ ...current, on: false })), RING_MS);
+    return () => clearTimeout(timer);
+  }, [ring]);
 
   async function addByLink(url: string) {
     setPicker(false);
@@ -44,14 +72,17 @@ export function ProductSlot({ target, size = "small" }: ProductSlotProps) {
   return (
     <>
       <SlotTile
+        key={ring.count}
         label="Product"
+        required
         hint="Required"
         emptyText="Add your product"
         image={product?.url}
         name={product?.name}
         busy={loading ? "Loading product…" : undefined}
         size={size}
-        openLabel={product ? `Change product: ${product.name}` : "Add your product"}
+        attention={ring.on}
+        openLabel={product ? `Change product: ${product.name}` : "Add your product (required)"}
         onOpen={() => setPicker(true)}
         onRemove={target.clear}
         removeLabel="Remove product"

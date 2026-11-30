@@ -7,14 +7,22 @@ type LazyVideoProps = {
   poster?: string;
   label: string;
   className?: string;
+  /**
+   * Lets go of the video once it is far off screen (about 1.5 screens away) and loads it again on the way back. For
+   * long grids of videos: phones allow only so many media players at once.
+   */
+  unloadWhenFar?: boolean;
 };
+
+/** How far off screen a video may be before `unloadWhenFar` lets go of it. */
+const FAR_MARGIN = "150% 0px";
 
 /**
  * Muted looping video that only downloads once it's near the viewport,
  * and pauses while off-screen. Doesn't autoplay for reduced-motion users.
  * Without a poster, a frame of the video itself shows while it isn't playing.
  */
-export function LazyVideo({ src, poster, label, className }: LazyVideoProps) {
+export function LazyVideo({ src, poster, label, className, unloadWhenFar = false }: LazyVideoProps) {
   const ref = useRef<HTMLVideoElement>(null);
   const [inView, setInView] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -33,6 +41,26 @@ export function LazyVideo({ src, poster, label, className }: LazyVideoProps) {
     observer.observe(video);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    const video = ref.current;
+    if (!video || !unloadWhenFar) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) setLoaded(false);
+      },
+      { rootMargin: FAR_MARGIN },
+    );
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [unloadWhenFar]);
+
+  // Without its source, `load()` frees the player the video was holding.
+  useEffect(() => {
+    const video = ref.current;
+    if (video && unloadWhenFar && !loaded && video.currentSrc) video.load();
+  }, [loaded, unloadWhenFar]);
 
   useEffect(() => {
     const video = ref.current;

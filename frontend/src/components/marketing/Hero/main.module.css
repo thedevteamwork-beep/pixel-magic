@@ -8,6 +8,7 @@
   align-items: center;
   width: 100%;
   padding: 18px 32px 0;
+  overflow-x: clip;
   text-align: center;
 }
 
@@ -37,20 +38,30 @@
   font-weight: 500;
 }
 
-/* The fan's sizes for 9:16 sample ads; written stronger than the influencer's own so they win. */
+/* Seven sample ads, about as wide as the composer under them: 9:16 in the middle, cropped towards 3:4 outwards, barely
+   overlapping. Written stronger than the influencer's own sizes so they win. */
 .hero .fan {
   height: 262px;
   margin-top: 14px;
 }
 
 .hero .fan li {
-  width: 118px;
-  height: 196px;
+  margin-inline: -4px;
+}
+
+.hero .fan li[data-distance="3"] {
+  width: 116px;
+  height: 156px;
+}
+
+.hero .fan li[data-distance="2"] {
+  width: 132px;
+  height: 184px;
 }
 
 .hero .fan li[data-distance="1"] {
-  width: 140px;
-  height: 228px;
+  width: 136px;
+  height: 224px;
 }
 
 .hero .fan li[data-distance="0"] {
@@ -86,25 +97,33 @@
     padding: 8px 12px 0;
   }
 
+  /* Phones show the middle five, small enough for a 360 px screen. */
   .hero .fan {
-    height: 204px;
+    height: 186px;
     margin-top: 12px;
   }
 
   .hero .fan li {
-    width: 74px;
-    height: 122px;
-    margin-inline: -8px;
+    margin-inline: -6px;
+  }
+
+  .hero .fan li[data-distance="3"] {
+    display: none;
+  }
+
+  .hero .fan li[data-distance="2"] {
+    width: 60px;
+    height: 98px;
   }
 
   .hero .fan li[data-distance="1"] {
-    width: 94px;
-    height: 154px;
+    width: 80px;
+    height: 132px;
   }
 
   .hero .fan li[data-distance="0"] {
-    width: 116px;
-    height: 196px;
+    width: 104px;
+    height: 176px;
   }
 
   .title {
@@ -118,5 +137,31 @@
 
   .composer {
     margin-top: 18px;
+  }
+}
+
+/* Short phones: a lower fan and no subtitle, so the composer starts in view. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .hero .fan {
+    height: 150px;
+  }
+
+  .hero .fan li[data-distance="2"] {
+    width: 52px;
+    height: 84px;
+  }
+
+  .hero .fan li[data-distance="1"] {
+    width: 68px;
+    height: 112px;
+  }
+
+  .hero .fan li[data-distance="0"] {
+    width: 86px;
+    height: 144px;
+  }
+
+  .subtitle {
+    display: none;
   }
 }

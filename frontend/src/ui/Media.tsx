@@ -24,13 +24,25 @@ type MediaProps = {
   style?: CSSProperties;
   /** Options for the image itself: `object-position`, filters, `unoptimized`, `preload`. Ignored for video. */
   imageProps?: MediaImageProps;
+  /** A video lets go of its player when far off screen (see `LazyVideo`); for long grids of videos. */
+  unloadWhenFar?: boolean;
 };
 
 /**
  * An image or video that covers its box. The box has a surface background,
  * so a missing or slow asset shows as a dark card rather than a hole.
  */
-export function Media({ media, fill, sizes = "100vw", eager, plain, className, style, imageProps }: MediaProps) {
+export function Media({
+  media,
+  fill,
+  sizes = "100vw",
+  eager,
+  plain,
+  className,
+  style,
+  imageProps,
+  unloadWhenFar,
+}: MediaProps) {
   return (
     <div
       className={cn(fill ? "absolute inset-0" : "relative", "overflow-hidden", !plain && "bg-surface", className)}
@@ -51,6 +63,7 @@ export function Media({ media, fill, sizes = "100vw", eager, plain, className, s
           src={media.src}
           poster={media.poster}
           label={media.alt}
+          unloadWhenFar={unloadWhenFar}
           className="absolute inset-0 size-full object-cover"
         />
       )}

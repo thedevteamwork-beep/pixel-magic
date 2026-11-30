@@ -34,18 +34,17 @@ export function TemplatesView() {
     <section className={styles.explore} aria-labelledby="explore-templates-title">
       <div className={styles.head}>
         <h2 id="explore-templates-title">Explore templates</h2>
-        <p>Pick one to recreate it with your product.</p>
-      </div>
-      <div className={styles.categories} role="group" aria-label="Template type">
-        {FORMAT_TABS.map((tab) => {
-          const Icon = CATEGORY_ICONS[tab];
-          return (
-            <button key={tab} type="button" aria-pressed={category === tab} onClick={() => setCategory(tab)}>
-              <Icon size={14} aria-hidden="true" />
-              {tab}
-            </button>
-          );
-        })}
+        <div className={styles.categories} role="group" aria-label="Template type">
+          {FORMAT_TABS.map((tab) => {
+            const Icon = CATEGORY_ICONS[tab];
+            return (
+              <button key={tab} type="button" aria-pressed={category === tab} onClick={() => setCategory(tab)}>
+                <Icon size={14} aria-hidden="true" />
+                {tab}
+              </button>
+            );
+          })}
+        </div>
       </div>
       <div className={styles.masonry}>
         {columns.map((column, index) => (

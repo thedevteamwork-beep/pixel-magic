@@ -62,6 +62,13 @@
   font-size: var(--fs-2xs);
 }
 
+/* The product, avatar, edit and settings line: inert while the ad is being made. */
+.inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
 .slots {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -145,6 +152,33 @@
   outline: none;
 }
 
+/* What else the ad takes from the composer, with a way back to change it. */
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.summary button,
+.retry {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  text-decoration: underline;
+}
+
+.summary button:focus-visible,
+.retry:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 /* Recreate stays in view: pinned to the bottom of the modal while the rest scrolls. */
 .go {
   position: sticky;
@@ -188,8 +222,11 @@
   outline-offset: 2px;
 }
 
+/* Disabled only for what a click can't fix: neutral, never a see-through lime. */
 .recreate:disabled {
-  opacity: 0.55;
+  box-shadow: none;
+  background: var(--overlay-hover);
+  color: var(--muted);
   cursor: not-allowed;
 }
 
@@ -218,6 +255,10 @@
 
 .spin {
   composes: spinner from "../../../assets/styles/shared.module.css";
+}
+
+.srOnly {
+  composes: srOnly from "../../../assets/styles/shared.module.css";
 }
 
 .more {

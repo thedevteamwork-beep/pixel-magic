@@ -4,13 +4,22 @@ import { Loader2, RotateCcw, Sparkles, WandSparkles } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { galleryTemplates } from "@/components/marketing/templates";
 import { createLatest } from "@/lib/marketing/assets";
+import { adBlocker } from "@/lib/marketing/blockers";
 import { applyTemplate, templateAvatar, type ComposerState } from "@/lib/marketing/composer";
 import { exploreOrder } from "@/lib/marketing/explore";
 import { galleryVideoUrl } from "@/lib/marketing/gallery";
+import { settingsSummary } from "@/lib/marketing/summary";
 import type { AdAvatar, AdProduct, GalleryTemplate } from "@/types/marketing";
 import { Media } from "@/ui/Media";
 import { Modal } from "@/ui/Modal";
-import { AvatarSlot, ProductSlot, type AvatarTarget, type ProductTarget } from "../Composer";
+import {
+  AvatarSlot,
+  NOTES_ID,
+  ProductSlot,
+  type AvatarTarget,
+  type ProductSlotHandle,
+  type ProductTarget,
+} from "../Composer";
 import { EXPLORE_MORE_COUNT, RECREATE_EDIT_LIMIT } from "../constants";
 import { useMarketing } from "../MarketingContext";
 import { useAdEstimate } from "../useAdEstimate";
@@ -22,7 +31,8 @@ type RecreateModalProps = { template: GalleryTemplate; onClose: () => void };
 /** The avatar to recreate with: the template's own character until the user swaps it or removes it. */
 type AvatarDraft = { kind: "template" } | { kind: "own"; avatar: AdAvatar } | { kind: "none" };
 
-const PRODUCT_FIRST = "Add your product first.";
+// After "Change", the page scrolls back to the composer before the caret goes into its notes.
+const SCROLL_SETTLE_MS = 450;
 
 /**
  * Recreate a template: its preview, the user's product (required) and avatar (optional) in place of the template's,
@@ -47,6 +57,7 @@ function Body({ template: first, onClose }: RecreateModalProps) {
     addProductFromPhoto,
     avatarFor,
     addAvatarFromPhoto,
+    retryModels,
   } = useMarketing();
   const [template, setTemplate] = useState(first);
   // The composer's product to start with, so it never has to be added twice.
@@ -58,6 +69,8 @@ function Body({ template: first, onClose }: RecreateModalProps) {
   const [avatarError, setAvatarError] = useState("");
   const [edit, setEdit] = useState("");
   const [requested, setRequested] = useState(false);
+  const [announcement, setAnnouncement] = useState({ id: 0, text: "" });
+  const productSlot = useRef<ProductSlotHandle>(null);
   const links = useRef(createLatest());
   const avatarRequests = useRef(createLatest());
   const top = useRef<HTMLDivElement>(null);
@@ -90,17 +103,22 @@ function Body({ template: first, onClose }: RecreateModalProps) {
   );
 
   const busy = requested && (state.recreating || state.starting);
-  const blocker = linkLoading
-    ? "Loading your product…"
-    : !product
-      ? PRODUCT_FIRST
-      : avatarBusy
-        ? "Getting your avatar…"
-        : !selectedModel
-          ? "Choose a model first."
-          : !requested && (state.recreating || state.starting)
-            ? "Your last ad is still starting. Try again in a moment."
-            : null;
+  const blocker = adBlocker({
+    hasModel: Boolean(selectedModel),
+    hasProduct: Boolean(product),
+    productLoading: linkLoading,
+    avatarLoading: avatarBusy,
+    otherAdStarting: !requested && (state.recreating || state.starting),
+  });
+  const needsProduct = blocker?.kind === "product";
+  // What else the ad takes from the composer, so nothing is spent on settings the user can't see.
+  const summary = settingsSummary({
+    modelName: selectedModel?.name,
+    settings,
+    hook: state.composer.hook?.title,
+    setting: state.composer.setting?.title,
+    photos: state.composer.references.length,
+  });
 
   // Once the ad has started (My ads opens), or stopped with a message on the page, the modal closes.
   const wasBusy = useRef(false);
@@ -184,10 +202,29 @@ function Body({ template: first, onClose }: RecreateModalProps) {
     restoreTemplate: () => placeAvatar({ kind: "template" }),
   };
 
+  // Without a product, Recreate opens the product picker, rings the tile and says why.
   function recreate() {
+    if (needsProduct) {
+      productSlot.current?.ask();
+      setAnnouncement((current) => ({ id: current.id + 1, text: blocker.text }));
+      return;
+    }
     if (blocker || !product) return;
     setRequested(true);
     recreateTemplate(template, { product, avatar, edit });
+  }
+
+  // "Change": back to the composer, with the caret in its notes (scrolling up to it if it is out of sight).
+  function changeSettings() {
+    onClose();
+    requestAnimationFrame(() => {
+      const notes = document.getElementById(NOTES_ID);
+      if (!notes) return;
+      if (notes.offsetParent !== null) return notes.focus({ preventScroll: true });
+      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: smooth ? "smooth" : "auto" });
+      setTimeout(() => document.getElementById(NOTES_ID)?.focus({ preventScroll: true }), SCROLL_SETTLE_MS);
+    });
   }
 
   function switchTo(next: GalleryTemplate) {
@@ -213,50 +250,63 @@ function Body({ template: first, onClose }: RecreateModalProps) {
             {template.description && <p>{template.description}</p>}
           </div>
 
-          <div className={styles.slots}>
-            <div className={styles.slot}>
-              <span className={styles.slotLabel}>Replace product</span>
-              <ProductSlot target={productTarget} size="large" />
+          {/* Nothing here can change while the ad is being made. */}
+          <div className={styles.inputs} inert={busy}>
+            <div className={styles.slots}>
+              <div className={styles.slot}>
+                <span className={styles.slotLabel}>Replace product</span>
+                <ProductSlot ref={productSlot} target={productTarget} size="large" />
+              </div>
+              <div className={styles.slot}>
+                <span className={styles.slotLabel}>Replace avatar</span>
+                <AvatarSlot target={avatarTarget} size="large" />
+                {characterOffer && !avatarBusy && (
+                  <button type="button" className={styles.restore} onClick={() => placeAvatar({ kind: "template" })}>
+                    <RotateCcw size={12} aria-hidden="true" />
+                    Use the template&apos;s avatar
+                  </button>
+                )}
+              </div>
             </div>
-            <div className={styles.slot}>
-              <span className={styles.slotLabel}>Replace avatar</span>
-              <AvatarSlot target={avatarTarget} size="large" />
-              {characterOffer && !avatarBusy && (
-                <button type="button" className={styles.restore} onClick={() => placeAvatar({ kind: "template" })}>
-                  <RotateCcw size={12} aria-hidden="true" />
-                  Use the template&apos;s avatar
-                </button>
-              )}
-            </div>
-          </div>
-          {avatarError && (
-            <p className={styles.error} role="alert">
-              {avatarError}
-            </p>
-          )}
+            {avatarError && (
+              <p className={styles.error} role="alert">
+                {avatarError}
+              </p>
+            )}
 
-          <label className={styles.field}>
-            <span className={styles.slotLabel}>Describe your edit</span>
-            <span className={styles.editBox}>
-              <WandSparkles size={15} aria-hidden="true" />
-              <textarea
-                value={edit}
-                rows={4}
-                maxLength={RECREATE_EDIT_LIMIT}
-                placeholder="What do you want to change?"
-                onChange={(event) => setEdit(event.target.value)}
-              />
-            </span>
-          </label>
+            <label className={styles.field}>
+              <span className={styles.slotLabel}>Describe your edit</span>
+              <span className={styles.editBox}>
+                <WandSparkles size={15} aria-hidden="true" />
+                <textarea
+                  value={edit}
+                  rows={4}
+                  maxLength={RECREATE_EDIT_LIMIT}
+                  placeholder="What do you want to change?"
+                  onChange={(event) => setEdit(event.target.value)}
+                />
+              </span>
+            </label>
+
+            {selectedModel && (
+              <p className={styles.summary}>
+                <span>With {summary}</span>
+                <button type="button" onClick={changeSettings}>
+                  Change
+                </button>
+              </p>
+            )}
+          </div>
 
           <div className={styles.go}>
             {/* A disabled button takes no pointer events, so the reason is the wrapper's tooltip. */}
-            <span className={styles.goHint} title={blocker ?? undefined}>
+            <span className={styles.goHint} title={blocker?.text}>
               <button
                 type="button"
                 className={styles.recreate}
-                disabled={Boolean(blocker) || busy}
+                disabled={busy || (Boolean(blocker) && !needsProduct)}
                 aria-describedby={blocker ? blockerId : undefined}
+                aria-label={busy ? undefined : price ? `Recreate, ${price}` : "Recreate"}
                 onClick={recreate}
               >
                 {busy ? (
@@ -281,18 +331,28 @@ function Body({ template: first, onClose }: RecreateModalProps) {
               <p className={styles.status} role="status">
                 Your ad will show in My ads.
               </p>
+            ) : blocker?.kind === "unavailable" ? (
+              <p id={blockerId} className={styles.blocker} role="alert">
+                {blocker.text}{" "}
+                <button type="button" className={styles.retry} onClick={retryModels}>
+                  Retry
+                </button>
+              </p>
             ) : (
               blocker && (
                 <p id={blockerId} className={styles.blocker}>
-                  {blocker}
+                  {blocker.text}
                 </p>
               )
             )}
+            <span className={styles.srOnly} aria-live="polite">
+              <span key={announcement.id}>{announcement.text}</span>
+            </span>
           </div>
         </div>
       </div>
 
-      <ExploreMore items={more} onPick={switchTo} />
+      <ExploreMore items={more} disabled={busy} onPick={switchTo} />
     </div>
   );
 }

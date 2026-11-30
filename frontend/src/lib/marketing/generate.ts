@@ -26,7 +26,7 @@ export function briefFor(state: ComposerState): string {
   return buildBrief({ galleryTemplate, format, hook, setting, product, avatar, references, userPrompt });
 }
 
-/** What the backend needs to write the ad prompt. Callers check `generateBlocker` first, so a missing product throws. */
+/** What the backend needs to write the ad prompt. Callers check `adBlocker` first, so a missing product throws. */
 export function advertisementBody(state: ComposerState, model: PublicModel): WritePromptBody {
   const { product, avatar, galleryTemplate } = state;
   if (!product) throw new Error("Add your product first.");

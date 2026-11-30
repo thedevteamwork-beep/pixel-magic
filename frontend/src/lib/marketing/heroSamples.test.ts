@@ -2,46 +2,31 @@ import { describe, expect, it } from "vitest";
 import { galleryTemplates } from "@/components/marketing/templates";
 import type { GalleryTemplate } from "@/types/marketing";
 import { groupGallery } from "./gallery";
-import { heroSamples } from "./heroSamples";
-
-function template(category: GalleryTemplate["category"], type: string, n: number): GalleryTemplate {
-  return {
-    type,
-    category,
-    templateName: type,
-    title: `${type} ${n}`,
-    description: "",
-    videoName: `${type}-${n}.mp4`,
-    prompt: "",
-    slug: `${type}-${n}`,
-    templateKey: `tpl-${type}-${n}`,
-    productReference: null,
-    imageReference: null,
-  };
-}
+import { HERO_SAMPLE_KEYS, heroSamples } from "./heroSamples";
 
 describe("heroSamples", () => {
   const samples = heroSamples(galleryTemplates);
 
-  it("returns 5 templates", () => {
-    expect(samples).toHaveLength(5);
-  });
-
-  it("takes them in the category order UGC, TikTok, Commercial, UGC, TikTok", () => {
-    expect(samples.map((t) => t.category)).toEqual(["UGC", "TikTok", "Commercial", "UGC", "TikTok"]);
+  it("returns the seven hand-picked templates, in their order", () => {
+    expect(samples).toHaveLength(7);
+    expect(samples.map((t) => t.templateKey)).toEqual(HERO_SAMPLE_KEYS);
   });
 
   it("never takes two from the same family", () => {
-    expect(new Set(samples.map((t) => t.type)).size).toBe(5);
+    expect(new Set(samples.map((t) => t.type)).size).toBe(7);
   });
 
-  it("takes the first variant of each family", () => {
+  it("mixes every category", () => {
+    expect(new Set(samples.map((t) => t.category))).toEqual(new Set(["UGC", "TikTok", "Commercial"]));
+  });
+
+  it("doesn't repeat the explore grid's first tiles (every family's first variant)", () => {
     const firsts = groupGallery(galleryTemplates).flatMap((group) => group.families.map((f) => f.variants[0]));
-    for (const sample of samples) expect(firsts).toContain(sample);
+    for (const sample of samples) expect(firsts).not.toContain(sample);
   });
 
-  it("skips a category with no family left", () => {
-    const list = [template("UGC", "a", 1), template("UGC", "a", 2), template("TikTok", "b", 1)];
-    expect(heroSamples(list).map((t) => t.templateKey)).toEqual(["tpl-a-1", "tpl-b-1"]);
+  it("skips a key the list doesn't have", () => {
+    const list: GalleryTemplate[] = galleryTemplates.filter((t) => t.templateKey !== HERO_SAMPLE_KEYS[0]);
+    expect(heroSamples(list).map((t) => t.templateKey)).toEqual(HERO_SAMPLE_KEYS.slice(1));
   });
 });

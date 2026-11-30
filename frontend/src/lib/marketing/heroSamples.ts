@@ -1,24 +1,20 @@
-import type { GalleryCategory, GalleryTemplate } from "@/types/marketing";
-import { groupGallery } from "./gallery";
-
-/** The hero's five sample ads, left to right: the middle (largest) one is a Commercial. */
-const HERO_ORDER: readonly GalleryCategory[] = ["UGC", "TikTok", "Commercial", "UGC", "TikTok"];
+import type { GalleryTemplate } from "@/types/marketing";
 
 /**
- * The hero's sample ads: one per slot of `HERO_ORDER`, each the first variant of a family not used yet. A category
- * with no family left is skipped, so a short list gives fewer samples.
+ * The hero's sample ads, left to right (the middle one is the largest). Hand-picked for different faces, products and
+ * colours, and never a family's first variant, so they don't repeat the explore grid's first tiles.
  */
+export const HERO_SAMPLE_KEYS = [
+  "tpl-ugc-02",
+  "tpl-hyper-motion-02",
+  "tpl-selfie-testimonial-02",
+  "tpl-tv-spot-02",
+  "tpl-giant-figure-03",
+  "tpl-reboxing-02",
+  "tpl-this-gadget-saved-me-03",
+];
+
+/** The hero's sample ads, in `HERO_SAMPLE_KEYS` order; a key the list doesn't have is skipped. */
 export function heroSamples(templates: readonly GalleryTemplate[]): GalleryTemplate[] {
-  const groups = groupGallery(templates);
-  const used = new Map<string, number>();
-  const samples: GalleryTemplate[] = [];
-  for (const category of HERO_ORDER) {
-    const families = groups.find((group) => group.category === category)?.families ?? [];
-    const next = used.get(category) ?? 0;
-    const first = families[next]?.variants[0];
-    if (!first) continue;
-    used.set(category, next + 1);
-    samples.push(first);
-  }
-  return samples;
+  return HERO_SAMPLE_KEYS.flatMap((key) => templates.find((t) => t.templateKey === key) ?? []);
 }

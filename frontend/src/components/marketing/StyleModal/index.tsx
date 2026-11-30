@@ -25,8 +25,13 @@ const TITLES: Record<StyleKind, string> = {
 };
 const NOUNS: Record<StyleKind, string> = { format: "style", hook: "hook", setting: "setting" };
 
+/** A style's own id: two styles can share a title ("Tutorial"), so it is the template type, else category and title. */
+function formatId(format: AdFormat): string {
+  return format.type ?? `${format.category}:${format.title}`;
+}
+
 function formatItems(list: readonly AdFormat[]): StyleItem[] {
-  return list.map((f) => ({ ...f, key: f.title, mine: false, value: f }));
+  return list.map((f) => ({ ...f, key: formatId(f), mine: false, value: f }));
 }
 
 function presetItems(list: readonly PromptPreset[]): StyleItem[] {
@@ -90,8 +95,12 @@ function Body({ kind, onClose, onEdit }: BodyProps) {
   ];
   const activeTab = tabs.includes(tab) ? tab : "All";
   const items = filterPresets([...presetItems(saved), ...builtIns], activeTab, query);
-  const isChosen = (item: StyleItem) =>
-    kind === "format" ? chosen?.title === item.title : (chosen as PromptPreset | undefined)?.slug === item.key;
+  const chosenKey = !chosen
+    ? undefined
+    : kind === "format"
+      ? formatId(chosen as AdFormat)
+      : (chosen as PromptPreset).slug;
+  const isChosen = (item: StyleItem) => item.key === chosenKey;
 
   // Choosing closes the modal; choosing the chosen one again clears it.
   function choose(item: StyleItem) {
