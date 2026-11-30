@@ -1,5 +1,10 @@
 /* Recreate template: the preview on the left, what to swap on the right, more templates under them. */
 .modal {
+  --surface: #1a1b1d;
+  --surface-raised: #232427;
+  --overlay-hover: #2d2e32;
+  --border: rgb(255 255 255 / 8%);
+  --border-strong: rgb(255 255 255 / 16%);
   width: min(1000px, calc(100% - 32px));
 }
 
@@ -380,4 +385,15 @@
   .more {
     padding-bottom: 20px;
   }
+}
+
+.modal::backdrop {
+  background: rgb(0 0 0 / 82%);
+}
+
+.modal button:disabled:not([aria-label]) {
+  background: var(--overlay-hover);
+  color: var(--muted);
+  box-shadow: none;
+  opacity: 1;
 }

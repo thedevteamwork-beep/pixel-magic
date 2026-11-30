@@ -655,6 +655,11 @@
 
 /* The Review prompt dialog. */
 .review {
+  --surface: #1a1b1d;
+  --surface-raised: #232427;
+  --overlay-hover: #2d2e32;
+  --border: rgb(255 255 255 / 8%);
+  --border-strong: rgb(255 255 255 / 16%);
   width: min(640px, calc(100% - 32px));
 }
 
@@ -713,6 +718,11 @@
 
 /* Pickers and dialogs. */
 .picker {
+  --surface: #1a1b1d;
+  --surface-raised: #232427;
+  --overlay-hover: #2d2e32;
+  --border: rgb(255 255 255 / 8%);
+  --border-strong: rgb(255 255 255 / 16%);
   width: min(480px, calc(100% - 32px));
 }
 
@@ -1195,6 +1205,19 @@
 /* A button that can't be pressed yet reads as grey, not as a washed-out lime. */
 .dialog button[type="submit"]:disabled,
 .dialog button:disabled:not([aria-label]) {
+  background: var(--overlay-hover);
+  color: var(--muted);
+  box-shadow: none;
+  opacity: 1;
+}
+
+.review::backdrop,
+.picker::backdrop {
+  background: rgb(0 0 0 / 82%);
+}
+
+.review button:disabled:not([aria-label]),
+.picker button:disabled:not([aria-label]) {
   background: var(--overlay-hover);
   color: var(--muted);
   box-shadow: none;

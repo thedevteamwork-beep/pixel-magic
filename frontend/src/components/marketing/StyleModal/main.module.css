@@ -1,5 +1,10 @@
 /* Choose style / hook / setting: categories on the left, a grid of previews on the right. */
 .modal {
+  --surface: #1a1b1d;
+  --surface-raised: #232427;
+  --overlay-hover: #2d2e32;
+  --border: rgb(255 255 255 / 8%);
+  --border-strong: rgb(255 255 255 / 16%);
   width: min(1080px, calc(100% - 32px));
 }
 
@@ -450,4 +455,15 @@
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.modal::backdrop {
+  background: rgb(0 0 0 / 82%);
+}
+
+.modal button:disabled:not([aria-label]) {
+  background: var(--overlay-hover);
+  color: var(--muted);
+  box-shadow: none;
+  opacity: 1;
 }
