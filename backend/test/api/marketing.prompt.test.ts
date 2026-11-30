@@ -35,12 +35,17 @@ describe("POST /v1/marketing/prompt", () => {
 
   const app = () => createApp(h.deps);
 
-  async function uploadImage(uid: string): Promise<string> {
+  async function uploadImage(uid: string, sizeBytes = 100): Promise<string> {
     const up = await request(app())
       .post("/v1/uploads")
       .set(await authHeader(uid))
-      .send({ filename: "p.png", mimeType: "image/png", sizeBytes: 100 });
-    h.storage.putBytes("inputs", up.body.path, Buffer.from("img"), "image/png");
+      .send({ filename: "p.png", mimeType: "image/png", sizeBytes });
+    h.storage.putBytes(
+      "inputs",
+      up.body.path,
+      sizeBytes > 100 ? Buffer.alloc(sizeBytes) : Buffer.from("img"),
+      "image/png",
+    );
     return up.body.uploadId;
   }
 
@@ -196,6 +201,41 @@ describe("POST /v1/marketing/prompt", () => {
     const res = await post(await adBody({ templateVideoUrl: templateUrl }));
     expect(res.status).toBe(200);
     expect(labels(gemini.calls[0])).toEqual(["@Image1"]);
+  });
+
+  it("leaves the template video out when photos and video are over the size cap", async () => {
+    h.web.routes.set(templateUrl, {
+      url: templateUrl,
+      contentType: "video/mp4",
+      body: Buffer.alloc(6 * 1024 * 1024),
+    });
+    const res = await post(
+      await adBody({
+        productUploadId: await uploadImage(userId, 10 * 1024 * 1024),
+        templateVideoUrl: templateUrl,
+      }),
+    );
+    expect(res.status).toBe(200);
+    expect(labels(gemini.calls[0])).toEqual(["@Image1"]);
+  });
+
+  it("422 when the photos alone are over the size cap, without using the allowance", async () => {
+    const res = await post(
+      await adBody({
+        productUploadId: await uploadImage(userId, 10 * 1024 * 1024),
+        referenceUploadIds: [await uploadImage(userId, 6 * 1024 * 1024)],
+      }),
+    );
+    expect(res.status).toBe(422);
+    expect(res.body.code).toBe("VALIDATION_FAILED");
+    expect(res.body.message).toBe(
+      "Your photos are too large together. Use smaller photos or fewer reference photos.",
+    );
+    expect(gemini.calls).toHaveLength(0);
+    const count = await testDb.raw(
+      "select count(*)::int as n from app.marketing_requests",
+    );
+    expect(count.rows[0].n).toBe(0);
   });
 
   it("reads a JSON reply", async () => {

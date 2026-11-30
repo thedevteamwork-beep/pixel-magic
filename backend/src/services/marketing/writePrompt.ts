@@ -36,6 +36,8 @@ export function isTemplateMediaUrl(value: string): boolean {
 }
 
 export const MAX_TEMPLATE_VIDEO_BYTES = 15 * 1024 * 1024;
+/** Raw bytes of all inline media (photos and video) sent to Gemini in one call. */
+export const MAX_INLINE_MEDIA_BYTES = 15 * 1024 * 1024;
 
 export type AdvertisementInput = {
   mode: "advertisement";
@@ -101,6 +103,14 @@ async function loadMedia(
       );
     }
   }
+  const total = rows.reduce((sum, row) => sum + Number(row.size_bytes), 0);
+  if (total > MAX_INLINE_MEDIA_BYTES) {
+    throw new AppError(
+      422,
+      "VALIDATION_FAILED",
+      "Your photos are too large together. Use smaller photos or fewer reference photos.",
+    );
+  }
   return rows.map((upload, i) => ({ label: items[i].label, upload }));
 }
 
@@ -135,12 +145,19 @@ async function mediaParts(deps: Deps, media: Media[]): Promise<GeminiPart[]> {
 async function templateVideoParts(
   deps: Deps,
   url: string,
+  photoBytes: number,
 ): Promise<GeminiPart[]> {
   try {
     const res = await deps.web.get(url, {
       maxBytes: MAX_TEMPLATE_VIDEO_BYTES,
       accept: "video/*",
     });
+    if (photoBytes + res.body.length > MAX_INLINE_MEDIA_BYTES) {
+      deps.logger.warn("marketing template video skipped", {
+        reason: "too_large_with_photos",
+      });
+      return [];
+    }
     const mimeType = res.contentType.split(";")[0].trim() || "video/mp4";
     return [
       { text: "Reference video 1: use this media as visual reference." },
@@ -228,7 +245,13 @@ export async function writeAdvertisementPrompt(
     ...(await mediaParts(deps, media)),
   ];
   if (input.templateVideoUrl) {
-    parts.push(...(await templateVideoParts(deps, input.templateVideoUrl)));
+    const photoBytes = media.reduce(
+      (sum, m) => sum + Number(m.upload.size_bytes),
+      0,
+    );
+    parts.push(
+      ...(await templateVideoParts(deps, input.templateVideoUrl, photoBytes)),
+    );
   }
 
   // 3. Ask, shortening once when it is too long.

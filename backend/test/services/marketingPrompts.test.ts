@@ -168,6 +168,95 @@ describe("advertisement prompt instructions", () => {
     expect(prompt).not.toContain("personally speaks the closing CTA");
   });
 
+  describe("reference video, timing, audio, camera and wording rules", () => {
+    const prompt = getAdvertisementPrompt({
+      prompt: "A calm product ad.",
+      duration: "8",
+      hasAvatarImage: true,
+      charactersLimit: 5000,
+    });
+    const audit = prompt.slice(prompt.indexOf("FINAL SILENT AUDIT"));
+
+    it("breaks the reference video down silently and mirrors it with the user's assets", () => {
+      expect(prompt).toContain("REFERENCE VIDEO");
+      expect(prompt).toContain("Reference video 1");
+      expect(prompt).toContain("shot by shot");
+      expect(prompt).toContain("never output the breakdown");
+      expect(prompt).toContain("scaled to 8 seconds");
+      expect(prompt).toContain(
+        "never name or describe the original brand, product, or person",
+      );
+      expect(audit).toContain("reference video");
+      expect(audit).toContain("original brand");
+    });
+
+    it("states the precedence between the brief and the reference video", () => {
+      expect(prompt).toContain(
+        "USER INTENT > SELECTED GALLERY TEMPLATE recipe, FORMAT, HOOK, SETTING > reference video",
+      );
+      expect(prompt).toContain("PROP GROUNDING, ANGLE LOCK");
+    });
+
+    it("lands the hook in 2 seconds and shows the product by second 3", () => {
+      expect(prompt).toContain("within the first 2 seconds");
+      expect(prompt).toContain("visible by second 3");
+      expect(prompt).toContain("sound off");
+      expect(audit).toContain("hook by 00:02");
+    });
+
+    it("asks for ambient sound and no background music by default", () => {
+      expect(prompt).toContain('"no background music"');
+      expect(prompt).toContain("Lighting/Audio");
+      expect(audit).toContain("no background music");
+    });
+
+    it("makes every shot say the camera is static or name its move", () => {
+      expect(prompt).toContain(
+        "states whether the camera is static or names its move",
+      );
+      expect(prompt).toContain("push-in");
+      expect(prompt).toContain("rack focus");
+      expect(audit).toContain("static or a named move");
+    });
+
+    it("bans mood-only filler and asks for physical actions", () => {
+      for (const word of [
+        "stunning",
+        "epic",
+        "breathtaking",
+        "masterpiece",
+        "8k",
+        "ultra-realistic",
+      ]) {
+        expect(prompt).toContain(word);
+      }
+      expect(prompt).toContain("what physically happens");
+      expect(audit).toContain("mood-only filler");
+    });
+
+    it("keeps the key Pixelbin rules", () => {
+      for (const rule of [
+        "CONTINUITY ANCHOR",
+        "PROP GROUNDING",
+        "CAMERA LANGUAGE IS NON-DIEGETIC",
+        "TEMPLATE COMPOSITION RULES",
+        "Explicit template action override",
+        "ANGLE LOCK",
+        "FINAL SILENT AUDIT",
+        "HARD LIMIT",
+        "at or under 4500 characters",
+      ]) {
+        expect(prompt).toContain(rule);
+      }
+    });
+
+    it("keeps the instruction text within its size budget", () => {
+      // The Pixelbin text was 33,485 characters for this input; the new rules
+      // are sent on every request, so they stay under 1,800 more.
+      expect(prompt.length).toBeLessThan(33_485 + 1_800);
+    });
+  });
+
   it("subtracts a 500 character buffer from the advertisement limit", () => {
     const prompt = getAdvertisementPrompt({
       prompt: "A calm product ad.",
