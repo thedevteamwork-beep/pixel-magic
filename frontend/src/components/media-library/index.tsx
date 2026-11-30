@@ -25,6 +25,7 @@ import { visibleParts } from "@/lib/media-library/view";
 import { Button } from "@/ui/Button";
 import { Modal } from "@/ui/Modal";
 import { OptionMenu } from "@/ui/OptionMenu";
+import { Skeleton } from "@/ui/Skeleton";
 import { MediaGrid } from "./MediaGrid";
 import styles from "./main.module.css";
 
@@ -127,6 +128,8 @@ function LibraryBody({ extraTabs = NO_TABS, onPick, onClose }: Omit<MediaLibrary
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [loadingMore, setLoadingMore] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  // Changing the range or sort keeps what is on screen (dimmed) until the new list arrives.
+  const [refreshing, setRefreshing] = useState(false);
   const [pickingKey, setPickingKey] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [message, setMessage] = useState("");
@@ -159,18 +162,27 @@ function LibraryBody({ extraTabs = NO_TABS, onPick, onClose }: Omit<MediaLibrary
         setItems(page.items);
         setNextCursor(page.nextCursor);
         setStatus("ready");
+        setRefreshing(false);
       } catch {
-        if (id === request.current) setStatus("error");
+        if (id === request.current) {
+          setStatus("error");
+          setRefreshing(false);
+        }
       }
     })();
   }, [tabKey, range, order, attempt]);
 
-  function change(reset: () => void) {
+  /** `keep`: leave the current list in place while the new one loads (range and sort), instead of blanking it. */
+  function change(reset: () => void, keep = false) {
     reset();
+    setMessage("");
+    if (keep && status === "ready") {
+      setRefreshing(true);
+      return;
+    }
     setStatus("loading");
     setItems([]);
     setNextCursor(null);
-    setMessage("");
   }
 
   async function loadMore() {
@@ -259,7 +271,7 @@ function LibraryBody({ extraTabs = NO_TABS, onPick, onClose }: Omit<MediaLibrary
               type="button"
               className={styles.range}
               aria-pressed={range === value}
-              onClick={() => value !== range && change(() => setRange(value))}
+              onClick={() => value !== range && change(() => setRange(value), true)}
             >
               {value === "recent" ? "Recent" : "All"}
             </button>
@@ -273,11 +285,11 @@ function LibraryBody({ extraTabs = NO_TABS, onPick, onClose }: Omit<MediaLibrary
             { value: "desc", label: "Newest first" },
             { value: "asc", label: "Oldest first" },
           ]}
-          onChange={(value) => value !== order && change(() => setOrder(value))}
+          onChange={(value) => value !== order && change(() => setOrder(value), true)}
         />
       </div>
 
-      <div className={styles.scroll} role="tabpanel" aria-label={tab.label}>
+      <div className={styles.scroll} role="tabpanel" aria-label={tab.label} aria-busy={show.loading || refreshing}>
         {message && (
           <p className={styles.message} role="alert">
             {message}
@@ -301,7 +313,13 @@ function LibraryBody({ extraTabs = NO_TABS, onPick, onClose }: Omit<MediaLibrary
             </Button>
           </div>
         )}
-        {show.loading && <p className={styles.status}>Loading…</p>}
+        {show.loading && (
+          <div className={styles.skeletons} aria-hidden="true">
+            {Array.from({ length: 6 }, (_, index) => (
+              <Skeleton key={index} className={styles.skeletonTile} />
+            ))}
+          </div>
+        )}
         {show.empty &&
           (empty?.promo ? (
             <div className={styles.promo}>

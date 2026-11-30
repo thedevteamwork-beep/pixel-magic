@@ -287,3 +287,24 @@
   outline: 2px solid var(--foreground);
   outline-offset: 3px;
 }
+
+.scroll[aria-busy="true"] {
+  cursor: progress;
+}
+
+.scroll[aria-busy="true"] > :not(.skeletons) {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.skeletons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 12px;
+}
+
+.skeletonTile {
+  aspect-ratio: 1;
+  border-radius: 14px;
+}
