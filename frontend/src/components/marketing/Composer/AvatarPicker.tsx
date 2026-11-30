@@ -9,6 +9,7 @@ import type { PresetAvatar } from "@/types/marketing";
 import { Modal } from "@/ui/Modal";
 import { Skeleton } from "@/ui/Skeleton";
 import { loadInfluencerNames } from "../../media-library";
+import { influencerPromo, PromoCard } from "../../media-library/PromoCard";
 import { presetAvatars } from "../templates";
 import { useMarketing, type SavedAvatar } from "../MarketingContext";
 import styles from "./main.module.css";
@@ -38,7 +39,7 @@ const TABS: { id: Tab; label: string }[] = [
 export function AvatarPicker({ open, onClose, ...rest }: AvatarPickerProps) {
   return (
     <Modal open={open} onClose={onClose} title="Add an avatar" className={`${styles.picker} ${styles.productPicker}`}>
-      <Body {...rest} />
+      <Body onClose={onClose} {...rest} />
     </Modal>
   );
 }
@@ -51,7 +52,8 @@ function Body({
   onPickInfluencer,
   onBrowse,
   onEdit,
-}: Omit<AvatarPickerProps, "open" | "onClose">) {
+  onClose,
+}: Omit<AvatarPickerProps, "open">) {
   const { state, avatars, ensureAssets, removeAvatar } = useMarketing();
   const [tab, setTab] = useState<Tab>("mine");
 
@@ -164,7 +166,7 @@ function Body({
           </div>
         )}
 
-        {tab === "influencers" && <InfluencerTab onPick={onPickInfluencer} />}
+        {tab === "influencers" && <InfluencerTab onPick={onPickInfluencer} onNavigate={onClose} />}
       </div>
     </div>
   );
@@ -173,7 +175,7 @@ function Body({
 type InfluencerState = { status: "loading" | "ready" | "error"; items: LibraryItem[] };
 
 /** Portraits from the user's AI influencers. Picking one copies it into their uploads first. */
-function InfluencerTab({ onPick }: { onPick: (media: PickedMedia) => void }) {
+function InfluencerTab({ onPick, onNavigate }: { onPick: (media: PickedMedia) => void; onNavigate: () => void }) {
   const [state, setState] = useState<InfluencerState>({ status: "loading", items: [] });
   const [attempt, setAttempt] = useState(0);
   const [pickingKey, setPickingKey] = useState<string | null>(null);
@@ -227,14 +229,7 @@ function InfluencerTab({ onPick }: { onPick: (media: PickedMedia) => void }) {
     );
   }
   if (state.status === "ready" && state.items.length === 0) {
-    return (
-      <p className={styles.note}>
-        No influencers yet.{" "}
-        <a className={styles.linkButton} href="/influencer">
-          Make an AI influencer
-        </a>
-      </p>
-    );
+    return <PromoCard promo={influencerPromo} onNavigate={onNavigate} />;
   }
   return (
     <>

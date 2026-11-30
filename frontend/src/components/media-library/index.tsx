@@ -1,13 +1,7 @@
 "use client";
 
 import { ArrowDownUp } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import beautyPortrait from "@/assets/images/ai-influencer/templates/beauty.jpg";
-import fashionPortrait from "@/assets/images/ai-influencer/templates/fashion.jpg";
-import luxuryPortrait from "@/assets/images/ai-influencer/templates/luxury.jpg";
-import streetwearPortrait from "@/assets/images/ai-influencer/templates/streetwear.jpg";
 import { api } from "@/lib/api/client";
 import { listInfluencerProjects } from "@/lib/ai-influencer/projects";
 import { imageFileError, uploadImage } from "@/lib/ai-influencer/upload";
@@ -26,6 +20,7 @@ import { Button } from "@/ui/Button";
 import { Modal } from "@/ui/Modal";
 import { OptionMenu } from "@/ui/OptionMenu";
 import { MediaGrid } from "./MediaGrid";
+import { generationsPromo, influencerPromo, PromoCard, type Promo } from "./PromoCard";
 import styles from "./main.module.css";
 
 type Tab = { id: string; label: string; load: (q: LibraryQuery) => Promise<LibraryPage> };
@@ -62,30 +57,14 @@ export async function loadInfluencerNames(): Promise<Map<string, string>> {
 
 type EmptyState = {
   text: string;
-  /** A promo card with a headline, two portraits and a button, instead of a plain line. */
-  promo?: { title: string; href: string; cta: string; images: [typeof fashionPortrait, typeof fashionPortrait] };
+  /** A promo card instead of a plain line. */
+  promo?: Promo;
 };
 
 const emptyText: Record<string, EmptyState> = {
   uploads: { text: "No uploads yet." },
-  influencer: {
-    text: "No influencers yet.",
-    promo: {
-      title: "Your influencers will show up here",
-      href: "/influencer",
-      cta: "Create your own AI influencer",
-      images: [fashionPortrait, streetwearPortrait],
-    },
-  },
-  generations: {
-    text: "No generated images yet.",
-    promo: {
-      title: "Make your first image",
-      href: "/image",
-      cta: "Generate an image",
-      images: [beautyPortrait, luxuryPortrait],
-    },
-  },
+  influencer: { text: "No influencers yet.", promo: influencerPromo },
+  generations: { text: "No generated images yet.", promo: generationsPromo },
 };
 
 /** One modal to pick a photo from past uploads, AI influencer portraits or generated images, or to upload a new one. */
@@ -321,16 +300,7 @@ function LibraryBody({ extraTabs = NO_TABS, onPick, onClose }: Omit<MediaLibrary
         )}
         {show.empty &&
           (empty?.promo ? (
-            <div className={styles.promo}>
-              <h3>{empty.promo.title}</h3>
-              <div className={styles.promoImages} aria-hidden="true">
-                <Image src={empty.promo.images[0]} alt="" sizes="260px" />
-                <Image src={empty.promo.images[1]} alt="" sizes="260px" />
-              </div>
-              <Link href={empty.promo.href} className={styles.promoCta} onClick={onClose}>
-                {empty.promo.cta}
-              </Link>
-            </div>
+            <PromoCard promo={empty.promo} onNavigate={onClose} />
           ) : (
             <p className={styles.status}>
               <span>{empty?.text ?? "Nothing here yet."}</span>
