@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, Settings2 } from "lucide-react";
+import { Clock, Settings2 } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -13,6 +13,7 @@ import {
 } from "react";
 import type { FieldSchema, PublicModel } from "@/lib/api/types";
 import type { AdSettings } from "@/types/marketing";
+import { OptionMenu } from "@/ui/OptionMenu";
 import { RatioIcon } from "@/ui/RatioIcon";
 import styles from "./main.module.css";
 
@@ -35,6 +36,8 @@ const GAP = 8;
 const EDGE = 12;
 // Past this many options the choice is laid out as a grid of small tiles.
 const DENSE_FROM = 8;
+// Past this many options a menu chip lays its options out in four columns.
+const GRID_FROM = 6;
 
 /** The values a string field offers; none when it is free text or missing. */
 function offered(field: FieldSchema | undefined): string[] {
@@ -64,25 +67,51 @@ function Choice({ label, options, value, text, icon, onPick }: ChoiceProps) {
   );
 }
 
-/** "8s · 9:16": opens the model's duration, aspect ratio, resolution and sound, each from its own schema. */
+/**
+ * The model's video settings as chips: aspect ratio and duration, then "More settings" (resolution and sound), each
+ * from the model's own schema. A setting the model doesn't offer isn't shown.
+ */
 export function SettingsMenu({ model, settings, onChange }: SettingsMenuProps) {
+  const durations = offered(model.input.duration);
+  const ratios = offered(model.input.aspect_ratio);
+  return (
+    <>
+      {ratios.length > 0 && (
+        <OptionMenu
+          label="Aspect ratio"
+          icon={<RatioIcon ratio={settings.aspectRatio || ratios[0]} />}
+          value={settings.aspectRatio}
+          options={ratios.map((ratio) => ({ value: ratio, label: ratio, icon: <RatioIcon ratio={ratio} size={22} /> }))}
+          columns={ratios.length > GRID_FROM ? 4 : 3}
+          onChange={(aspectRatio) => onChange({ aspectRatio })}
+        />
+      )}
+      {durations.length > 0 && (
+        <OptionMenu
+          label="Duration"
+          icon={<Clock size={15} aria-hidden="true" />}
+          value={settings.duration}
+          options={durations.map((duration) => ({ value: duration, label: `${duration}s` }))}
+          columns={durations.length > GRID_FROM ? 4 : undefined}
+          onChange={(duration) => onChange({ duration })}
+        />
+      )}
+      <MoreSettings model={model} settings={settings} onChange={onChange} />
+    </>
+  );
+}
+
+/** "⚙": the model's resolution and sound, in a small panel above the button. */
+function MoreSettings({ model, settings, onChange }: SettingsMenuProps) {
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const [left, setLeft] = useState(0);
   const button = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const panelId = useId();
-  const durations = offered(model.input.duration);
-  const ratios = offered(model.input.aspect_ratio);
   const resolutions = offered(model.input.resolution);
   const hasAudio = model.input.audio?.type === "boolean";
-  const summary = [settings.duration && `${settings.duration}s`, settings.aspectRatio].filter(Boolean).join(" · ");
-  const spoken = [
-    settings.duration && `${settings.duration} seconds`,
-    settings.aspectRatio,
-    settings.resolution,
-    hasAudio && (settings.audio ? "sound on" : "sound off"),
-  ]
+  const spoken = [settings.resolution, hasAudio && (settings.audio ? "sound on" : "sound off")]
     .filter(Boolean)
     .join(", ");
 
@@ -114,9 +143,11 @@ export function SettingsMenu({ model, settings, onChange }: SettingsMenuProps) {
     const away = () => close(false);
     document.addEventListener("pointerdown", outside);
     window.addEventListener("resize", away);
+    window.addEventListener("scroll", away, true);
     return () => {
       document.removeEventListener("pointerdown", outside);
       window.removeEventListener("resize", away);
+      window.removeEventListener("scroll", away, true);
     };
   }, [open, close]);
 
@@ -126,47 +157,31 @@ export function SettingsMenu({ model, settings, onChange }: SettingsMenuProps) {
     close(true);
   }
 
+  if (resolutions.length === 0 && !hasAudio) return null;
   return (
     <>
       <button
         ref={button}
         type="button"
-        className={styles.settingsButton}
+        className={styles.iconChip}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        aria-label={`Settings: ${spoken}`}
-        title="Settings"
+        aria-label={`More settings: ${spoken}`}
+        title="More settings"
         onClick={toggle}
       >
-        <Settings2 size={15} aria-hidden="true" />
-        {summary}
-        <ChevronDown size={13} aria-hidden="true" />
+        <Settings2 size={16} aria-hidden="true" />
       </button>
       {open && anchor && (
         <div
           ref={panel}
           id={panelId}
           role="dialog"
-          aria-label="Video settings"
+          aria-label="More settings"
           className={styles.settingsPanel}
           style={{ left, bottom: window.innerHeight - anchor.top + GAP }}
           onKeyDown={onPanelKey}
         >
-          <Choice
-            label="Duration"
-            options={durations}
-            value={settings.duration}
-            text={(option) => `${option}s`}
-            onPick={(duration) => onChange({ duration })}
-          />
-          <Choice
-            label="Aspect ratio"
-            options={ratios}
-            value={settings.aspectRatio}
-            text={(option) => option}
-            icon={(option) => <RatioIcon ratio={option} />}
-            onPick={(aspectRatio) => onChange({ aspectRatio })}
-          />
           <Choice
             label="Resolution"
             options={resolutions}

@@ -1,5 +1,4 @@
 import { Loader2, Sparkles } from "lucide-react";
-import { Button } from "@/ui/Button";
 import styles from "./main.module.css";
 
 type GenerateButtonProps = {
@@ -9,29 +8,38 @@ type GenerateButtonProps = {
   blocker: string | null;
   /** The ad is being started (avatar copied, prompt written, job created). */
   starting: boolean;
-  /** The id of the line under the bar that states the blocker. */
+  /** The id of the line under the composer that states the blocker. */
   describedBy?: string;
   onGenerate: () => void;
 };
 
-/** The composer's primary action, "Generate · N credits". */
+/** The composer's primary action: "Generate" over "✦ N credits", tall like the Image studio's. */
 export function GenerateButton({ credits, blocker, starting, describedBy, onGenerate }: GenerateButtonProps) {
-  const price = credits === null ? "" : ` · ${credits} ${credits === 1 ? "credit" : "credits"}`;
+  const price = credits === null ? "" : `${credits} ${credits === 1 ? "credit" : "credits"}`;
   return (
     // A disabled button takes no pointer events, so the reason is the wrapper's tooltip.
-    <span className={styles.hint} title={blocker ?? undefined}>
-      <Button
+    <span className={styles.generateArea} title={blocker ?? undefined}>
+      <button
+        type="button"
+        className={styles.generate}
         disabled={Boolean(blocker) || starting}
         aria-describedby={blocker ? describedBy : undefined}
+        aria-label={starting ? "Starting your ad" : price ? `Generate, ${price}` : "Generate"}
         onClick={onGenerate}
       >
-        {starting ? (
-          <Loader2 size={15} className={styles.spin} aria-hidden="true" />
-        ) : (
-          <Sparkles size={15} aria-hidden="true" />
-        )}
-        {starting ? "Starting…" : `Generate${price}`}
-      </Button>
+        <span className={styles.generateLabel}>
+          {starting && <Loader2 size={15} className={styles.spin} aria-hidden="true" />}
+          {starting ? "Starting…" : "Generate"}
+        </span>
+        <span className={styles.generatePrice}>
+          {price && !starting && (
+            <>
+              <Sparkles size={12} aria-hidden="true" />
+              {price}
+            </>
+          )}
+        </span>
+      </button>
     </span>
   );
 }

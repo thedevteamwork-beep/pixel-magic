@@ -1,18 +1,41 @@
 import { Skeleton } from "@/ui/Skeleton";
 import styles from "./main.module.css";
 
-/** The marketing studio's canvas and composer while it loads. */
+const FAN = [styles.far, styles.near, styles.middle, styles.near, styles.far];
+const COLUMNS = [
+  [180, 260, 200],
+  [260, 190, 230],
+  [200, 240, 180],
+  [240, 180, 260],
+];
+
+/** The marketing studio while it loads: the hero (fan, headline, composer), then the explore grid. */
 export function MarketingSkeleton() {
   return (
     <div className={styles.page} role="status" aria-label="Opening the Marketing Studio">
-      <Skeleton className={styles.title} />
-      <Skeleton className={styles.tabs} />
-      <div className={styles.grid}>
-        {Array.from({ length: 6 }, (_, index) => (
-          <Skeleton key={index} className={styles.card} />
-        ))}
+      <div className={styles.hero}>
+        <Skeleton className={styles.eyebrow} />
+        <div className={styles.fan}>
+          {FAN.map((size, index) => (
+            <Skeleton key={index} className={`${styles.card} ${size}`} />
+          ))}
+        </div>
+        <Skeleton className={styles.title} />
+        <Skeleton className={styles.subtitle} />
+        <Skeleton className={styles.composer} />
       </div>
-      <Skeleton className={styles.composer} />
+      <div className={styles.explore}>
+        <Skeleton className={styles.heading} />
+        <div className={styles.grid}>
+          {COLUMNS.map((column, index) => (
+            <div key={index} className={styles.column}>
+              {column.map((height, row) => (
+                <Skeleton key={row} className={styles.tile} style={{ height }} />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

@@ -1,15 +1,14 @@
 "use client";
 
-import { cssAspectRatio } from "@/helpers/studio";
-import { GenerationLoader } from "@/ui/GenerationLoader";
-import { Media } from "@/ui/Media";
 import { Composer } from "../Composer";
-import { MarketingProvider, useMarketing, type MarketingAd, type MarketingView } from "../MarketingContext";
+import { Hero } from "../Hero";
+import { MarketingProvider, useMarketing } from "../MarketingContext";
 import { MarketingSkeleton } from "../MarketingSkeleton";
 import { TemplatesView } from "../TemplatesView";
+import { AdsView } from "./AdsView";
+import { useDockedComposer } from "./useDockedComposer";
+import { ViewTabs } from "./ViewTabs";
 import styles from "./main.module.css";
-
-const NOT_STARTED = "This ad didn't start. Try again.";
 
 export function MarketingWorkspace({ sample }: { sample: boolean }) {
   return (
@@ -19,8 +18,14 @@ export function MarketingWorkspace({ sample }: { sample: boolean }) {
   );
 }
 
+/**
+ * Templates: the hero with the composer under its headline, then Explore templates; the composer docks at the bottom
+ * once scrolled away. My ads: the ads, with the composer docked at the bottom.
+ */
 function Studio() {
   const { state, dispatch, retryModels } = useMarketing();
+  const { view } = state;
+  const { anchor, docked, height } = useDockedComposer(state.modelsStatus === "ready" && view === "templates");
 
   if (state.modelsStatus === "loading") return <MarketingSkeleton />;
 
@@ -37,84 +42,32 @@ function Studio() {
     );
   }
 
-  const tabs: { id: MarketingView; label: string; count?: number }[] = [
-    { id: "templates", label: "Templates" },
-    { id: "ads", label: "My ads", count: state.ads.length },
-  ];
-
   return (
-    <main id="main-content" className={styles.workspace} tabIndex={-1}>
-      <section className={styles.canvas} aria-label="Marketing Studio">
-        <header className={styles.header}>
-          <div>
-            <h1>Marketing Studio</h1>
-            <p>Turn any product into a video ad</p>
-          </div>
-          <div className={styles.tabs} role="tablist" aria-label="Marketing views">
-            {tabs.map(({ id, label, count }) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                id={`marketing-tab-${id}`}
-                aria-selected={state.view === id}
-                aria-controls="marketing-panel"
-                onClick={() => dispatch({ type: "view", view: id })}
-              >
-                {label}
-                {count !== undefined ? <span>{count}</span> : null}
-              </button>
-            ))}
-          </div>
-        </header>
-        <div
-          id="marketing-panel"
-          role="tabpanel"
-          aria-labelledby={`marketing-tab-${state.view}`}
-          className={styles.panel}
-        >
-          {state.view === "templates" && <TemplatesView />}
-          {state.view === "ads" &&
-            (state.ads.length > 0 ? (
-              <AdList ads={state.ads} />
-            ) : (
-              <p className={styles.empty}>Your ads will appear here.</p>
-            ))}
-        </div>
-      </section>
-      <Composer />
+    <main id="main-content" className={styles.workspace} data-view={view} tabIndex={-1}>
+      <h1 className={styles.srOnly}>Marketing Studio</h1>
+      <div className={styles.topbar}>
+        {view === "ads" && (
+          <h2 className={styles.adsTitle}>
+            My ads <span>{state.ads.length}</span>
+          </h2>
+        )}
+        <ViewTabs view={view} adCount={state.ads.length} onChange={(next) => dispatch({ type: "view", view: next })} />
+      </div>
+      <div id="marketing-panel" role="tabpanel" aria-labelledby={`marketing-tab-${view}`} className={styles.panel}>
+        {view === "templates" ? (
+          <>
+            <Hero>
+              <div ref={anchor} style={docked ? { height } : undefined}>
+                <Composer docked={docked} />
+              </div>
+            </Hero>
+            <TemplatesView />
+          </>
+        ) : (
+          <AdsView ads={state.ads} onBrowse={() => dispatch({ type: "view", view: "templates" })} />
+        )}
+      </div>
+      {view === "ads" && <Composer docked />}
     </main>
-  );
-}
-
-// A first, plain list of the ads made in this visit. My ads (its own view) replaces it.
-function AdList({ ads }: { ads: MarketingAd[] }) {
-  return (
-    <ul className={styles.ads}>
-      {ads.map((ad) => {
-        const { job } = ad;
-        const url = job?.status === "completed" ? job.outputs[0]?.url : undefined;
-        const failed = !job || job.status === "failed";
-        return (
-          <li key={ad.projectId} className={styles.ad}>
-            <div className={styles.adFrame} style={{ aspectRatio: cssAspectRatio(ad.data.aspectRatio ?? "9:16") }}>
-              {url ? (
-                <Media media={{ kind: "video", src: url, alt: ad.title }} fill />
-              ) : failed ? (
-                <p className={styles.adFailed}>{job?.error?.message ?? NOT_STARTED}</p>
-              ) : (
-                <>
-                  <GenerationLoader />
-                  <p className={styles.adStatus} role="status">
-                    Creating your ad…
-                  </p>
-                </>
-              )}
-            </div>
-            <p className={styles.adTitle}>{ad.title}</p>
-          </li>
-        );
-      })}
-    </ul>
   );
 }

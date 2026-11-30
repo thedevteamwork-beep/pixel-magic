@@ -26,6 +26,7 @@ import { sampleId } from "./useAssetActions";
 import type { Action, Notice, State } from "./index";
 
 const AVATAR_FAILED = "Couldn't use this avatar. Upload one instead.";
+const TEMPLATE_AVATAR_BACK = "The template's avatar is back, with its prompt.";
 const ADAPT_FAILED = "Couldn't adapt the prompt to your product. Try again.";
 const NO_MODEL = "Choose a model first.";
 
@@ -37,6 +38,17 @@ type Adapt = {
   call: AbortController | null;
   latest: ReturnType<typeof createLatest>;
   last: Trigger | null;
+};
+
+/**
+ * A Recreate on its way to Generate: "apply" until the template is in the composer, "adapt" while its recipe is adapted
+ * to the product, "edit" once the user's edit has been added to the prompt.
+ */
+type Recreation = {
+  phase: "apply" | "adapt" | "edit";
+  before: ComposerState["baseline"];
+  edit: string;
+  prompt?: string;
 };
 
 /** The template's character couldn't be copied into the user's uploads. */
@@ -76,6 +88,7 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
   const current = useRef(state);
   const adapt = useRef<Adapt>({ timer: null, call: null, latest: createLatest(), last: null });
   const starting = useRef(false);
+  const recreation = useRef<Recreation | null>(null);
   // The last Generate that didn't finish starting, so a Retry of the same request reuses what it made.
   const attempts = useRef<AdAttempt | null>(null);
   const sampleTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
@@ -175,7 +188,7 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
 
   // A template applied, or the product or avatar changed while the prompt is still the recipe (or the last adapted
   // text): adapt once for that change. A hand edit makes `needsAdapt` false, which stops it.
-  const { composer } = state;
+  const { composer, adapting } = state;
   const needs = needsAdapt(composer);
   const { baseline } = composer;
   const productId = composer.product?.projectId;
@@ -189,6 +202,49 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
     scheduleAdapt();
   }, [needs, baseline, productId, avatarUrl, scheduleAdapt]);
 
+  /**
+   * Recreate: `apply` puts the template, product and avatar in the composer. Once the recipe has been adapted to the
+   * product, the user's edit goes on a new line under it and the ad is generated. An adapt that fails (its notice offers
+   * Retry) or a hand edit meanwhile stops it there, with the composer showing everything that was applied.
+   */
+  const runRecreate = useCallback(
+    (edit: string, apply: () => void) => {
+      recreation.current = { phase: "apply", before: current.current.composer.baseline, edit: edit.trim() };
+      dispatch({ type: "recreating", busy: true });
+      apply();
+    },
+    [dispatch],
+  );
+
+  // Runs after the adapt trigger above, so a newly applied template's adapt is already scheduled when it looks.
+  useEffect(() => {
+    const r = recreation.current;
+    if (!r) return;
+    const a = adapt.current;
+    const finish = () => {
+      recreation.current = null;
+      dispatch({ type: "recreating", busy: false });
+    };
+    if (r.phase === "apply") {
+      if (composer.baseline === r.before) return;
+      r.phase = "adapt";
+    }
+    if (r.phase === "adapt") {
+      if (a.timer || a.call || adapting) return;
+      if (composer.userPrompt !== composer.lastAdapted) return finish();
+      if (r.edit) {
+        r.phase = "edit";
+        r.prompt = `${composer.userPrompt}\n${r.edit}`;
+        dispatch({ type: "prompt", prompt: r.prompt });
+        return;
+      }
+    } else if (r.phase === "edit" && composer.userPrompt !== r.prompt) {
+      return finish();
+    }
+    finish();
+    void retries.current.generate();
+  });
+
   /** The user's own typing: a hand edit stops any adapting. */
   const setPrompt = useCallback(
     (prompt: string) => {
@@ -199,6 +255,23 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
   );
 
   const setSettings = useCallback((patch: Partial<AdSettings>) => dispatch({ type: "settings", patch }), [dispatch]);
+
+  /** "Use the template's avatar": the recipe comes back with it. Notes typed over the recipe can be had back with Undo. */
+  const restoreTemplateAvatar = useCallback(() => {
+    const before = current.current.composer;
+    const { baseline } = before;
+    const edited =
+      Boolean(baseline) && before.userPrompt !== baseline?.prompt && before.userPrompt !== before.lastAdapted;
+    dispatch({ type: "restore-template-avatar" });
+    if (!edited) return;
+    notify(TEMPLATE_AVATAR_BACK, {
+      label: "Undo",
+      run: () => {
+        stopAdapt();
+        dispatch({ type: "composer", composer: before });
+      },
+    });
+  }, [dispatch, notify, stopAdapt]);
 
   /** The template's character is copied into the user's uploads before it goes to the backend. */
   const withUploadedAvatar = useCallback(
@@ -330,7 +403,7 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
   }, [adaptNow, generate]);
 
   return useMemo(
-    () => ({ generate, reviewPrompt, adaptNow, setPrompt, setSettings }),
-    [generate, reviewPrompt, adaptNow, setPrompt, setSettings],
+    () => ({ generate, reviewPrompt, adaptNow, setPrompt, setSettings, restoreTemplateAvatar, runRecreate }),
+    [generate, reviewPrompt, adaptNow, setPrompt, setSettings, restoreTemplateAvatar, runRecreate],
   );
 }

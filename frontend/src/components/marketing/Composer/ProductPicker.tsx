@@ -11,6 +11,8 @@ import styles from "./main.module.css";
 
 type ProductPickerProps = {
   open: boolean;
+  /** Why the last product link couldn't be read. */
+  error: string;
   onClose: () => void;
   onPick: (product: AdProduct) => void;
   onLink: (url: string) => void;
@@ -27,7 +29,7 @@ export function ProductPicker({ open, onClose, ...rest }: ProductPickerProps) {
   );
 }
 
-function Body({ onPick, onLink, onChoosePhoto, onEdit }: Omit<ProductPickerProps, "open" | "onClose">) {
+function Body({ error, onPick, onLink, onChoosePhoto, onEdit }: Omit<ProductPickerProps, "open" | "onClose">) {
   const { state, products, ensureAssets, removeProduct } = useMarketing();
   const [url, setUrl] = useState("");
 
@@ -58,9 +60,9 @@ function Body({ onPick, onLink, onChoosePhoto, onEdit }: Omit<ProductPickerProps
         </Button>
       </form>
 
-      {state.productError && (
+      {error && (
         <p className={styles.error} role="alert">
-          {state.productError}
+          {error}
         </p>
       )}
       <Button variant="outline" onClick={onChoosePhoto}>

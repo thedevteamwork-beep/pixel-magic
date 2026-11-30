@@ -12,6 +12,7 @@ type LazyVideoProps = {
 /**
  * Muted looping video that only downloads once it's near the viewport,
  * and pauses while off-screen. Doesn't autoplay for reduced-motion users.
+ * Without a poster, a frame of the video itself shows while it isn't playing.
  */
 export function LazyVideo({ src, poster, label, className }: LazyVideoProps) {
   const ref = useRef<HTMLVideoElement>(null);
@@ -47,15 +48,18 @@ export function LazyVideo({ src, poster, label, className }: LazyVideoProps) {
     }
   }, [inView, loaded]);
 
+  // A start time makes browsers paint that frame once the video's metadata is in.
+  const source = poster ? src : `${src}#t=0.1`;
+
   return (
     <video
       ref={ref}
-      src={loaded ? src : undefined}
+      src={loaded ? source : undefined}
       poster={poster}
       muted
       loop
       playsInline
-      preload="none"
+      preload={loaded ? "metadata" : "none"}
       aria-label={label}
       className={className}
     />

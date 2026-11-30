@@ -15,7 +15,8 @@ import { referenceCap } from "./assets";
 import { findGalleryTemplate, formatForType, galleryCharacterUrl } from "./gallery";
 import { imageTokenAssignments, retokenizePrompt } from "./tokens";
 
-type TemplateAvatar = { url: string; name: string; source: "template" };
+/** The applied template's own character, before Generate uploads it. */
+export type TemplateAvatar = { url: string; name: string; source: "template" };
 
 export type ComposerState = {
   product?: AdProduct;
@@ -38,7 +39,8 @@ export function initialComposer(settings: AdSettings): ComposerState {
   return { references: [], userPrompt: "", settings };
 }
 
-function templateAvatar(t: GalleryTemplate): TemplateAvatar | undefined {
+/** The template's character as an avatar, or none when the template has no character. */
+export function templateAvatar(t: GalleryTemplate): TemplateAvatar | undefined {
   const url = galleryCharacterUrl(t);
   return url ? { url, name: t.title, source: "template" } : undefined;
 }

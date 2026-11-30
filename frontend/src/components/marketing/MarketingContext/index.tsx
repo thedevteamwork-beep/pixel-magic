@@ -21,7 +21,10 @@ import {
   fitReferences,
   initialComposer,
   renumberTokens,
+  restoreTemplateAvatar,
+  templateAvatar,
   type ComposerState,
+  type TemplateAvatar,
 } from "@/lib/marketing/composer";
 import { fitSettings, referenceVideoModels } from "@/lib/marketing/api";
 import type { PresetKind } from "./usePresetActions";
@@ -73,10 +76,12 @@ export type State = {
   myHooks: PromptPreset[];
   mySettings: PromptPreset[];
   presetsStatus: AssetsStatus;
-  // The prompt is being adapted to the product, or written for Review or Generate; an ad is being started.
+  // The prompt is being adapted to the product, or written for Review or Generate; an ad is being started; a
+  // Recreate is on its way to Generate.
   adapting: boolean;
   writing: boolean;
   starting: boolean;
+  recreating: boolean;
   // Ads made in this visit, newest first.
   ads: MarketingAd[];
   notice: Notice | null;
@@ -117,7 +122,9 @@ export type Action =
   | { type: "adapting"; busy: boolean }
   | { type: "writing"; busy: boolean }
   | { type: "starting"; busy: boolean }
+  | { type: "recreating"; busy: boolean }
   | { type: "template-avatar"; url: string; avatar?: AdAvatar }
+  | { type: "restore-template-avatar" }
   | { type: "ad-added"; ad: MarketingAd }
   | { type: "ad-job"; projectId: string; job: JobView }
   | { type: "notice"; text: string; action?: Notice["action"] }
@@ -161,6 +168,7 @@ function initialState(sample: boolean): State {
     adapting: false,
     writing: false,
     starting: false,
+    recreating: false,
     ads: [],
     notice: null,
   };
@@ -191,7 +199,7 @@ function withComposer(state: State, composer: ComposerState): State {
 }
 
 /** A flag set to `busy`; the same state when it already is, so typing doesn't re-render for nothing. */
-function withFlag(state: State, key: "adapting" | "writing" | "starting", busy: boolean): State {
+function withFlag(state: State, key: "adapting" | "writing" | "starting" | "recreating", busy: boolean): State {
   return state[key] === busy ? state : { ...state, [key]: busy };
 }
 
@@ -309,13 +317,19 @@ function update(state: State, action: Action): State {
   if (action.type === "adapted") {
     return { ...state, composer: { ...state.composer, userPrompt: action.prompt, lastAdapted: action.prompt } };
   }
-  if (action.type === "adapting" || action.type === "writing" || action.type === "starting") {
+  if (
+    action.type === "adapting" ||
+    action.type === "writing" ||
+    action.type === "starting" ||
+    action.type === "recreating"
+  ) {
     return withFlag(state, action.type, action.busy);
   }
   if (action.type === "template-avatar") {
     if (!holdsTemplateAvatar(state.composer, action.url)) return state;
     return withComposer(state, { ...state.composer, avatar: action.avatar });
   }
+  if (action.type === "restore-template-avatar") return withComposer(state, restoreTemplateAvatar(state.composer));
   if (action.type === "ad-added") {
     // A Retry adds the same project again, now with its job.
     const known = state.ads.some((ad) => ad.projectId === action.ad.projectId);
@@ -343,6 +357,9 @@ function update(state: State, action: Action): State {
 
 export type SavedAvatar = AdAvatar & { projectId: string };
 
+/** What a Recreate puts in the composer with the template: the product, the avatar (none to leave it out), the edit. */
+export type RecreateParts = { product: AdProduct; avatar?: ComposerState["avatar"]; edit: string };
+
 type AssetActions = ReturnType<typeof useAssetActions>;
 
 type PresetActions = ReturnType<typeof usePresetActions>;
@@ -361,6 +378,10 @@ type MarketingValue = AssetActions &
     myHooks: PromptPreset[];
     mySettings: PromptPreset[];
     applyTemplate: (template: GalleryTemplate) => void;
+    /** Applies the template with these parts and generates, once the recipe is adapted to the product. */
+    recreateTemplate: (template: GalleryTemplate, parts: RecreateParts) => void;
+    /** The applied template's character, while another avatar (or none) is in the slot. */
+    templateAvatarOffer: TemplateAvatar | undefined;
     retryModels: () => void;
     selectedModel: PublicModel | undefined;
     /** Why Generate and Review prompt can't run now, or null. */
@@ -420,6 +441,24 @@ export function MarketingProvider({ sample, children }: { sample: boolean; child
 
   const blocker = useMemo(() => blockerOf(state), [state]);
 
+  const { pickProduct, placeAvatar } = assetActions;
+  const { runRecreate } = generateActions;
+  const recreateTemplate = useCallback(
+    (template: GalleryTemplate, { product, avatar, edit }: RecreateParts) =>
+      runRecreate(edit, () => {
+        dispatch({ type: "template", template });
+        pickProduct(product);
+        placeAvatar(avatar);
+      }),
+    [runRecreate, pickProduct, placeAvatar],
+  );
+
+  const { galleryTemplate, avatar: slotAvatar } = state.composer;
+  const templateAvatarOffer = useMemo(() => {
+    const character = galleryTemplate && templateAvatar(galleryTemplate);
+    return character && slotAvatar?.url !== character.url ? character : undefined;
+  }, [galleryTemplate, slotAvatar]);
+
   const value = useMemo(
     () => ({
       ...assetActions,
@@ -432,6 +471,8 @@ export function MarketingProvider({ sample, children }: { sample: boolean; child
       myHooks,
       mySettings,
       applyTemplate,
+      recreateTemplate,
+      templateAvatarOffer,
       retryModels,
       selectedModel,
       blocker,
@@ -446,6 +487,8 @@ export function MarketingProvider({ sample, children }: { sample: boolean; child
       myHooks,
       mySettings,
       applyTemplate,
+      recreateTemplate,
+      templateAvatarOffer,
       retryModels,
       selectedModel,
       blocker,

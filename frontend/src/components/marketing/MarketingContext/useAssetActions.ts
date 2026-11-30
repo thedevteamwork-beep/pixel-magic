@@ -14,7 +14,8 @@ import { createLatest } from "@/lib/marketing/assets";
 import { sampleProduct } from "@/lib/marketing/samples";
 import type { PickedMedia } from "@/lib/media-library/api";
 import { uploadFromUrl } from "@/lib/media-library/files";
-import type { AdProduct, MarketingProjectType } from "@/types/marketing";
+import type { ComposerState } from "@/lib/marketing/composer";
+import type { AdAvatar, AdProduct, MarketingProjectType } from "@/types/marketing";
 import type { Action, AvatarChoice, SavedAvatar } from "./index";
 
 const SAMPLE_IMPORT_MS = 800;
@@ -31,6 +32,11 @@ export const sampleId = () => `sample-${(sampleCount += 1)}`;
 
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** What to tell the user when a product link couldn't be read. */
+function linkErrorMessage(error: unknown): string {
+  return error instanceof ApiError && error.status === 422 ? IMPORT_FAILED : messageForError(error);
 }
 
 /** The product and avatar actions of the Marketing Studio. All are stable, so they never restart a child effect. */
@@ -101,31 +107,48 @@ export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
     dispatch({ type: "product" });
   }, [dispatch, takeSlot]);
 
+  /** The backend reads the product's page and saves it as a product (sample mode makes one up). */
+  const fetchLinkProduct = useCallback(
+    async (url: string): Promise<AdProduct> => {
+      if (!sample) return importProduct(api, url);
+      await wait(SAMPLE_IMPORT_MS);
+      return sampleProduct(url);
+    },
+    [sample],
+  );
+
   /** Reads a product from a link. False when it failed, so the picker can open with the message and the upload option. */
   const importProductLink = useCallback(
     async (url: string): Promise<boolean> => {
       const token = productImports.current.start();
       dispatch({ type: "product-loading", loading: true });
       try {
-        let product: AdProduct;
-        if (sample) {
-          await wait(SAMPLE_IMPORT_MS);
-          product = sampleProduct(url);
-        } else {
-          product = await importProduct(api, url);
-        }
+        const product = await fetchLinkProduct(url);
         if (!productImports.current.isCurrent(token)) return true;
         dispatch({ type: "product-loading", loading: false });
         dispatch({ type: "product-saved", product, use: true });
         return true;
       } catch (error) {
         if (!productImports.current.isCurrent(token)) return true;
-        const message = error instanceof ApiError && error.status === 422 ? IMPORT_FAILED : messageForError(error);
-        dispatch({ type: "product-loading", loading: false, error: message });
+        dispatch({ type: "product-loading", loading: false, error: linkErrorMessage(error) });
         return false;
       }
     },
-    [dispatch, sample],
+    [dispatch, fetchLinkProduct],
+  );
+
+  /** Reads a product from a link into My products only, for a slot of the caller's own. Throws a message to show. */
+  const addProductFromLink = useCallback(
+    async (url: string): Promise<AdProduct> => {
+      try {
+        const product = await fetchLinkProduct(url);
+        dispatch({ type: "product-saved", product, use: false });
+        return product;
+      } catch (error) {
+        throw new Error(linkErrorMessage(error));
+      }
+    },
+    [dispatch, fetchLinkProduct],
   );
 
   /** Saves a project and returns its view. Throws a message the dialog can show. */
@@ -136,27 +159,36 @@ export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
     [],
   );
 
+  /** Saves a named photo as a product. Throws a message the dialog can show. */
+  const saveProduct = useCallback(
+    async (uploadId: string, url: string, name: string, description: string): Promise<AdProduct> => {
+      if (sample) return { projectId: sampleId(), uploadId, url, name, ...(description && { description }) };
+      const product = productFromView(await save("marketing-product", name, { uploadId, description }));
+      if (!product) throw new Error("Couldn't save this product. Try again.");
+      return product;
+    },
+    [sample, save],
+  );
+
   const uploadProduct = useCallback(
     async (media: PickedMedia, name: string, description: string): Promise<void> => {
       if (!media.uploadId) throw new Error("This photo isn't ready. Choose it again.");
       takeSlot();
-      if (sample) {
-        const product: AdProduct = {
-          projectId: sampleId(),
-          uploadId: media.uploadId,
-          url: media.url,
-          name,
-          ...(description && { description }),
-        };
-        dispatch({ type: "product-saved", product, use: true });
-        return;
-      }
-      const view = await save("marketing-product", name, { uploadId: media.uploadId, description });
-      const product = productFromView(view);
-      if (!product) throw new Error("Couldn't save this product. Try again.");
+      const product = await saveProduct(media.uploadId, media.url, name, description);
       dispatch({ type: "product-saved", product, use: true });
     },
-    [dispatch, sample, save, takeSlot],
+    [dispatch, saveProduct, takeSlot],
+  );
+
+  /** Saves a photo into My products only, for a slot of the caller's own. Throws a message the dialog can show. */
+  const addProductFromPhoto = useCallback(
+    async (media: PickedMedia, name: string, description: string): Promise<AdProduct> => {
+      if (!media.uploadId) throw new Error("This photo isn't ready. Choose it again.");
+      const product = await saveProduct(media.uploadId, media.url, name, description);
+      dispatch({ type: "product-saved", product, use: false });
+      return product;
+    },
+    [dispatch, saveProduct],
   );
 
   const editProduct = useCallback(
@@ -219,41 +251,67 @@ export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
     dispatch({ type: "avatar" });
   }, [dispatch]);
 
+  /** Puts an avatar (or none) in the slot, ahead of any preset still being copied there. */
+  const placeAvatar = useCallback(
+    (avatar?: ComposerState["avatar"]) => {
+      avatarRequests.current.cancel();
+      dispatch({ type: "avatar-busy", busy: false });
+      dispatch({ type: "avatar", avatar });
+    },
+    [dispatch],
+  );
+
+  /** The avatar a choice stands for; a preset is copied into the user's uploads first. Throws when it can't be used. */
+  const avatarFor = useCallback(
+    async (choice: AvatarChoice): Promise<AdAvatar> => {
+      if (choice.source === "saved") return choice.avatar;
+      if (choice.source === "influencer") {
+        const { media } = choice;
+        if (!media.uploadId) throw new Error(AVATAR_FAILED);
+        return { url: media.url, name: media.name, uploadId: media.uploadId, source: "influencer" };
+      }
+      const { preset } = choice;
+      try {
+        const uploadId = sample ? "sample-upload" : await uploadFromUrl(preset.url, `${preset.name}.jpg`);
+        return { url: preset.url, name: preset.name, uploadId, source: "preset" };
+      } catch {
+        throw new Error(AVATAR_FAILED);
+      }
+    },
+    [sample],
+  );
+
   const pickAvatar = useCallback(
     async (choice: AvatarChoice): Promise<void> => {
       const token = avatarRequests.current.start();
-      const fail = () => {
+      // Only a preset takes time (it is copied into the user's uploads).
+      if (choice.source === "preset") dispatch({ type: "avatar-busy", busy: true });
+      try {
+        const avatar = await avatarFor(choice);
+        if (!avatarRequests.current.isCurrent(token)) return;
+        dispatch({ type: "avatar-busy", busy: false });
+        dispatch({ type: "avatar", avatar });
+      } catch {
+        if (!avatarRequests.current.isCurrent(token)) return;
         dispatch({ type: "avatar-busy", busy: false });
         dispatch({ type: "avatar" });
         notify(AVATAR_FAILED);
-      };
-      if (choice.source === "saved") {
-        dispatch({ type: "avatar-busy", busy: false });
-        dispatch({ type: "avatar", avatar: choice.avatar });
-        return;
-      }
-      if (choice.source === "influencer") {
-        const { media } = choice;
-        if (!media.uploadId) return fail();
-        dispatch({ type: "avatar-busy", busy: false });
-        dispatch({
-          type: "avatar",
-          avatar: { url: media.url, name: media.name, uploadId: media.uploadId, source: "influencer" },
-        });
-        return;
-      }
-      const { preset } = choice;
-      dispatch({ type: "avatar-busy", busy: true });
-      try {
-        const uploadId = sample ? "sample-upload" : await uploadFromUrl(preset.url, `${preset.name}.jpg`);
-        if (!avatarRequests.current.isCurrent(token)) return;
-        dispatch({ type: "avatar-busy", busy: false });
-        dispatch({ type: "avatar", avatar: { url: preset.url, name: preset.name, uploadId, source: "preset" } });
-      } catch {
-        if (avatarRequests.current.isCurrent(token)) fail();
       }
     },
-    [dispatch, notify, sample],
+    [avatarFor, dispatch, notify],
+  );
+
+  /** Saves a named photo as an avatar. Throws a message the dialog can show. */
+  const saveAvatar = useCallback(
+    async (uploadId: string, url: string, name: string, description: string): Promise<SavedAvatar> => {
+      if (sample) {
+        return { projectId: sampleId(), uploadId, url, name, source: "upload", ...(description && { description }) };
+      }
+      const avatar = avatarFromView(await save("marketing-avatar", name, { uploadId, description }));
+      if (!avatar?.projectId) throw new Error("Couldn't save this avatar. Try again.");
+      return { ...avatar, projectId: avatar.projectId };
+    },
+    [sample, save],
   );
 
   const createAvatar = useCallback(
@@ -261,24 +319,21 @@ export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
       if (!media.uploadId) throw new Error("This photo isn't ready. Choose it again.");
       avatarRequests.current.cancel();
       dispatch({ type: "avatar-busy", busy: false });
-      if (sample) {
-        const avatar: SavedAvatar = {
-          projectId: sampleId(),
-          uploadId: media.uploadId,
-          url: media.url,
-          name,
-          source: "upload",
-          ...(description && { description }),
-        };
-        dispatch({ type: "avatar-saved", avatar, use: true });
-        return;
-      }
-      const view = await save("marketing-avatar", name, { uploadId: media.uploadId, description });
-      const avatar = avatarFromView(view);
-      if (!avatar?.projectId) throw new Error("Couldn't save this avatar. Try again.");
-      dispatch({ type: "avatar-saved", avatar: { ...avatar, projectId: avatar.projectId }, use: true });
+      const avatar = await saveAvatar(media.uploadId, media.url, name, description);
+      dispatch({ type: "avatar-saved", avatar, use: true });
     },
-    [dispatch, sample, save],
+    [dispatch, saveAvatar],
+  );
+
+  /** Saves a photo into My avatars only, for a slot of the caller's own. Throws a message the dialog can show. */
+  const addAvatarFromPhoto = useCallback(
+    async (media: PickedMedia, name: string, description: string): Promise<SavedAvatar> => {
+      if (!media.uploadId) throw new Error("This photo isn't ready. Choose it again.");
+      const avatar = await saveAvatar(media.uploadId, media.url, name, description);
+      dispatch({ type: "avatar-saved", avatar, use: false });
+      return avatar;
+    },
+    [dispatch, saveAvatar],
   );
 
   const editAvatar = useCallback(
@@ -322,12 +377,17 @@ export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
       pickProduct,
       clearProduct,
       importProductLink,
+      addProductFromLink,
       uploadProduct,
+      addProductFromPhoto,
       editProduct,
       removeProduct,
+      placeAvatar,
+      avatarFor,
       pickAvatar,
       clearAvatar,
       createAvatar,
+      addAvatarFromPhoto,
       editAvatar,
       removeAvatar,
       removeLater,
@@ -339,12 +399,17 @@ export function useAssetActions(dispatch: Dispatch<Action>, sample: boolean) {
       pickProduct,
       clearProduct,
       importProductLink,
+      addProductFromLink,
       uploadProduct,
+      addProductFromPhoto,
       editProduct,
       removeProduct,
+      placeAvatar,
+      avatarFor,
       pickAvatar,
       clearAvatar,
       createAvatar,
+      addAvatarFromPhoto,
       editAvatar,
       removeAvatar,
       removeLater,

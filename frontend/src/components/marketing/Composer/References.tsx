@@ -1,21 +1,21 @@
 "use client";
 
-import { ImagePlus, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { MediaLibrary } from "@/components/media-library";
 import { imageTokenAssignments } from "@/lib/marketing/tokens";
 import { useMarketing } from "../MarketingContext";
 import styles from "./main.module.css";
 
-/** Optional reference photos: a thumbnail with its `@ImageN` label and a remove button, then the "+" to add one. */
+/** The reference photos added so far, above the prompt: a thumbnail with its `@ImageN` label and a remove button. */
 export function References() {
-  const { state, addReference, removeReference } = useMarketing();
-  const [library, setLibrary] = useState(false);
+  const { state, removeReference } = useMarketing();
   const { product, avatar, references } = state.composer;
   const tokens = imageTokenAssignments({ product, avatar, references }).filter((t) => t.kind === "reference");
+  if (references.length === 0) return null;
 
   return (
-    <div className={styles.references}>
+    <div className={styles.references} role="group" aria-label="Reference photos">
       {references.map((reference, index) => (
         <div key={`${reference.url}:${index}`} className={styles.reference}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -27,13 +27,29 @@ export function References() {
             aria-label={`Remove reference photo ${index + 1}`}
             onClick={() => removeReference(index)}
           >
-            <X size={14} aria-hidden="true" />
+            <X size={12} aria-hidden="true" />
           </button>
         </div>
       ))}
-      <button type="button" className={styles.addReference} onClick={() => setLibrary(true)}>
-        <ImagePlus size={18} aria-hidden="true" />
-        <span>Photo</span>
+    </div>
+  );
+}
+
+/** "+": adds an optional reference photo from the media library. */
+export function AddReference() {
+  const { addReference } = useMarketing();
+  const [library, setLibrary] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        className={styles.iconChip}
+        aria-label="Add a reference photo"
+        title="Add a reference photo"
+        onClick={() => setLibrary(true)}
+      >
+        <Plus size={18} aria-hidden="true" />
       </button>
       <MediaLibrary
         open={library}
@@ -41,6 +57,6 @@ export function References() {
         onPick={addReference}
         onClose={() => setLibrary(false)}
       />
-    </div>
+    </>
   );
 }
