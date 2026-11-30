@@ -1191,3 +1191,12 @@
 .assetDialog {
   width: min(860px, calc(100% - 32px));
 }
+
+/* A button that can't be pressed yet reads as grey, not as a washed-out lime. */
+.dialog button[type="submit"]:disabled,
+.dialog button:disabled:not([aria-label]) {
+  background: var(--overlay-hover);
+  color: var(--muted);
+  box-shadow: none;
+  opacity: 1;
+}

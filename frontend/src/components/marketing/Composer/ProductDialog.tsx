@@ -7,10 +7,10 @@ export function ProductDialog({ editing, ...props }: AssetDialogProps & { editin
   return (
     <AssetDialog
       {...props}
-      title={editing ? "Edit product" : "Name your product"}
+      title={editing ? "Edit product" : "Create product"}
       nameLabel="Product name"
       descriptionHint="What it is, what it does, who it is for"
-      submit={editing ? "Save" : "Add product"}
+      submit={editing ? "Save" : "Create product"}
     />
   );
 }
