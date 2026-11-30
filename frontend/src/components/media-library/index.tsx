@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDownUp } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -23,6 +24,7 @@ import {
 import { visibleParts } from "@/lib/media-library/view";
 import { Button } from "@/ui/Button";
 import { Modal } from "@/ui/Modal";
+import { OptionMenu } from "@/ui/OptionMenu";
 import { MediaGrid } from "./MediaGrid";
 import styles from "./main.module.css";
 
@@ -69,7 +71,7 @@ const emptyText: Record<string, EmptyState> = {
   influencer: {
     text: "No influencers yet.",
     promo: {
-      title: "Build your next hype machine",
+      title: "Your influencers will show up here",
       href: "/influencer",
       cta: "Create your own AI influencer",
       images: [fashionPortrait, streetwearPortrait],
@@ -263,16 +265,16 @@ function LibraryBody({ extraTabs = NO_TABS, onPick, onClose }: Omit<MediaLibrary
             </button>
           ))}
         </div>
-        <label className={styles.sort}>
-          Sort by
-          <select
-            value={order}
-            onChange={(event) => change(() => setOrder(event.target.value as LibraryQuery["order"]))}
-          >
-            <option value="desc">Newest first</option>
-            <option value="asc">Oldest first</option>
-          </select>
-        </label>
+        <OptionMenu
+          label="Sort by"
+          icon={<ArrowDownUp size={14} aria-hidden="true" />}
+          value={order}
+          options={[
+            { value: "desc", label: "Newest first" },
+            { value: "asc", label: "Oldest first" },
+          ]}
+          onChange={(value) => value !== order && change(() => setOrder(value))}
+        />
       </div>
 
       <div className={styles.scroll} role="tabpanel" aria-label={tab.label}>
