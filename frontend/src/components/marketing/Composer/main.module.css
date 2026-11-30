@@ -1223,3 +1223,188 @@
   box-shadow: none;
   opacity: 1;
 }
+
+/* The product picker: tabs and "Upload from link" on top, a grid under them (Add product first, then saved ones). */
+.productPicker {
+  width: min(960px, calc(100% - 32px));
+}
+
+.productBody {
+  display: flex;
+  flex-direction: column;
+  height: min(600px, calc(90dvh - 72px));
+  padding: 12px 8px 8px;
+  text-align: left;
+}
+
+.productTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 12px;
+}
+
+.productTab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--foreground);
+  color: var(--surface);
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+.linkPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--overlay-hover);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+}
+
+.linkPill:hover {
+  background: color-mix(in srgb, var(--foreground) 16%, var(--overlay-hover));
+}
+
+.productPanel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+  border-radius: 16px;
+  background: var(--surface-raised);
+}
+
+.linkBar {
+  display: flex;
+  gap: 8px;
+}
+
+.linkBar input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.linkBar input:focus-visible {
+  border-color: var(--primary);
+  outline: none;
+}
+
+.productGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 12px;
+}
+
+.addTile,
+.productTile,
+.productSkeleton {
+  aspect-ratio: 1;
+  border-radius: 14px;
+}
+
+.addTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px dashed var(--border-strong);
+  background: var(--overlay-hover);
+  color: var(--foreground);
+  font: inherit;
+  font-size: var(--fs-sm);
+}
+
+.addTile small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+
+.addTile:hover {
+  border-color: var(--primary);
+}
+
+.addIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--foreground) 10%, transparent);
+}
+
+.productTile {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.productPick {
+  position: absolute;
+  inset: 0;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+}
+
+.productPick img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.productPick span {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 22px 10px 8px;
+  overflow: hidden;
+  background: linear-gradient(transparent, rgb(0 0 0 / 70%));
+  font-size: var(--fs-sm);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.productActions {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 2px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 55%);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.productTile:hover .productActions,
+.productTile:focus-within .productActions {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .productActions {
+    opacity: 1;
+  }
+}

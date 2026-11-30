@@ -1,12 +1,12 @@
 "use client";
 
-import { ImagePlus, Link2 } from "lucide-react";
+import { CloudUpload, Link2, Pencil, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { AdProduct } from "@/types/marketing";
 import { Button } from "@/ui/Button";
 import { Modal } from "@/ui/Modal";
+import { Skeleton } from "@/ui/Skeleton";
 import { useMarketing } from "../MarketingContext";
-import { SavedList } from "./SavedList";
 import styles from "./main.module.css";
 
 type ProductPickerProps = {
@@ -20,10 +20,15 @@ type ProductPickerProps = {
   onEdit: (product: AdProduct) => void;
 };
 
-/** How to add a product: paste a link, choose a photo, or reuse a saved one. */
+/** How to add a product: a saved one from the grid, a new photo, or a link. */
 export function ProductPicker({ open, onClose, ...rest }: ProductPickerProps) {
   return (
-    <Modal open={open} onClose={onClose} title="Add your product" className={styles.picker}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Add your product"
+      className={`${styles.picker} ${styles.productPicker}`}
+    >
       <Body {...rest} />
     </Modal>
   );
@@ -32,6 +37,7 @@ export function ProductPicker({ open, onClose, ...rest }: ProductPickerProps) {
 function Body({ error, onPick, onLink, onChoosePhoto, onEdit }: Omit<ProductPickerProps, "open" | "onClose">) {
   const { state, products, ensureAssets, removeProduct } = useMarketing();
   const [url, setUrl] = useState("");
+  const [linkOpen, setLinkOpen] = useState(false);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -40,54 +46,101 @@ function Body({ error, onPick, onLink, onChoosePhoto, onEdit }: Omit<ProductPick
   }
 
   return (
-    <div className={styles.pickerBody}>
-      <form className={styles.linkForm} onSubmit={submit}>
-        <label className={styles.field}>
-          Paste a product link
-          <span className={styles.linkRow}>
-            <Link2 size={16} aria-hidden="true" />
+    <div className={styles.productBody}>
+      <div className={styles.productTop}>
+        <span className={styles.productTab}>Products</span>
+        <button
+          type="button"
+          className={styles.linkPill}
+          aria-expanded={linkOpen}
+          onClick={() => setLinkOpen((open) => !open)}
+        >
+          <Link2 size={15} aria-hidden="true" /> Upload from link
+        </button>
+      </div>
+
+      <div className={styles.productPanel}>
+        {(linkOpen || error) && (
+          <form className={styles.linkBar} onSubmit={submit}>
             <input
               type="url"
               value={url}
-              placeholder="https://"
+              placeholder="Paste a product link, https://…"
+              aria-label="Product link"
               autoComplete="off"
+              autoFocus={linkOpen}
               onChange={(event) => setUrl(event.target.value)}
             />
-          </span>
-        </label>
-        <Button type="submit" disabled={!url.trim()}>
-          Use link
-        </Button>
-      </form>
+            <Button type="submit" disabled={!url.trim()}>
+              Use link
+            </Button>
+          </form>
+        )}
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
 
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
-      <Button variant="outline" onClick={onChoosePhoto}>
-        <ImagePlus size={16} aria-hidden="true" /> Choose a photo
-      </Button>
+        <div className={styles.productGrid}>
+          <button type="button" className={styles.addTile} onClick={onChoosePhoto}>
+            <span className={styles.addIcon}>
+              <CloudUpload size={22} aria-hidden="true" />
+            </span>
+            <strong>Add product</strong>
+            <small>Photo or link</small>
+          </button>
+          {state.assetsStatus === "ready" &&
+            products.map((product) => (
+              <div key={product.projectId} className={styles.productTile}>
+                <button
+                  type="button"
+                  className={styles.productPick}
+                  aria-label={`Use ${product.name}`}
+                  onClick={() => onPick(product)}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={product.url} alt="" loading="lazy" />
+                  <span>{product.name}</span>
+                </button>
+                <div className={styles.productActions}>
+                  <button
+                    type="button"
+                    className={styles.iconButton}
+                    aria-label={`Edit ${product.name}`}
+                    onClick={() => onEdit(product)}
+                  >
+                    <Pencil size={15} aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.iconButton}
+                    aria-label={`Delete ${product.name}`}
+                    onClick={() => removeProduct(product)}
+                  >
+                    <Trash2 size={15} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            ))}
+          {state.assetsStatus !== "ready" &&
+            state.assetsStatus !== "error" &&
+            Array.from({ length: 3 }, (_, index) => <Skeleton key={index} className={styles.productSkeleton} />)}
+        </div>
 
-      <h3 className={styles.heading}>My products</h3>
-      <SavedList
-        noun="products"
-        items={products.map((p) => ({ id: p.projectId, url: p.url, name: p.name }))}
-        status={state.assetsStatus}
-        onPick={(id) => {
-          const product = products.find((p) => p.projectId === id);
-          if (product) onPick(product);
-        }}
-        onEdit={(id) => {
-          const product = products.find((p) => p.projectId === id);
-          if (product) onEdit(product);
-        }}
-        onDelete={(id) => {
-          const product = products.find((p) => p.projectId === id);
-          if (product) removeProduct(product);
-        }}
-        onRetry={() => void ensureAssets().catch(() => undefined)}
-      />
+        {state.assetsStatus === "error" && (
+          <p className={styles.note} role="alert">
+            Couldn&apos;t load your products.{" "}
+            <button
+              type="button"
+              className={styles.linkButton}
+              onClick={() => void ensureAssets().catch(() => undefined)}
+            >
+              Retry
+            </button>
+          </p>
+        )}
+      </div>
     </div>
   );
 }
