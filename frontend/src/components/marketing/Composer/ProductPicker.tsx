@@ -1,6 +1,6 @@
 "use client";
 
-import { CloudUpload, Link2, Pencil, Trash2 } from "lucide-react";
+import { FileUp, Link2, Pencil, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { AdProduct } from "@/types/marketing";
 import { Button } from "@/ui/Button";
@@ -85,7 +85,7 @@ function Body({ error, onPick, onLink, onChoosePhoto, onEdit }: Omit<ProductPick
         <div className={styles.productGrid}>
           <button type="button" className={styles.addTile} onClick={onChoosePhoto}>
             <span className={styles.addIcon}>
-              <CloudUpload size={22} aria-hidden="true" />
+              <FileUp size={22} aria-hidden="true" />
             </span>
             <strong>Add product</strong>
             <small>Photo or link</small>
