@@ -7,20 +7,22 @@
   flex-direction: column;
   gap: 14px;
   height: min(640px, calc(90dvh - 72px));
-  padding: 16px 20px 0;
+  gap: 0;
+  padding: 12px 8px 8px;
 }
 
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px;
+  padding: 0 8px 12px;
 }
 
 .tab,
 .range {
   min-height: 36px;
   padding: 0 16px;
-  border: 1px solid var(--border-strong);
+  border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
@@ -30,6 +32,16 @@
 
 .tab:hover,
 .range:hover {
+  color: var(--foreground);
+}
+
+.range {
+  border-color: transparent;
+}
+
+.range[aria-pressed="true"] {
+  border-color: var(--border-strong);
+  background: var(--overlay-hover);
   color: var(--foreground);
 }
 
@@ -45,6 +57,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 12px 16px;
+  border-radius: 16px 16px 0 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-raised);
 }
 
 .ranges {
@@ -67,18 +83,39 @@
 
 .sort select {
   min-height: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--border-strong);
+  padding: 0 26px 0 6px;
+  border: 0;
   border-radius: 10px;
-  background: var(--surface-raised);
+  appearance: none;
+  background-color: transparent;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 8px center;
+  background-repeat: no-repeat;
   color: var(--foreground);
   font: inherit;
+  cursor: pointer;
+}
+
+.sort select:hover {
+  background-color: var(--overlay-hover);
+}
+
+.sort select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.sort select option {
+  background: var(--surface-raised);
+  color: var(--foreground);
 }
 
 .scroll {
   flex: 1;
   min-height: 0;
-  padding-bottom: 20px;
+  padding: 16px 16px 20px;
+  border-radius: 0 0 16px 16px;
+  background: var(--surface-raised);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -114,7 +151,7 @@
   gap: 6px;
   padding: 12px;
   border: 1px dashed var(--border-strong);
-  background: var(--surface-raised);
+  background: var(--overlay-hover);
   color: var(--foreground);
   text-align: center;
 }
