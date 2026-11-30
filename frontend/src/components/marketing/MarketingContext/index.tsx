@@ -10,6 +10,9 @@ import {
   type Dispatch,
   type ReactNode,
 } from "react";
+import { clearImage, imageFile, peekImage } from "@/lib/handoff/image";
+import { uploadImage } from "@/lib/ai-influencer/upload";
+import { handoffAvatar } from "@/lib/marketing/handoff";
 import { fetchModels } from "@/lib/api/models";
 import type { JobView, PublicModel } from "@/lib/api/types";
 import { messageForError } from "@/lib/generate/messages";
@@ -128,10 +131,12 @@ export type Action =
   | { type: "template-avatar"; url: string; avatar?: AdAvatar }
   | { type: "restore-template-avatar" }
   | { type: "ad-added"; ad: MarketingAd }
+  | { type: "ads-loaded"; ads: MarketingAd[] }
   | { type: "ad-job"; projectId: string; job: JobView }
   | { type: "notice"; text: string; action?: Notice["action"] }
   | { type: "dismiss-notice" };
 
+const AVATAR_FAILED = "Couldn't use this avatar. Upload one instead.";
 const PREFERRED_MODEL = "seedance25_generate";
 const DEFAULT_DURATION = "8";
 const DEFAULT_ASPECT_RATIO = "9:16";
@@ -299,6 +304,7 @@ function update(state: State, action: Action): State {
     return {
       ...state,
       hidden: state.hidden.filter((id) => id !== action.id),
+      ads: state.ads.filter((ad) => ad.projectId !== action.id),
       products: state.products.filter((p) => p.projectId !== action.id),
       avatars: state.avatars.filter((a) => a.projectId !== action.id),
       myHooks: state.myHooks.filter((p) => p.mineId !== action.id),
@@ -339,6 +345,11 @@ function update(state: State, action: Action): State {
       ? state.ads.map((ad) => (ad.projectId === action.ad.projectId ? action.ad : ad))
       : [action.ad, ...state.ads];
     return { ...state, ads };
+  }
+  if (action.type === "ads-loaded") {
+    // Ads made in this visit are newer than the loaded ones, so they win.
+    const known = new Set(state.ads.map((ad) => ad.projectId));
+    return { ...state, ads: [...state.ads, ...action.ads.filter((ad) => !known.has(ad.projectId))] };
   }
   if (action.type === "ad-job") {
     const ads = state.ads.map((ad) => (ad.projectId === action.projectId ? { ...ad, job: action.job } : ad));
@@ -449,6 +460,21 @@ export function MarketingProvider({ sample, children }: { sample: boolean; child
   const blocker = useMemo(() => blockerOf(state), [state]);
 
   const { pickProduct, placeAvatar } = assetActions;
+
+  // An image sent from the influencer studio becomes the avatar, once copied into the user's uploads.
+  useEffect(() => {
+    const handoff = peekImage("marketing");
+    if (!handoff) return;
+    clearImage();
+    if (sample) return placeAvatar(handoffAvatar(handoff, "sample-upload"));
+    // Not cancelled on cleanup: the handoff is already cleared, so a second run (Strict Mode) would find nothing.
+    imageFile(handoff)
+      .then(uploadImage)
+      .then(
+        (uploadId) => placeAvatar(handoffAvatar(handoff, uploadId)),
+        () => dispatch({ type: "notice", text: AVATAR_FAILED }),
+      );
+  }, [sample, placeAvatar]);
   const { runRecreate } = generateActions;
   const recreateTemplate = useCallback(
     (template: GalleryTemplate, { product, avatar, edit }: RecreateParts) =>
