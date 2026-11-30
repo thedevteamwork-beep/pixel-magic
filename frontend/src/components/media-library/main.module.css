@@ -1,5 +1,5 @@
 .modal {
-  width: min(880px, calc(100% - 32px));
+  width: min(1000px, calc(100% - 32px));
 }
 
 .body {
@@ -20,14 +20,15 @@
 
 .tab,
 .range {
-  min-height: 36px;
-  padding: 0 16px;
+  min-height: 40px;
+  padding: 0 20px;
   border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-md);
+  font-weight: 500;
 }
 
 .tab:hover,
@@ -122,8 +123,8 @@
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+  gap: 12px;
 }
 
 .file {
@@ -217,7 +218,11 @@
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  margin: 24px 0 0;
+  grid-column: 1 / -1;
+  margin: 28px 0 0;
+  padding: 18px;
+  border: 1px dashed var(--border);
+  border-radius: 14px;
   color: var(--muted);
   font-size: var(--fs-sm);
   text-align: center;
