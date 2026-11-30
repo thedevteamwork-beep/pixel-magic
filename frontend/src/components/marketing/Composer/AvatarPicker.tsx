@@ -1,6 +1,6 @@
 "use client";
 
-import { FileUp, Pencil, RotateCcw, Trash2 } from "lucide-react";
+import { Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api/client";
 import { listGenerationItems, pickItem, type LibraryItem, type PickedMedia } from "@/lib/media-library/api";
@@ -12,6 +12,7 @@ import { loadInfluencerNames } from "../../media-library";
 import { influencerPromo, PromoCard } from "../../media-library/PromoCard";
 import { presetAvatars } from "../templates";
 import { useMarketing, type SavedAvatar } from "../MarketingContext";
+import { UploadTile } from "./UploadTile";
 import styles from "./main.module.css";
 
 type AvatarPickerProps = {
@@ -23,8 +24,8 @@ type AvatarPickerProps = {
   onPick: (avatar: SavedAvatar) => void;
   onPickPreset: (preset: PresetAvatar) => void;
   onPickInfluencer: (media: PickedMedia) => void;
-  /** Add a new avatar from a photo. */
-  onBrowse: () => void;
+  /** A photo chosen from the computer and uploaded, ready to be named. */
+  onMedia: (media: PickedMedia) => void;
   onEdit: (avatar: SavedAvatar) => void;
 };
 
@@ -50,7 +51,7 @@ function Body({
   onPick,
   onPickPreset,
   onPickInfluencer,
-  onBrowse,
+  onMedia,
   onEdit,
   onClose,
 }: Omit<AvatarPickerProps, "open">) {
@@ -89,13 +90,7 @@ function Body({
 
         {tab === "mine" && (
           <div className={styles.productGrid}>
-            <button type="button" className={styles.addTile} onClick={onBrowse}>
-              <span className={styles.addIcon}>
-                <FileUp size={22} aria-hidden="true" />
-              </span>
-              <strong>Add avatar</strong>
-              <small>From a photo</small>
-            </button>
+            <UploadTile title="Add avatar" hint="From a photo" onMedia={onMedia} />
             {state.assetsStatus === "ready" &&
               avatars.map((avatar) => (
                 <div key={avatar.projectId} className={styles.productTile}>

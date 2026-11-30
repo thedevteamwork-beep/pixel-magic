@@ -1435,3 +1435,15 @@
   background: var(--foreground);
   color: var(--surface);
 }
+
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.spin {
+  composes: spinner from "../../../assets/styles/shared.module.css";
+}

@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { presetAvatars } from "@/components/marketing/templates";
-import { MediaLibrary } from "@/components/media-library";
+import { useState } from "react";
 import { nameFromFile } from "@/lib/marketing/assets";
 import type { ComposerState, TemplateAvatar } from "@/lib/marketing/composer";
-import type { LibraryItem, PickedMedia } from "@/lib/media-library/api";
+import type { PickedMedia } from "@/lib/media-library/api";
 import { NEUTRAL_THUMB } from "../constants";
 import { useMarketing, type AvatarChoice, type SavedAvatar } from "../MarketingContext";
 import { SlotTile } from "../SlotTile";
@@ -30,63 +28,12 @@ export type AvatarTarget = {
 
 type AvatarSlotProps = { target: AvatarTarget; size?: "small" | "compact" | "large" };
 
-const item = (key: string, p: { url: string; name: string; source: LibraryItem["source"]; uploadId?: string }) => ({
-  key,
-  mimeType: "image/jpeg",
-  createdAt: "",
-  ...p,
-});
-
 /** The optional avatar (`@Image2`): a tile that shows it and opens the picker. */
 export function AvatarSlot({ target, size = "small" }: AvatarSlotProps) {
-  const { avatars, ensureAssets, editAvatar } = useMarketing();
+  const { editAvatar } = useMarketing();
   const [picker, setPicker] = useState(false);
-  const [library, setLibrary] = useState(false);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const { avatar, busy } = target;
-
-  // The tab loads after the list has, so it reads the latest list rather than the one it was made with.
-  const latest = useRef(avatars);
-  useEffect(() => {
-    latest.current = avatars;
-  }, [avatars]);
-  const extraTabs = useMemo(
-    () => [
-      {
-        id: "avatars",
-        label: "My avatars",
-        load: async () => {
-          await ensureAssets();
-          const items = latest.current.map((a) =>
-            item(`avatar:${a.projectId}`, { url: a.url, name: a.name, source: "avatar", uploadId: a.uploadId }),
-          );
-          return { items, nextCursor: null };
-        },
-      },
-      {
-        id: "presets",
-        label: "Presets",
-        load: async () => ({
-          items: presetAvatars.map((p) => item(`preset:${p.id}`, { url: p.url, name: p.name, source: "preset" })),
-          nextCursor: null,
-        }),
-      },
-    ],
-    [ensureAssets],
-  );
-
-  function pickFromLibrary(media: PickedMedia) {
-    if (media.source === "influencer") return target.choose({ source: "influencer", media });
-    if (media.source === "preset") {
-      const preset = presetAvatars.find((p) => p.url === media.url);
-      if (preset) return target.choose({ source: "preset", preset });
-    }
-    if (media.source === "avatar") {
-      const saved = avatars.find((a) => a.uploadId === media.uploadId);
-      if (saved) return target.choose({ source: "saved", avatar: saved });
-    }
-    setDialog({ media });
-  }
 
   return (
     <>
@@ -124,21 +71,14 @@ export function AvatarSlot({ target, size = "small" }: AvatarSlotProps) {
           target.choose({ source: "influencer", media });
           setPicker(false);
         }}
-        onBrowse={() => {
+        onMedia={(media) => {
           setPicker(false);
-          setLibrary(true);
+          setDialog({ media });
         }}
         onEdit={(saved) => {
           setPicker(false);
           setDialog({ avatar: saved });
         }}
-      />
-      <MediaLibrary
-        open={library}
-        title="Choose an avatar"
-        extraTabs={extraTabs}
-        onPick={pickFromLibrary}
-        onClose={() => setLibrary(false)}
       />
       {dialog && (
         <AvatarDialog

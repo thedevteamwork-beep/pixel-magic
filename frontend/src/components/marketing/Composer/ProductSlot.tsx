@@ -2,7 +2,6 @@
 
 import { useEffect, useImperativeHandle, useState, type Ref } from "react";
 import type { AdProduct } from "@/types/marketing";
-import { MediaLibrary } from "@/components/media-library";
 import type { PickedMedia } from "@/lib/media-library/api";
 import { nameFromFile } from "@/lib/marketing/assets";
 import { useMarketing } from "../MarketingContext";
@@ -45,7 +44,6 @@ const RING_MS = 1200;
 export function ProductSlot({ target, size = "small", ref }: ProductSlotProps) {
   const { editProduct } = useMarketing();
   const [picker, setPicker] = useState(false);
-  const [library, setLibrary] = useState(false);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   // Each ask remounts the tile (`count`), so its ring animation starts over.
   const [ring, setRing] = useState({ count: 0, on: false });
@@ -97,20 +95,14 @@ export function ProductSlot({ target, size = "small", ref }: ProductSlotProps) {
           setPicker(false);
         }}
         onLink={(url) => void addByLink(url)}
-        onChoosePhoto={() => {
+        onMedia={(media) => {
           setPicker(false);
-          setLibrary(true);
+          setDialog({ media });
         }}
         onEdit={(picked) => {
           setPicker(false);
           setDialog({ product: picked });
         }}
-      />
-      <MediaLibrary
-        open={library}
-        title="Choose a product photo"
-        onPick={(media) => setDialog({ media })}
-        onClose={() => setLibrary(false)}
       />
       {dialog && (
         <ProductDialog

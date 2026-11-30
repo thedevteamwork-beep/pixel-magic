@@ -1,12 +1,14 @@
 "use client";
 
-import { FileUp, Link2, Pencil, Trash2 } from "lucide-react";
+import { Link2, Pencil, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { AdProduct } from "@/types/marketing";
 import { Button } from "@/ui/Button";
 import { Modal } from "@/ui/Modal";
 import { Skeleton } from "@/ui/Skeleton";
+import type { PickedMedia } from "@/lib/media-library/api";
 import { useMarketing } from "../MarketingContext";
+import { UploadTile } from "./UploadTile";
 import styles from "./main.module.css";
 
 type ProductPickerProps = {
@@ -16,7 +18,8 @@ type ProductPickerProps = {
   onClose: () => void;
   onPick: (product: AdProduct) => void;
   onLink: (url: string) => void;
-  onChoosePhoto: () => void;
+  /** A photo chosen from the computer and uploaded, ready to be named. */
+  onMedia: (media: PickedMedia) => void;
   onEdit: (product: AdProduct) => void;
 };
 
@@ -34,7 +37,7 @@ export function ProductPicker({ open, onClose, ...rest }: ProductPickerProps) {
   );
 }
 
-function Body({ error, onPick, onLink, onChoosePhoto, onEdit }: Omit<ProductPickerProps, "open" | "onClose">) {
+function Body({ error, onPick, onLink, onMedia, onEdit }: Omit<ProductPickerProps, "open" | "onClose">) {
   const { state, products, ensureAssets, removeProduct } = useMarketing();
   const [url, setUrl] = useState("");
   const [linkOpen, setLinkOpen] = useState(false);
@@ -83,13 +86,7 @@ function Body({ error, onPick, onLink, onChoosePhoto, onEdit }: Omit<ProductPick
         )}
 
         <div className={styles.productGrid}>
-          <button type="button" className={styles.addTile} onClick={onChoosePhoto}>
-            <span className={styles.addIcon}>
-              <FileUp size={22} aria-hidden="true" />
-            </span>
-            <strong>Add product</strong>
-            <small>Photo or link</small>
-          </button>
+          <UploadTile title="Add product" hint="Photo or link" onMedia={onMedia} />
           {state.assetsStatus === "ready" &&
             products.map((product) => (
               <div key={product.projectId} className={styles.productTile}>
