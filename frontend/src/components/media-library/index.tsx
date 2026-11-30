@@ -25,7 +25,6 @@ import { visibleParts } from "@/lib/media-library/view";
 import { Button } from "@/ui/Button";
 import { Modal } from "@/ui/Modal";
 import { OptionMenu } from "@/ui/OptionMenu";
-import { Skeleton } from "@/ui/Skeleton";
 import { MediaGrid } from "./MediaGrid";
 import styles from "./main.module.css";
 
@@ -289,7 +288,13 @@ function LibraryBody({ extraTabs = NO_TABS, onPick, onClose }: Omit<MediaLibrary
         />
       </div>
 
-      <div className={styles.scroll} role="tabpanel" aria-label={tab.label} aria-busy={show.loading || refreshing}>
+      <div
+        className={styles.scroll}
+        role="tabpanel"
+        aria-label={tab.label}
+        aria-busy={show.loading || refreshing}
+        data-refreshing={refreshing || undefined}
+      >
         {message && (
           <p className={styles.message} role="alert">
             {message}
@@ -303,6 +308,7 @@ function LibraryBody({ extraTabs = NO_TABS, onPick, onClose }: Omit<MediaLibrary
             disabled={busy}
             onUploadFile={show.uploadTile ? (file) => void uploadFile(file) : undefined}
             onPick={(item) => void pick(item)}
+            loading={show.loading}
           />
         )}
         {show.error && (
@@ -311,13 +317,6 @@ function LibraryBody({ extraTabs = NO_TABS, onPick, onClose }: Omit<MediaLibrary
             <Button variant="outline" size="sm" onClick={() => change(() => setAttempt((count) => count + 1))}>
               Retry
             </Button>
-          </div>
-        )}
-        {show.loading && (
-          <div className={styles.skeletons} aria-hidden="true">
-            {Array.from({ length: 6 }, (_, index) => (
-              <Skeleton key={index} className={styles.skeletonTile} />
-            ))}
           </div>
         )}
         {show.empty &&

@@ -1,6 +1,7 @@
 import { CloudUpload, Loader2 } from "lucide-react";
 import { useRef } from "react";
 import { REFERENCE_MIME_TYPES } from "@/constants/image-generator";
+import { Skeleton } from "@/ui/Skeleton";
 import type { LibraryItem } from "@/lib/media-library/api";
 import styles from "./main.module.css";
 
@@ -13,10 +14,12 @@ type MediaGridProps = {
   uploading: boolean;
   disabled: boolean;
   onPick: (item: LibraryItem) => void;
+  /** Placeholder tiles after the real ones while the list loads, so they sit beside the upload tile. */
+  loading?: boolean;
 };
 
 /** The tiles: an optional "Upload media" tile, then one button per image. */
-export function MediaGrid({ items, pickingKey, onUploadFile, uploading, disabled, onPick }: MediaGridProps) {
+export function MediaGrid({ items, pickingKey, onUploadFile, uploading, disabled, onPick, loading }: MediaGridProps) {
   const input = useRef<HTMLInputElement>(null);
 
   return (
@@ -73,6 +76,7 @@ export function MediaGrid({ items, pickingKey, onUploadFile, uploading, disabled
           )}
         </button>
       ))}
+      {loading && Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className={styles.skeletonTile} />)}
     </div>
   );
 }

@@ -302,16 +302,10 @@
   cursor: progress;
 }
 
-.scroll[aria-busy="true"] > :not(.skeletons) {
+.scroll[data-refreshing] > * {
   opacity: 0.55;
   pointer-events: none;
   transition: opacity 0.15s;
-}
-
-.skeletons {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
-  gap: 12px;
 }
 
 .skeletonTile {
