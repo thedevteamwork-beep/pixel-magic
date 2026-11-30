@@ -44,7 +44,7 @@ const PICK_ERROR = "Couldn't use this image. Try another.";
 const MAX_NAME_PAGES = 5;
 
 /** Influencer names by project id, for naming portraits. A failure leaves the names out. */
-async function loadInfluencerNames(): Promise<Map<string, string>> {
+export async function loadInfluencerNames(): Promise<Map<string, string>> {
   const names = new Map<string, string>();
   try {
     let cursor: string | undefined;

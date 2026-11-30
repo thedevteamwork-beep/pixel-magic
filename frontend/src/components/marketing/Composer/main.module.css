@@ -1408,3 +1408,30 @@
     opacity: 1;
   }
 }
+
+.pickTabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 8px 12px;
+}
+
+.pickTab {
+  min-height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+.pickTab:hover {
+  color: var(--foreground);
+}
+
+.pickTab[aria-selected="true"] {
+  background: var(--foreground);
+  color: var(--surface);
+}

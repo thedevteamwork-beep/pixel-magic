@@ -116,6 +116,14 @@ export function AvatarSlot({ target, size = "small" }: AvatarSlotProps) {
           target.choose({ source: "saved", avatar: saved });
           setPicker(false);
         }}
+        onPickPreset={(preset) => {
+          target.choose({ source: "preset", preset });
+          setPicker(false);
+        }}
+        onPickInfluencer={(media) => {
+          target.choose({ source: "influencer", media });
+          setPicker(false);
+        }}
         onBrowse={() => {
           setPicker(false);
           setLibrary(true);
