@@ -24,7 +24,7 @@ type Labels = { title: string; submit: string; nameLabel: string; descriptionHin
 /** One form to name a product or an avatar and describe it. */
 export function AssetDialog({ open, onClose, title, ...rest }: AssetDialogProps & Labels) {
   return (
-    <Modal open={open} onClose={onClose} title={title} className={styles.dialog}>
+    <Modal open={open} onClose={onClose} title={title} className={`${styles.dialog} ${styles.assetDialog}`}>
       <Form onClose={onClose} {...rest} />
     </Modal>
   );
@@ -61,39 +61,45 @@ function Form({
   }
 
   return (
-    <form className={styles.form} onSubmit={(event) => void handleSubmit(event)}>
-      {/* Signed storage URLs come from hosts next/image isn't configured for. */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className={styles.preview} src={imageUrl} alt="" />
-      <label className={styles.field}>
-        {nameLabel}
-        <input value={name} maxLength={NAME_MAX} required autoFocus onChange={(event) => setName(event.target.value)} />
-      </label>
-      <label className={styles.field}>
-        <span>
-          Description <small>(optional)</small>
-        </span>
-        <textarea
-          value={description}
-          maxLength={DESCRIPTION_MAX}
-          rows={3}
-          placeholder={descriptionHint}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-        <small className={styles.count}>
-          {description.length}/{DESCRIPTION_MAX}
-        </small>
-      </label>
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
-      <div className={styles.actions}>
-        <Button variant="ghost" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={!trimmed || saving}>
+    <form className={styles.assetForm} onSubmit={(event) => void handleSubmit(event)}>
+      <div className={styles.assetPhoto}>
+        {/* Signed storage URLs come from hosts next/image isn't configured for. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={imageUrl} alt="" />
+      </div>
+      <div className={styles.assetFields}>
+        <label className={styles.field}>
+          {nameLabel}
+          <input
+            value={name}
+            maxLength={NAME_MAX}
+            required
+            autoFocus
+            placeholder={`Enter ${nameLabel.toLowerCase()}`}
+            onChange={(event) => setName(event.target.value)}
+          />
+        </label>
+        <label className={styles.field}>
+          <span>
+            Description <small>(optional)</small>
+          </span>
+          <textarea
+            value={description}
+            maxLength={DESCRIPTION_MAX}
+            rows={5}
+            placeholder={descriptionHint}
+            onChange={(event) => setDescription(event.target.value)}
+          />
+          <small className={styles.count}>
+            {description.length}/{DESCRIPTION_MAX}
+          </small>
+        </label>
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+        <Button type="submit" size="lg" fullWidth className={styles.assetSubmit} disabled={!trimmed || saving}>
           {saving ? "Saving…" : submit}
         </Button>
       </div>

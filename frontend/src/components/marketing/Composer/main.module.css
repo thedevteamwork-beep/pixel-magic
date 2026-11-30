@@ -1142,3 +1142,52 @@
     min-height: 64px;
   }
 }
+
+/* Product and avatar details: the photo large on the left, the fields and the button on the right. */
+.assetForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 28px;
+  padding: 24px;
+  text-align: left;
+}
+
+.assetPhoto {
+  align-self: start;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: 18px;
+  background: var(--surface-raised);
+}
+
+.assetPhoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.assetFields {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.assetSubmit {
+  margin-top: auto;
+}
+
+@media (max-width: 700px) {
+  .assetForm {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .assetPhoto {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+.assetDialog {
+  width: min(860px, calc(100% - 32px));
+}
