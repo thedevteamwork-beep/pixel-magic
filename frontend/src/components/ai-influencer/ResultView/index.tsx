@@ -1,7 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { downloadPortrait } from "@/lib/ai-influencer/download";
 import { displayName, traitLabel } from "@/lib/ai-influencer/prompt";
+import { handoffPaths, sendImage } from "@/lib/handoff/image";
 import { useInfluencer } from "../InfluencerContext";
 import { ErrorBanner } from "./ErrorBanner";
 import { PromptDetails } from "./PromptDetails";
@@ -10,6 +12,7 @@ import { ResultToolbar } from "./ResultToolbar";
 import styles from "./main.module.css";
 
 export function ResultView() {
+  const router = useRouter();
   const { state, dispatch, aspectRatio, reuseInputs } = useInfluencer();
   const { traits, variations, selectedId, status, projectId, archetypeId } = state;
   const title = displayName(traits, archetypeId);
@@ -26,6 +29,12 @@ export function ResultView() {
     .filter(Boolean)
     .join(" · ");
 
+  function makeAd() {
+    if (!selected) return;
+    sendImage({ target: "marketing", url: selected.url, name: title, mimeType: "image/png" });
+    router.push(handoffPaths.marketing);
+  }
+
   return (
     <div className={styles.result}>
       <ResultToolbar
@@ -33,6 +42,7 @@ export function ResultView() {
         summary={summary}
         saved={projectId !== null}
         onReuse={canReuse ? reuseInputs : undefined}
+        onMakeAd={selected && !busy ? makeAd : undefined}
         onDownload={selected && !busy ? () => void downloadPortrait(title, selected.url) : undefined}
       />
       <ResultCanvas selected={selected} busy={busy} name={title} aspectRatio={aspectRatio} />
