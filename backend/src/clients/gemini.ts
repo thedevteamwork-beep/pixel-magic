@@ -12,7 +12,12 @@ const SAFETY_CATEGORIES = [
 ];
 
 export type GeminiPart =
-  { text: string } | { inlineData: { mimeType: string; data: string } };
+  | { text: string }
+  | {
+      inlineData: { mimeType: string; data: string };
+      /** For a video: how many frames a second Gemini samples (its default is 1). */
+      videoMetadata?: { fps: number };
+    };
 
 export class GeminiError extends Error {
   constructor(

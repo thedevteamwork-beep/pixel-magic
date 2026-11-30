@@ -186,6 +186,13 @@ describe("POST /v1/marketing/prompt", () => {
       "Reference video 1",
     ]);
     expect(h.web.calls[0].url).toBe(templateUrl);
+    // Quick cuts in a short ad need more than Gemini's default 1 frame a second.
+    const video = parts.at(-1) as {
+      inlineData?: unknown;
+      videoMetadata?: { fps?: number };
+    };
+    expect(video.inlineData).toBeDefined();
+    expect(video.videoMetadata).toEqual({ fps: 2 });
   });
 
   it("numbers the first reference @Image2 without an avatar", async () => {

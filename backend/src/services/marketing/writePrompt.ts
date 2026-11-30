@@ -35,6 +35,8 @@ export function isTemplateMediaUrl(value: string): boolean {
   );
 }
 
+/** Frames a second Gemini samples from a template's preview video. */
+export const TEMPLATE_VIDEO_FPS = 2;
 export const MAX_TEMPLATE_VIDEO_BYTES = 15 * 1024 * 1024;
 /** Raw bytes of all inline media (photos and video) sent to Gemini in one call. */
 export const MAX_INLINE_MEDIA_BYTES = 15 * 1024 * 1024;
@@ -161,7 +163,11 @@ async function templateVideoParts(
     const mimeType = res.contentType.split(";")[0].trim() || "video/mp4";
     return [
       { text: "Reference video 1: use this media as visual reference." },
-      { inlineData: { mimeType, data: res.body.toString("base64") } },
+      {
+        inlineData: { mimeType, data: res.body.toString("base64") },
+        // Short ads cut quickly; Gemini's default 1 frame a second misses shots.
+        videoMetadata: { fps: TEMPLATE_VIDEO_FPS },
+      },
     ];
   } catch (err) {
     deps.logger.warn("marketing template video skipped", {
