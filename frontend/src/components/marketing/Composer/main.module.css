@@ -156,6 +156,7 @@
 
 .generateArea {
   display: flex;
+  align-self: stretch;
 }
 
 /* Tall and stacked, the label over the price, like the Image studio's Generate. */

@@ -46,14 +46,12 @@ export function GenerateButton({
           {starting && <Loader2 size={15} className={styles.spin} aria-hidden="true" />}
           {starting ? "Starting…" : "Generate"}
         </span>
-        <span className={styles.generatePrice}>
-          {price && !starting && (
-            <>
-              <Sparkles size={12} aria-hidden="true" />
-              {price}
-            </>
-          )}
-        </span>
+        {price && !starting && (
+          <span className={styles.generatePrice}>
+            <Sparkles size={12} aria-hidden="true" />
+            {price}
+          </span>
+        )}
       </button>
     </span>
   );
