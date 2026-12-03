@@ -53,7 +53,7 @@ export const schema: ModelSchema = {
     output_resolution: {
       type: "string",
       description: "Output image resolution",
-      enum: ["1K", "2K"],
+      enum: ["1K", "1.5K", "2K"],
       default: "2K",
     },
     num_images: {

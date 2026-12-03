@@ -2,7 +2,7 @@ import type { ModelSchema } from "../../../types.js";
 import { endImageField } from "../../../videoInputs.js";
 
 // Ported from Pixelbin's kling25_generate transformation schema.
-// end_image is sent as fal's tail_image_url (image-to-video only).
+// end_image is sent as fal's tail_image_url (image-to-video at 1080p only; Standard ignores it).
 export const schema: ModelSchema = {
   info: {
     name: "kling25_generate",
