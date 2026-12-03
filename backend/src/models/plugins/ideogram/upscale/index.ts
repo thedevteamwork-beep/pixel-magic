@@ -13,7 +13,8 @@ export const ideogramUpscale = defineFalModel({
     prompt: input.prompt,
     detail: input.detail,
     resemblance: input.resemblance,
-    enable_prompt_expansion: input.enable_prompt_expansion,
+    // Our option keeps its name; fal and Pixelbin call it expand_prompt.
+    expand_prompt: input.enable_prompt_expansion,
   }),
   // Ideogram returns a list, holding the one upscaled image.
   output: "images",

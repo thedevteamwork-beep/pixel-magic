@@ -187,7 +187,7 @@ describe("Recraft and Ideogram upscale", () => {
       prompt: "crisp fabric",
       detail: 80,
       resemblance: 30,
-      enable_prompt_expansion: false,
+      expand_prompt: false,
     });
   });
 
