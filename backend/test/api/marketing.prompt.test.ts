@@ -116,8 +116,8 @@ describe("POST /v1/marketing/prompt", () => {
       `${TEMPLATE_MEDIA_PREFIX}../x`,
       `${TEMPLATE_MEDIA_PREFIX}%2e%2e/x`,
       `${TEMPLATE_MEDIA_PREFIX}%2E%2E/x`,
-      "https://cdn.pixelbin.io@evil.test/v2/dummy-cloudname/original/__pixelbin_console_assets/a.mp4",
-      `${TEMPLATE_MEDIA_PREFIX.replace("cdn.pixelbin.io", "cdn.pixelbin.io:8443")}a.mp4`,
+      "https://cdn.pixelmagic.io@evil.test/assets/a.mp4",
+      `${TEMPLATE_MEDIA_PREFIX.replace("cdn.pixelmagic.io", "cdn.pixelmagic.io:8443")}a.mp4`,
     ];
     for (const templateVideoUrl of bad) {
       const res = await post(await adBody({ templateVideoUrl }));

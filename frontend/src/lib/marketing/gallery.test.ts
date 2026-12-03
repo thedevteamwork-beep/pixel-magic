@@ -18,7 +18,7 @@ import {
   groupGallery,
 } from "./gallery";
 
-const BASE = "https://cdn.pixelbin.io/v2/dummy-cloudname/original/__pixelbin_console_assets/__marketing-studio";
+const BASE = "https://cdn.pixelmagic.io/assets/__marketing-studio";
 
 describe("marketing template data", () => {
   it("has the expected counts", () => {

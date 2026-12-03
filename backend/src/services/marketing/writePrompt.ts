@@ -11,7 +11,7 @@ import {
 } from "./prompts/advertisement.js";
 
 export const TEMPLATE_MEDIA_PREFIX =
-  "https://cdn.pixelbin.io/v2/dummy-cloudname/original/__pixelbin_console_assets/";
+  "https://cdn.pixelmagic.io/assets/";
 const TEMPLATE_URL = new URL(TEMPLATE_MEDIA_PREFIX);
 
 /** True for a link on the template CDN under the template folder, with no tricks (userinfo, port, dot segments). */
