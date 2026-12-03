@@ -165,8 +165,8 @@
   align-items: center;
   justify-content: center;
   gap: 4px;
-  min-width: 128px;
-  min-height: 84px;
+  min-width: 132px;
+  min-height: 72px;
   padding: 10px 20px;
   border: 0;
   border-radius: 14px;
@@ -197,10 +197,7 @@
 
 /* Disabled only for what a click can't fix: neutral, never a see-through lime. */
 .generate:disabled {
-  box-shadow: none;
-  border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
-  background: color-mix(in srgb, var(--primary) 12%, var(--surface-raised));
-  color: color-mix(in srgb, var(--primary) 70%, var(--muted));
+  opacity: 0.7;
   cursor: not-allowed;
 }
 
