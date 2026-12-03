@@ -156,7 +156,6 @@
 
 .generateArea {
   display: flex;
-  align-self: stretch;
 }
 
 /* Tall and stacked, the label over the price, like the Image studio's Generate. */
@@ -199,8 +198,9 @@
 /* Disabled only for what a click can't fix: neutral, never a see-through lime. */
 .generate:disabled {
   box-shadow: none;
-  background: var(--overlay-hover);
-  color: var(--muted);
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface-raised));
+  color: color-mix(in srgb, var(--primary) 70%, var(--muted));
   cursor: not-allowed;
 }
 
