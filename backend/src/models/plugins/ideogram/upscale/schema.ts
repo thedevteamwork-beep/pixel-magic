@@ -2,9 +2,8 @@ import type { ModelSchema } from "../../../types.js";
 import { UPSCALE_INPUT_TYPES } from "../../../upscale.js";
 
 // Ported from Pixelbin's ideogram_upscale transformation schema; fields
-// follow fal's fal-ai/ideogram/upscale input. Our enable_prompt_expansion
-// option is sent to fal as expand_prompt, as Pixelbin does. The seed keeps
-// fal's default.
+// follow fal's fal-ai/ideogram/upscale input (Pixelbin's expand_prompt is
+// fal's enable_prompt_expansion). The seed keeps fal's default.
 export const schema: ModelSchema = {
   info: {
     name: "ideogram_upscale",
