@@ -21,7 +21,6 @@ const promptBody = z.discriminatedUnion("mode", [
     referenceUploadIds: z.array(z.string().uuid()).max(4).default([]),
     templateVideoUrl: z
       .string()
-      .url()
       .max(2048)
       .refine(isTemplateMediaUrl)
       .optional(),

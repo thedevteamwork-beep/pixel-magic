@@ -10,29 +10,23 @@ import {
   getAdvertisementShorteningPrompt,
 } from "./prompts/advertisement.js";
 
-export const TEMPLATE_MEDIA_PREFIX =
-  "https://cdn.pixelmagic.io/assets/";
-const TEMPLATE_URL = new URL(TEMPLATE_MEDIA_PREFIX);
+/** Template media paths as the app shows them; the frontend serves them under /media. */
+export const TEMPLATE_MEDIA_PREFIX = "/media/assets/";
+// Where those files really live. Only the server knows this; it never reaches the browser.
+const TEMPLATE_ORIGIN =
+  "https://cdn.pixelbin.io/v2/dummy-cloudname/original/__pixelbin_console_assets/";
 
-/** True for a link on the template CDN under the template folder, with no tricks (userinfo, port, dot segments). */
+/** True for a path under the template folder, with no tricks (dot segments, encodings, queries, hosts). */
 export function isTemplateMediaUrl(value: string): boolean {
-  const bad = /\.\.|%2e|%2f|\\/i;
-  if (bad.test(value)) return false;
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    return false;
-  }
-  return (
-    url.protocol === "https:" &&
-    url.hostname === TEMPLATE_URL.hostname &&
-    url.username === "" &&
-    url.password === "" &&
-    url.port === "" &&
-    url.pathname.startsWith(TEMPLATE_URL.pathname) &&
-    !bad.test(url.pathname)
-  );
+  if (!value.startsWith(TEMPLATE_MEDIA_PREFIX)) return false;
+  const rest = value.slice(TEMPLATE_MEDIA_PREFIX.length);
+  if (rest === "" || rest.includes("..") || rest.startsWith("/")) return false;
+  return /^[A-Za-z0-9_\-./]+$/.test(rest);
+}
+
+/** The real link a checked template path is fetched from. */
+export function templateOriginUrl(value: string): string {
+  return `${TEMPLATE_ORIGIN}${value.slice(TEMPLATE_MEDIA_PREFIX.length)}`;
 }
 
 /** Frames a second Gemini samples from a template's preview video. */
@@ -150,7 +144,7 @@ async function templateVideoParts(
   photoBytes: number,
 ): Promise<GeminiPart[]> {
   try {
-    const res = await deps.web.get(url, {
+    const res = await deps.web.get(templateOriginUrl(url), {
       maxBytes: MAX_TEMPLATE_VIDEO_BYTES,
       accept: "video/*",
     });

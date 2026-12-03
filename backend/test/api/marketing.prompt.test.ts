@@ -2,7 +2,10 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../src/api/server.js";
 import { WebFetchError } from "../../src/clients/web.js";
-import { TEMPLATE_MEDIA_PREFIX } from "../../src/services/marketing/writePrompt.js";
+import {
+  TEMPLATE_MEDIA_PREFIX,
+  templateOriginUrl,
+} from "../../src/services/marketing/writePrompt.js";
 import {
   getAdaptPrompt,
   getAdaptShorteningPrompt,
@@ -20,6 +23,7 @@ import { resetDb, testDb } from "../helpers/db.js";
 import { insertProfile } from "../helpers/factories.js";
 
 const templateUrl = `${TEMPLATE_MEDIA_PREFIX}__marketing-studio/a.mp4`;
+const templateFetchUrl = templateOriginUrl(templateUrl);
 
 describe("POST /v1/marketing/prompt", () => {
   let h: ReturnType<typeof makeDeps>;
@@ -116,8 +120,10 @@ describe("POST /v1/marketing/prompt", () => {
       `${TEMPLATE_MEDIA_PREFIX}../x`,
       `${TEMPLATE_MEDIA_PREFIX}%2e%2e/x`,
       `${TEMPLATE_MEDIA_PREFIX}%2E%2E/x`,
-      "https://cdn.pixelmagic.io@evil.test/assets/a.mp4",
-      `${TEMPLATE_MEDIA_PREFIX.replace("cdn.pixelmagic.io", "cdn.pixelmagic.io:8443")}a.mp4`,
+      "https://cdn.pixelmagic.io/assets/a.mp4",
+      "//evil.test/media/assets/a.mp4",
+      `${TEMPLATE_MEDIA_PREFIX}a.mp4?x=1`,
+      `${TEMPLATE_MEDIA_PREFIX}/a.mp4`,
     ];
     for (const templateVideoUrl of bad) {
       const res = await post(await adBody({ templateVideoUrl }));
@@ -157,8 +163,8 @@ describe("POST /v1/marketing/prompt", () => {
   });
 
   it("writes an advertisement prompt with labelled media", async () => {
-    h.web.routes.set(templateUrl, {
-      url: templateUrl,
+    h.web.routes.set(templateFetchUrl, {
+      url: templateFetchUrl,
       contentType: "video/mp4",
       body: Buffer.from("vid"),
     });
@@ -185,7 +191,7 @@ describe("POST /v1/marketing/prompt", () => {
       "@Image3",
       "Reference video 1",
     ]);
-    expect(h.web.calls[0].url).toBe(templateUrl);
+    expect(h.web.calls[0].url).toBe(templateFetchUrl);
     // Quick cuts in a short ad need more than Gemini's default 1 frame a second.
     const video = parts.at(-1) as {
       inlineData?: unknown;
@@ -204,15 +210,15 @@ describe("POST /v1/marketing/prompt", () => {
   });
 
   it("leaves the template video out when it can't be fetched", async () => {
-    h.web.routes.set(templateUrl, new WebFetchError("timeout"));
+    h.web.routes.set(templateFetchUrl, new WebFetchError("timeout"));
     const res = await post(await adBody({ templateVideoUrl: templateUrl }));
     expect(res.status).toBe(200);
     expect(labels(gemini.calls[0])).toEqual(["@Image1"]);
   });
 
   it("leaves the template video out when photos and video are over the size cap", async () => {
-    h.web.routes.set(templateUrl, {
-      url: templateUrl,
+    h.web.routes.set(templateFetchUrl, {
+      url: templateFetchUrl,
       contentType: "video/mp4",
       body: Buffer.alloc(6 * 1024 * 1024),
     });

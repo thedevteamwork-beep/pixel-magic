@@ -1,5 +1,6 @@
 import Image, { type ImageProps } from "next/image";
 import type { CSSProperties } from "react";
+import { MEDIA_BASE_URL } from "@/constants/media";
 import { cn } from "@/lib/cn";
 import { LazyVideo } from "@/ui/LazyVideo";
 
@@ -58,6 +59,8 @@ export function Media({
           fill
           sizes={sizes}
           loading={eager ? "eager" : undefined}
+          // Our /media path is forwarded to storage by a rewrite, which the image optimizer can't follow.
+          unoptimized={media.src.startsWith(`${MEDIA_BASE_URL}/`)}
           {...imageProps}
           className={cn("object-cover", imageProps?.className)}
         />
