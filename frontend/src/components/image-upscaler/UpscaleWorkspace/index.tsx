@@ -10,6 +10,7 @@ import { handoffPaths, sendImage, type HandoffTarget } from "@/lib/handoff/image
 import { useIncomingImage } from "@/lib/handoff/useIncomingImage";
 import { defaultValues, formatScale, formatSize, jobValues, outputSize, scaleOf } from "@/lib/image-upscaler/models";
 import type { ImageSize, UpscaleValue, UpscaleValues } from "@/lib/image-upscaler/types";
+import { useSignInToContinue } from "@/lib/auth/useAuthDialog";
 import { useSignedIn } from "@/lib/auth/useSignedIn";
 import { upscaleNextSteps } from "../constants";
 import { UpscaleCompare } from "./UpscaleCompare";
@@ -39,6 +40,8 @@ const sameValues = (a: UpscaleValues, b: UpscaleValues) =>
 export function UpscaleWorkspace({ sample = false }: { sample?: boolean }) {
   const router = useRouter();
   const signedIn = useSignedIn();
+  // Signing in happens in a dialog over the studio, so the image stays.
+  const askToSignIn = useSignInToContinue(signedIn);
   const { models, error: modelsError, retry: retryModels } = useUpscaleModels();
   const { source, result, stage, error, setError, loadFile, upscale, cancel, reset } = useUpscale(models, sample);
   const [modelKey, setModelKey] = useState<string | null>(null);
@@ -75,10 +78,14 @@ export function UpscaleWorkspace({ sample = false }: { sample?: boolean }) {
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [result, models]);
 
-  // Session ended mid-upscale: sign in, then come back here.
+  // Session ended mid-upscale: log in again over the page, with the image still open.
   useEffect(() => {
-    if (isSessionEnded(error)) router.push(`/sign-in?next=${encodeURIComponent("/upscale")}`);
-  }, [error, router]);
+    if (!isSessionEnded(error)) return;
+    askToSignIn({
+      mode: "sign-in",
+      reason: "You were signed out. Log in again, then upscale: your image is still here.",
+    });
+  }, [error, askToSignIn]);
 
   useEffect(() => {
     const onPaste = (event: ClipboardEvent) => {
@@ -122,7 +129,10 @@ export function UpscaleWorkspace({ sample = false }: { sample?: boolean }) {
   function submit() {
     if (!model || !source) return;
     if (signedIn === false && !sample) {
-      router.push(`/sign-in?next=${encodeURIComponent("/upscale")}`);
+      askToSignIn({
+        reason: "Create an account or log in to upscale your image. It stays right here.",
+        resume: () => upscaleButtonRef.current?.click(),
+      });
       return;
     }
     void upscale(model, values);

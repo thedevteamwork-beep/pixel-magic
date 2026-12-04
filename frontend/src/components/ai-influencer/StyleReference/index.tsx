@@ -3,6 +3,8 @@
 import { ImagePlus } from "lucide-react";
 import { useState } from "react";
 import { MediaLibrary } from "@/components/media-library";
+import { useAuthDialog } from "@/lib/auth/useAuthDialog";
+import { useSignedIn } from "@/lib/auth/useSignedIn";
 import { Modal } from "@/ui/Modal";
 import type { StyleReference as SavedStyle } from "@/types/ai-influencer";
 import { useInfluencer } from "../InfluencerContext";
@@ -18,14 +20,30 @@ import styles from "./main.module.css";
 export function StyleReference() {
   const { state, selectStyle, selectedModel, referencesUsed } = useInfluencer();
   const library = useStyleReferences();
+  const signedIn = useSignedIn();
+  const openAuth = useAuthDialog();
   const [open, setOpen] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const busy = state.status === "generating";
   const picked = state.style;
 
-  function openLibrary() {
+  function showLibrary() {
     setOpen(true);
     void library.load();
+  }
+
+  /** Saved styles belong to an account: sign in over the page first, then the library opens. */
+  function signIn() {
+    openAuth({
+      mode: signedIn === false ? "sign-up" : "sign-in",
+      reason: "Create an account or log in to save and reuse style references.",
+      onSignedIn: showLibrary,
+    });
+  }
+
+  function openLibrary() {
+    if (signedIn === false) signIn();
+    else showLibrary();
   }
 
   function close() {
@@ -73,6 +91,10 @@ export function StyleReference() {
           draftError={library.draftError}
           saving={library.saving}
           onRetry={() => void library.load()}
+          onSignIn={() => {
+            close();
+            signIn();
+          }}
           onAdd={() => setChoosing(true)}
           onNameChange={library.changeName}
           onSave={() => void saveAndChoose()}

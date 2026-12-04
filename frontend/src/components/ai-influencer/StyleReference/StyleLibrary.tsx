@@ -18,7 +18,7 @@ type StyleLibraryProps = {
   draftError: string;
   saving: boolean;
   onRetry: () => void;
-  /** Opens the media library to choose the image for a new style. */
+  onSignIn: () => void;
   onAdd: () => void;
   onNameChange: (name: string) => void;
   onSave: () => void;
@@ -91,7 +91,14 @@ export function StyleLibrary(props: StyleLibraryProps) {
       {status === "ready" && props.styles.length === 0 && !draft && (
         <p className={styles.status}>No saved styles yet. Add an image to save your first one.</p>
       )}
-      {status === "signed-out" && <p className={styles.status}>Sign in to save and reuse style references.</p>}
+      {status === "signed-out" && (
+        <div className={styles.status}>
+          <span>Log in to save and reuse style references.</span>
+          <Button variant="outline" size="sm" onClick={props.onSignIn}>
+            Log in
+          </Button>
+        </div>
+      )}
       {status === "error" && (
         <div className={styles.status} role="alert">
           <span>{props.loadError || "Couldn't load your styles."}</span>

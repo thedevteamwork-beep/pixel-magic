@@ -1,0 +1,9 @@
+.body {
+  padding: 26px 30px 28px;
+}
+
+@media (max-width: 600px) {
+  .body {
+    padding: 22px 18px 24px;
+  }
+}

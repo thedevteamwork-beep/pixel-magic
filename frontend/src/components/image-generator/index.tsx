@@ -16,6 +16,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { REFERENCE_MIME_TYPES } from "@/constants/image-generator";
+import { useSignInToContinue } from "@/lib/auth/useAuthDialog";
 import { useSignedIn } from "@/lib/auth/useSignedIn";
 import { isSessionEnded } from "@/lib/generate/messages";
 import { handoffPaths, sendImage } from "@/lib/handoff/image";
@@ -60,7 +61,7 @@ import styles from "./main.module.css";
 type Feedback = { text: string; action?: { label: string; run: () => void; icon?: LucideIcon } };
 type Draft = { settings: ImageSettings; guidance: CreativeGuidance };
 
-/** The composer survives the trip to sign in and back; references can't, they are local files. */
+/** The composer survives leaving to sign in (Google, say) and coming back; references can't, they are local files. */
 const DRAFT_KEY = "pixelmagic:image-draft";
 
 function fitPromptHeight(prompt: HTMLTextAreaElement | null) {
@@ -142,6 +143,8 @@ export function ImageWorkspace({
 
   const { models, error: modelsError, retry: retryModels } = useImageModels();
   const signedIn = useSignedIn();
+  // Signing in happens in a dialog over the studio, so the composer and references stay.
+  const askToSignIn = useSignInToContinue(signedIn);
   const runEvents: RunEvents = {
     onDone: (run, created, onCanvas) => {
       const ready = `${created.length === 1 ? "Your image is" : `${created.length} images are`} ready`;
@@ -166,7 +169,7 @@ export function ImageWorkspace({
     },
     onFailed: (run, caught, onCanvas) => {
       if (isSessionEnded(caught)) {
-        goToSignIn();
+        signInAgain();
         return;
       }
       const message = generationError(caught);
@@ -345,14 +348,33 @@ export function ImageWorkspace({
     setError(null);
   }
 
-  function goToSignIn() {
+  function saveDraft() {
     try {
       window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ settings, guidance } satisfies Draft));
     } catch {
       // Without storage the prompt is lost, but signing in still works.
     }
-    const back = model ? `/image?model=${encodeURIComponent(model.key)}` : "/image";
-    router.push(`/sign-in?next=${encodeURIComponent(back)}`);
+  }
+
+  const backHere = model ? `/image?model=${encodeURIComponent(model.key)}` : "/image";
+
+  /** The generation starts as soon as they are signed in. */
+  function signInToGenerate() {
+    askToSignIn({
+      reason: "Create an account or log in to generate your image. Your prompt and settings stay right here.",
+      next: backHere,
+      onLeave: saveDraft,
+      resume: () => formRef.current?.requestSubmit(),
+    });
+  }
+
+  function signInAgain() {
+    askToSignIn({
+      mode: "sign-in",
+      reason: "You were signed out. Log in again, then generate: your prompt and settings are still here.",
+      next: backHere,
+      onLeave: saveDraft,
+    });
   }
 
   /** `limit` is the selected model's reference limit, or the one about to be selected. */
@@ -501,7 +523,7 @@ export function ImageWorkspace({
       return;
     }
     if (signedIn === false && !sample) {
-      goToSignIn();
+      signInToGenerate();
       return;
     }
     if (atRunLimit) {

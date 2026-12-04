@@ -7,7 +7,8 @@ import type { Addon, CheckoutResult } from "@/lib/api/billingTypes";
 import { billingErrorMessage } from "@/lib/billing/messages";
 import { formatMoney } from "@/lib/billing/money";
 import { nextStep, runOnce } from "@/lib/billing/purchase";
-import { Button, ButtonWithLink } from "@/ui/Button";
+import { useAuthDialog } from "@/lib/auth/useAuthDialog";
+import { Button } from "@/ui/Button";
 
 type AddonCardProps = {
   addon: Addon;
@@ -16,6 +17,7 @@ type AddonCardProps = {
 
 export function AddonCard({ addon, signedIn }: AddonCardProps) {
   const router = useRouter();
+  const openAuth = useAuthDialog();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,9 +53,15 @@ export function AddonCard({ addon, signedIn }: AddonCardProps) {
             Buy
           </Button>
         ) : (
-          <ButtonWithLink href="/sign-in?next=%2Fpricing" variant="outline" fullWidth>
+          <Button
+            variant="outline"
+            fullWidth
+            onClick={() =>
+              openAuth({ reason: `Create an account or log in to buy ${addon.display}.`, next: "/pricing" })
+            }
+          >
             Sign in to buy
-          </ButtonWithLink>
+          </Button>
         )}
         {error && (
           <p role="alert" className="mt-3 text-xs text-subtle">
