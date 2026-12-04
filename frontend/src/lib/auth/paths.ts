@@ -1,6 +1,8 @@
 import { safeNext } from "./safeNext";
 
 export type AuthMode = "sign-in" | "sign-up" | "forgot-password" | "reset-password";
+/** The forms the sign-in dialog switches between. */
+export type AuthDialogMode = Extract<AuthMode, "sign-in" | "sign-up">;
 
 export function authPath(mode: AuthMode, next?: string | null): string {
   return `/${mode}?${new URLSearchParams({ next: safeNext(next) })}`;

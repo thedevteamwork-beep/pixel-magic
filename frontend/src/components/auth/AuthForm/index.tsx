@@ -16,10 +16,10 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { createAuthActions } from "@/lib/auth/actions";
 import { authErrorMessage, MIN_PASSWORD_LENGTH, validateAuthForm, type AuthFieldErrors } from "@/lib/auth/messages";
-import { authPath, type AuthMode } from "@/lib/auth/paths";
+import { authPath, type AuthDialogMode, type AuthMode } from "@/lib/auth/paths";
 import { safeNext } from "@/lib/auth/safeNext";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import styles from "./main.module.css";
@@ -55,7 +55,20 @@ const content = {
   },
 } as const;
 
-type AuthFormProps = { mode: AuthMode; next: string | null; failed: boolean; enabled: boolean };
+type AuthFormProps = {
+  mode: AuthMode;
+  next: string | null;
+  failed: boolean;
+  enabled: boolean;
+  /** Replaces the description, to say why an account is needed right now. */
+  reason?: string;
+  /** Given in the sign-in dialog: signing in stays on the page instead of going to `next`. */
+  onSignedIn?: () => void;
+  /** Given in the sign-in dialog: "Log in" and "Create an account" switch in place. */
+  onModeChange?: (mode: AuthDialogMode) => void;
+  /** Runs just before the form leaves the page (Google, Forgot password), so the caller can keep a draft. */
+  onLeave?: () => void;
+};
 type View = "form" | "confirmation" | "reset-sent" | "password-updated";
 type Pending = "email" | "google" | "resend" | null;
 
@@ -150,10 +163,13 @@ function PasswordField({
   );
 }
 
-export function AuthForm({ mode, next, failed, enabled }: AuthFormProps) {
+export function AuthForm({ mode, next, failed, enabled, reason, onSignedIn, onModeChange, onLeave }: AuthFormProps) {
   const router = useRouter();
   const target = safeNext(next);
   const copy = content[mode];
+  const inDialog = Boolean(onSignedIn);
+  // The dialog already has its own heading level above the form.
+  const Heading = inDialog ? "h2" : "h1";
   const emailMode = mode === "sign-in" || mode === "sign-up";
   const formRef = useRef<HTMLFormElement>(null);
   const working = useRef(false);
@@ -232,8 +248,22 @@ export function AuthForm({ mode, next, failed, enabled }: AuthFormProps) {
     return { origin: window.location.origin, next: target };
   }
   function enterWorkspace() {
+    if (onSignedIn) {
+      onSignedIn();
+      return;
+    }
     router.replace(target);
     router.refresh();
+  }
+
+  function switchTo(to: AuthDialogMode, children: ReactNode) {
+    if (onModeChange)
+      return (
+        <button type="button" onClick={() => onModeChange(to)}>
+          {children}
+        </button>
+      );
+    return <Link href={authPath(to, target)}>{children}</Link>;
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -302,14 +332,14 @@ export function AuthForm({ mode, next, failed, enabled }: AuthFormProps) {
   if (view !== "form") {
     const updated = view === "password-updated";
     return (
-      <div className={styles.success}>
+      <div className={styles.success} data-in-dialog={inDialog}>
         <span className={styles.successIcon}>
           {updated ? <CheckCircle2 size={29} aria-hidden="true" /> : <Mail size={29} aria-hidden="true" />}
         </span>
         <p className={styles.eyebrow}>{updated ? "Ready for what’s next" : "One small step"}</p>
-        <h1 ref={successRef} tabIndex={-1}>
+        <Heading ref={successRef} tabIndex={-1}>
           {updated ? "You’re all set." : "Check your inbox."}
-        </h1>
+        </Heading>
         {updated ? (
           <p>Your password is updated. Your next idea is waiting.</p>
         ) : (
@@ -362,9 +392,12 @@ export function AuthForm({ mode, next, failed, enabled }: AuthFormProps) {
             </button>
             <p className={styles.switch}>
               Ready to log in?{" "}
-              <Link href={authPath("sign-in", target)}>
-                Log in <ArrowRight size={13} aria-hidden="true" />
-              </Link>
+              {switchTo(
+                "sign-in",
+                <>
+                  Log in <ArrowRight size={13} aria-hidden="true" />
+                </>,
+              )}
             </p>
           </>
         )}
@@ -375,13 +408,13 @@ export function AuthForm({ mode, next, failed, enabled }: AuthFormProps) {
   const resetBlocked = mode === "reset-password" && enabled && recoveryReady !== true;
   const disabled = Boolean(pending) || !enabled || resetBlocked;
   return (
-    <div className={styles.formContainer}>
+    <div className={styles.formContainer} data-in-dialog={inDialog}>
       <div className={styles.intro}>
         <p className={styles.eyebrow}>
           <Sparkles size={13} aria-hidden="true" /> {copy.eyebrow}
         </p>
-        <h1 id="auth-form-title">{copy.title}</h1>
-        <p>{copy.description}</p>
+        <Heading id="auth-form-title">{copy.title}</Heading>
+        <p>{reason ?? copy.description}</p>
       </div>
       {!enabled && (
         <div className={styles.infoNotice} role="status">
@@ -410,6 +443,7 @@ export function AuthForm({ mode, next, failed, enabled }: AuthFormProps) {
                 onClick={() =>
                   void run("google", async () => {
                     const url = await actions().google(destination());
+                    onLeave?.();
                     window.location.assign(url);
                   })
                 }
@@ -500,7 +534,7 @@ export function AuthForm({ mode, next, failed, enabled }: AuthFormProps) {
                 />
               )}
               {mode === "sign-in" && (
-                <Link href={authPath("forgot-password", target)} className={styles.forgot}>
+                <Link href={authPath("forgot-password", target)} className={styles.forgot} onClick={onLeave}>
                   Forgot password?
                 </Link>
               )}
@@ -524,16 +558,22 @@ export function AuthForm({ mode, next, failed, enabled }: AuthFormProps) {
         {mode === "sign-in" ? (
           <>
             New to Pixel Magic?{" "}
-            <Link href={authPath("sign-up", target)}>
-              Create an account <ArrowRight size={13} aria-hidden="true" />
-            </Link>
+            {switchTo(
+              "sign-up",
+              <>
+                Create an account <ArrowRight size={13} aria-hidden="true" />
+              </>,
+            )}
           </>
         ) : mode === "sign-up" ? (
           <>
             Already part of the magic?{" "}
-            <Link href={authPath("sign-in", target)}>
-              Log in <ArrowRight size={13} aria-hidden="true" />
-            </Link>
+            {switchTo(
+              "sign-in",
+              <>
+                Log in <ArrowRight size={13} aria-hidden="true" />
+              </>,
+            )}
           </>
         ) : (
           <Link href={authPath("sign-in", target)}>

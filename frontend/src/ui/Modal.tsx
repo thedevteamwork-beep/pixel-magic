@@ -11,6 +11,7 @@ type ModalProps = {
   children: ReactNode;
   /** Extra classes for the dialog box, for example a feature's own width. */
   className?: string;
+  closeLabel?: string;
 };
 
 const dialogClasses = cn(
@@ -22,7 +23,7 @@ const dialogClasses = cn(
 );
 
 /** Native dialog provides focus trapping, Escape and focus restoration. */
-export function Modal({ open, onClose, title, children, className }: ModalProps) {
+export function Modal({ open, onClose, title, children, className, closeLabel = "Close preview" }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -69,7 +70,7 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
               type="button"
               className="grid size-9 shrink-0 place-items-center rounded-full border border-border-strong bg-surface-raised text-foreground hover:border-primary hover:text-primary"
               onClick={onClose}
-              aria-label="Close preview"
+              aria-label={closeLabel}
               autoFocus
             >
               <X size={17} aria-hidden="true" />

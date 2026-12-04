@@ -9,7 +9,8 @@ import { billingErrorMessage } from "@/lib/billing/messages";
 import { formatMoney } from "@/lib/billing/money";
 import { nextStep, runOnce } from "@/lib/billing/purchase";
 import { Badge } from "@/ui/Badge";
-import { Button, ButtonWithLink } from "@/ui/Button";
+import { useAuthDialog } from "@/lib/auth/useAuthDialog";
+import { Button } from "@/ui/Button";
 
 type PlanCardProps = {
   plan: Plan;
@@ -28,6 +29,7 @@ function formatDate(iso: string) {
 
 export function PlanCard({ plan, plans, account, signedIn, onDone }: PlanCardProps) {
   const router = useRouter();
+  const openAuth = useAuthDialog();
   const [preview, setPreview] = useState<PlanChangePreview | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,9 +101,14 @@ export function PlanCard({ plan, plans, account, signedIn, onDone }: PlanCardPro
 
       <div className="mt-6">
         {!signedIn ? (
-          <ButtonWithLink href="/sign-in?next=%2Fpricing" fullWidth>
+          <Button
+            fullWidth
+            onClick={() =>
+              openAuth({ reason: `Create an account or log in to choose ${plan.display}.`, next: "/pricing" })
+            }
+          >
             Get started
-          </ButtonWithLink>
+          </Button>
         ) : isCurrent ? (
           <>
             <Button fullWidth disabled>

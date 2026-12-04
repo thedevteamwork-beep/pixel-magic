@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowDownLeft, CircleHelp, Heart, Info, LoaderCircle, RotateCcw, Sparkles, X } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import {
   defaultVideoSettings,
@@ -13,6 +12,7 @@ import { Modal } from "@/ui/Modal";
 import { useLandingMotion } from "@/components/landing/LandingProvider";
 import { api, ApiError } from "@/lib/api/client";
 import type { JobList, JobView, ProjectView } from "@/lib/api/types";
+import { useSignInToContinue } from "@/lib/auth/useAuthDialog";
 import { useSignedIn } from "@/lib/auth/useSignedIn";
 import { isSessionEnded, messageForError } from "@/lib/generate/messages";
 import { isActiveJob } from "@/lib/image-generator/results";
@@ -143,8 +143,9 @@ function VideoStudio({
   sample = false,
   models,
 }: VideoWorkspaceProps & { models: readonly VideoModel[] }) {
-  const router = useRouter();
   const signedIn = useSignedIn();
+  // Signing in happens in a dialog over the studio, so the prompt, files and settings stay.
+  const askToSignIn = useSignInToContinue(signedIn);
   const { motionEnabled } = useLandingMotion();
   const [settings, setSettings] = useState<VideoSettings>(() =>
     initialSettings(models, initialModel, initialPreset, initialPrompt, Boolean(initialReferenceUrls?.length)),
@@ -519,7 +520,11 @@ function VideoStudio({
         .catch((caught: unknown) => {
           if (controller.signal.aborted) return;
           if (isSessionEnded(caught)) {
-            router.push(`/sign-in?next=${encodeURIComponent("/video")}`);
+            setJobs((current) => current.filter((entry) => entry.id !== id));
+            askToSignIn({
+              mode: "sign-in",
+              reason: "You were signed out. Log in again, then generate: your prompt and settings are still here.",
+            });
             return;
           }
           // Still running, not failed: retrying would pay twice, so the card goes and the video comes later.
@@ -538,7 +543,7 @@ function VideoStudio({
           controllers.current.delete(id);
         });
     },
-    [notify, router],
+    [notify, askToSignIn],
   );
 
   // Signed in: the video history, and renders still running from an earlier visit. Sample mode: the samples.
@@ -632,6 +637,7 @@ function VideoStudio({
 
   async function generate(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault();
+    const form = event?.currentTarget;
     if (jobs.filter((job) => job.status === "rendering").length >= MAX_ACTIVE_RENDERS) {
       notify(`Up to ${MAX_ACTIVE_RENDERS} videos can render at once. One will finish soon.`);
       return;
@@ -653,7 +659,11 @@ function VideoStudio({
       return setInputError("Add your character: a photo with the head and body visible.");
     if (fitted.mode === "motion" && !clip) return setInputError("Add a clip whose movement your character copies.");
     if (signedIn === false && !sample) {
-      router.push(`/sign-in?next=${encodeURIComponent(`/video?model=${model.id}`)}`);
+      askToSignIn({
+        reason: "Create an account or log in to generate your video. Your prompt, images and settings stay right here.",
+        next: `/video?model=${encodeURIComponent(model.id)}`,
+        resume: form && (() => form.requestSubmit()),
+      });
       return;
     }
     setError(null);

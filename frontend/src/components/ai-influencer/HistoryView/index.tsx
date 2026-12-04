@@ -1,7 +1,6 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import Link from "next/link";
 import { Button } from "@/ui/Button";
 import { useInfluencer } from "../InfluencerContext";
 import { ResultView } from "../ResultView";
@@ -30,7 +29,7 @@ export function HistoryView() {
 
 /** The saved influencers. `compact` drops the full-page empty states when the latest influencer is shown above. */
 function SavedInfluencers({ compact }: { compact: boolean }) {
-  const { state, dispatch, openProject, removeProject, loadMoreProjects } = useInfluencer();
+  const { state, dispatch, openProject, removeProject, loadMoreProjects, signIn } = useInfluencer();
   const { projects, projectsCursor, projectsStatus } = state;
   const loading = projectsStatus === "loading";
 
@@ -42,7 +41,9 @@ function SavedInfluencers({ compact }: { compact: boolean }) {
         title="Sign in to see your influencers"
         message="Every influencer you generate is saved to your account."
       >
-        <Link href="/sign-in?next=/influencer">Sign in</Link>
+        <button type="button" onClick={signIn}>
+          Log in
+        </button>
       </EmptyHistory>
     );
 
