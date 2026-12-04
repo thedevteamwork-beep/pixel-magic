@@ -1,1 +1,4 @@
 infra/deploy.env
+
+# Claude Code local files and agent worktrees
+.claude/

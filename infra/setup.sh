@@ -20,6 +20,7 @@ SECRET_NAMES=(
   "DATABASE_MIGRATION_URL:pm-database-migration-url"
   "SUPABASE_SECRET_KEY:pm-supabase-secret-key"
   "FAL_KEY:pm-fal-key"
+  "GEMINI_API_KEY:pm-gemini-api-key"
   "PADDLE_API_KEY:pm-paddle-api-key"
   "PADDLE_WEBHOOK_SECRET:pm-paddle-webhook-secret"
 )
@@ -116,10 +117,16 @@ write_env_file() { # $1 = MODE (api|worker), prints the file path
   printf '%s' "$file"
 }
 
+# GEMINI_API_KEY is optional: when empty, its secret is neither stored nor wired.
+secret_is_skipped() { # $1 = env var name
+  [ "$1" = GEMINI_API_KEY ] && [ -z "${!1:-}" ]
+}
+
 secrets_flag() { # ENV=secret:latest,... for the services (not the migration URL)
   local pair out=""
   for pair in "${SECRET_NAMES[@]}"; do
     [ "${pair%%:*}" = DATABASE_MIGRATION_URL ] && continue
+    secret_is_skipped "${pair%%:*}" && continue
     out+="${out:+,}${pair%%:*}=${pair#*:}:latest"
   done
   printf '%s' "$out"
@@ -227,6 +234,10 @@ create_accounts_and_secrets() {
   for pair in "${SECRET_NAMES[@]}"; do
     name="${pair#*:}"
     var="${pair%%:*}"
+    if secret_is_skipped "$var"; then
+      echo "secret $name skipped: $var is empty"
+      continue
+    fi
     store_secret "$name" "${!var}"
     # The migration URL is only for the migrate job, which runs as worker-sa.
     for sa in api-sa worker-sa; do

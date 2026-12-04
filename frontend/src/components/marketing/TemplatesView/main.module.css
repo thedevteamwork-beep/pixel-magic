@@ -1,0 +1,237 @@
+/* Explore templates: heading, category chips, then a dense masonry of every template. */
+.explore {
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding: 28px 32px 0;
+}
+
+/* The heading and the category chips share one row, chips on the right. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-bottom: 14px;
+}
+
+.head h2 {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(24px, 2.2vw, 30px);
+  font-weight: 500;
+  line-height: 1.18;
+  letter-spacing: -0.045em;
+}
+
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.categories button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.categories button:hover {
+  border-color: var(--border-strong);
+  color: var(--foreground);
+}
+
+.categories button[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--primary) 40%, transparent);
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+  color: var(--primary);
+}
+
+.categories button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.masonry {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tile {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--on-media);
+  text-align: left;
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.tileMedia {
+  z-index: -2;
+  transition: transform 0.4s ease;
+}
+
+.tile:hover .tileMedia,
+.tile:focus-visible .tileMedia {
+  transform: scale(1.035);
+}
+
+.tileShade {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--media-ink) 18%, transparent),
+    transparent 35%,
+    color-mix(in srgb, var(--media-ink) 78%, transparent)
+  );
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.tileTag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--media-ink) 55%, transparent);
+  color: var(--on-media-muted);
+  font-size: var(--fs-2xs);
+  backdrop-filter: blur(8px);
+}
+
+.tileTitle {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  font-family: var(--font-display), sans-serif;
+  font-size: var(--fs-lg);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+
+.tileAction {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.tile:hover .tileShade,
+.tile:focus-visible .tileShade,
+.tile:hover .tileTitle,
+.tile:focus-visible .tileTitle,
+.tile:hover .tileAction,
+.tile:focus-visible .tileAction {
+  opacity: 1;
+}
+
+.tile:hover .tileTitle,
+.tile:focus-visible .tileTitle {
+  transform: none;
+}
+
+/* Touch screens have no hover: the title shows all the time. */
+@media (hover: none) {
+  .tileShade,
+  .tileTitle {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .categories button,
+  .tileMedia,
+  .tileShade,
+  .tileTitle,
+  .tileAction {
+    transition: none;
+  }
+
+  .tile:hover .tileMedia,
+  .tile:focus-visible .tileMedia {
+    transform: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .explore {
+    padding: 24px 12px 0;
+  }
+
+  .head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .categories {
+    flex-wrap: nowrap;
+    margin-inline: -12px;
+    padding-inline: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .masonry,
+  .column {
+    gap: 4px;
+  }
+
+  .tileTitle {
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    font-size: var(--fs-md);
+  }
+}

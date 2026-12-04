@@ -1,0 +1,175 @@
+/* Matches the studio's hero and explore grid, so nothing jumps when it loads. */
+.page {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: calc(100dvh - var(--header-height));
+  overflow: hidden;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 32px 0;
+}
+
+.eyebrow {
+  width: 128px;
+  height: 24px;
+  border-radius: 999px;
+}
+
+.fan {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 262px;
+  margin-top: 14px;
+}
+
+.card {
+  margin-inline: -4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+}
+
+.edge {
+  width: 116px;
+  height: 156px;
+}
+
+.far {
+  width: 132px;
+  height: 184px;
+}
+
+.near {
+  z-index: 1;
+  width: 136px;
+  height: 224px;
+}
+
+.middle {
+  z-index: 2;
+  width: 158px;
+  height: 258px;
+}
+
+.title {
+  width: min(620px, 80%);
+  height: 46px;
+  margin-top: 18px;
+}
+
+.subtitle {
+  width: min(460px, 70%);
+  height: 18px;
+  margin-top: 12px;
+}
+
+.composer {
+  width: 100%;
+  max-width: 1120px;
+  height: 150px;
+  margin-top: 22px;
+  border-radius: 20px;
+}
+
+.explore {
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding: 60px 32px 0;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.heading {
+  width: 220px;
+  height: 30px;
+}
+
+.chips {
+  width: 340px;
+  height: 34px;
+  border-radius: 999px;
+}
+
+.grid {
+  display: flex;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.column {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tile {
+  border-radius: var(--radius-sm);
+}
+
+@media (max-width: 760px) {
+  .hero {
+    padding: 52px 12px 0;
+  }
+
+  .fan {
+    height: 186px;
+  }
+
+  .card {
+    margin-inline: -6px;
+  }
+
+  .edge {
+    display: none;
+  }
+
+  .far {
+    width: 60px;
+    height: 98px;
+  }
+
+  .near {
+    width: 80px;
+    height: 132px;
+  }
+
+  .middle {
+    width: 104px;
+    height: 176px;
+  }
+
+  .head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .chips {
+    width: 100%;
+  }
+
+  .composer {
+    height: 236px;
+  }
+
+  .explore {
+    padding: 32px 12px 0;
+  }
+
+  .column:nth-child(n + 3) {
+    display: none;
+  }
+}

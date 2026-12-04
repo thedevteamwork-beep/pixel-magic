@@ -1,0 +1,77 @@
+import type { ModelSchema } from "../../../types.js";
+import { endImageField, FRAME_TYPES } from "../../../videoInputs.js";
+
+// Ported from Pixelbin's kling3_generate transformation schema (Kling 3.0 Omni).
+// Not ported (no fixed range): multi_shot, multi_prompt, multi_prompt_duration. end_image is sent as end_image_url.
+export const schema: ModelSchema = {
+  info: {
+    name: "kling3_generate",
+    displayName: "Kling 3.0 Omni",
+    kind: "video",
+    category: ["image-to-video", "text-to-video"],
+    description:
+      "Kling 3.0 Omni generates text-to-video and image-to-video outputs across Standard, Pro and 4K tiers.",
+    logo: "https://cdn.pixelbin.io/v2/dummy-cloudname/original/__pixelbin_assets/logo/kling.svg",
+  },
+  input: {
+    prompt: {
+      type: "string",
+      description: "Text description of what you want to generate",
+      required: true,
+      maxLength: 2500,
+    },
+    image: {
+      type: "image",
+      description:
+        "Start frame to animate. Leave it out to generate from the prompt alone.",
+      required: false,
+      maxItems: 1,
+      supportedContentTypes: [...FRAME_TYPES],
+    },
+    end_image: endImageField(),
+    resolution: {
+      type: "string",
+      description:
+        "Video tier and resolution. Standard generates 720p, Pro generates 1080p, and 4K generates 2160p.",
+      enum: ["720p", "1080p", "2160p"],
+      default: "1080p",
+    },
+    duration: {
+      type: "string",
+      description: "Duration of the generated video in seconds",
+      enum: [
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10",
+        "11",
+        "12",
+        "13",
+        "14",
+        "15",
+      ],
+      default: "5",
+    },
+    aspect_ratio: {
+      type: "string",
+      description:
+        "Aspect ratio of the generated video (text-to-video only; an image sets its own)",
+      enum: ["16:9", "9:16", "1:1"],
+      default: "16:9",
+    },
+    audio: {
+      type: "boolean",
+      description: "Whether to generate audio for the video.",
+      default: false,
+    },
+  },
+  output: {
+    description: "The generated video",
+    mimeTypes: ["video/mp4"],
+  },
+  billing: { units: ["duration"] },
+};

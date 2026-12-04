@@ -1,17 +1,25 @@
 "use client";
 
-import { archetypes } from "@/components/ai-influencer/constants";
+import { archetypes, heroFan } from "@/components/ai-influencer/constants";
 import { CharacterTile } from "../CharacterTypes/CharacterTile";
 import { useInfluencer } from "../InfluencerContext";
 import { ExploreHeading } from "./ExploreHeading";
-import { HeroFan } from "./HeroFan";
+import { HeroFan, type HeroFanItem } from "./HeroFan";
 import styles from "./main.module.css";
+
+// The fan is shared: the Marketing Studio's hero shows its sample ads in it.
+export { HeroFan, type HeroFanItem } from "./HeroFan";
+
+const fanItems: HeroFanItem[] = heroFan.map((image) => ({
+  key: image.src,
+  media: { kind: "image", src: image.src, alt: "" },
+}));
 
 export function ExploreView() {
   const { state, dispatch } = useInfluencer();
   return (
     <div className={styles.explore}>
-      <HeroFan />
+      <HeroFan items={fanItems} />
       <ExploreHeading />
       <section className={styles.starterTemplates} aria-labelledby="explore-templates-title">
         <div className={styles.starterTemplatesHeading}>

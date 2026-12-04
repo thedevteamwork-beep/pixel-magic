@@ -70,6 +70,15 @@ describe("loadConfig", () => {
         TASKS_SERVICE_ACCOUNT: "sa@p.iam",
       }).TASKS_MODE,
     ).toBe("cloud"));
+  it("applies the marketing defaults", () => {
+    const c = loadConfig(base);
+    expect(c.GEMINI_API_KEY).toBeUndefined();
+    expect(c).toMatchObject({
+      MARKETING_PROMPT_MODEL: "gemini-3.1-flash-lite",
+      MARKETING_PROMPTS_PER_HOUR: 120,
+      MARKETING_IMPORTS_PER_HOUR: 30,
+    });
+  });
   it("requires FAL_KEY", () =>
     expect(() => loadConfig({ ...base, FAL_KEY: undefined })).toThrow(
       /FAL_KEY/,

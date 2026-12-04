@@ -42,6 +42,13 @@ export interface StorageClient {
     path: string,
     maxBytes: number,
   ): Promise<Buffer | null>;
+  /** Stores `body` at the path, overwriting any existing object. */
+  putObject(
+    bucket: string,
+    path: string,
+    body: Buffer,
+    mimeType: string,
+  ): Promise<void>;
   /** Streams sourceUrl into the bucket, overwriting any existing object. */
   copyFromUrl(
     bucket: string,
@@ -178,6 +185,14 @@ export function createSupabaseStorage(
           b.subarray(-maxBytes),
         ),
       ),
+
+    putObject: (bucket, path, body, mimeType) =>
+      wrap("putObject", async () => {
+        const { error } = await supabase.storage
+          .from(bucket)
+          .upload(path, body, { contentType: mimeType, upsert: true });
+        if (error) throw error;
+      }),
 
     copyFromUrl: (bucket, path, sourceUrl, mimeType) =>
       wrap("copyFromUrl", async () => {

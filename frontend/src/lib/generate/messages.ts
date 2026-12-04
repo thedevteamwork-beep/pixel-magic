@@ -43,6 +43,10 @@ function messageForApiError(error: ApiError): string {
   }
 }
 
+/** What a studio says when a job needs more credits than the user has. */
+export const OUT_OF_CREDITS_MESSAGE =
+  "You don’t have enough credits for this. Add credits on the Pricing page, or pick a shorter or smaller video.";
+
 const CREDITS_RETURNED = "Your credits were returned.";
 
 // Backend messages end with a period, and one already says the credits were returned.

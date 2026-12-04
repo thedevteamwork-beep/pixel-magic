@@ -1,7 +1,11 @@
 import type { Knex } from "knex";
 import type { JobRow, JobStatus } from "../rows.js";
 import { ACTIVE_JOB_STATUSES } from "../rows.js";
-import type { PageCursor } from "../../services/jobs/cursor.js";
+import {
+  cursorAtSql,
+  type PageCursor,
+  type WithCursorAt,
+} from "../../services/jobs/cursor.js";
 import { T } from "../tables.js";
 
 type Db = Knex | Knex.Transaction;
@@ -59,7 +63,10 @@ export async function getUserJob(
   return (await db(T.jobs).where({ id, user_id: userId }).first()) ?? null;
 }
 
-/** One page of a user's jobs, newest first. `before` is the last row of the previous page. */
+/**
+ * One page of a user's jobs, newest first unless `order` is "asc". `before` is
+ * the last row of the previous page.
+ */
 export async function listUserJobs(
   db: Db,
   userId: string,
@@ -69,19 +76,36 @@ export async function listUserJobs(
     projectId?: string;
     /** Only jobs of these models, for example every image model. */
     modelKeys?: readonly string[];
+    order?: "asc" | "desc";
+    /** Only jobs created at or after this time. */
+    since?: Date;
+    /** Only jobs in a project of this type. */
+    projectType?: string;
   },
-): Promise<JobRow[]> {
+): Promise<WithCursorAt<JobRow>[]> {
+  const order = p.order ?? "desc";
   const query = db(T.jobs)
-    .where("user_id", userId)
+    .select(`${T.jobs}.*`, db.raw(cursorAtSql(`${T.jobs}.created_at`)))
+    .where(`${T.jobs}.user_id`, userId)
     .orderBy([
-      { column: "created_at", order: "desc" },
-      { column: "id", order: "desc" },
+      { column: `${T.jobs}.created_at`, order },
+      { column: `${T.jobs}.id`, order },
     ])
     .limit(p.limit);
-  if (p.projectId) query.where("project_id", p.projectId);
-  if (p.modelKeys) query.whereIn("model_key", p.modelKeys);
+  if (p.projectId) query.where(`${T.jobs}.project_id`, p.projectId);
+  if (p.modelKeys) query.whereIn(`${T.jobs}.model_key`, p.modelKeys);
+  if (p.since) query.where(`${T.jobs}.created_at`, ">=", p.since);
+  if (p.projectType) {
+    query
+      .join(T.projects, `${T.projects}.id`, `${T.jobs}.project_id`)
+      .where(`${T.projects}.type`, p.projectType);
+  }
   if (p.before) {
-    query.whereRaw("(created_at, id) < (?, ?)", [p.before.at, p.before.id]);
+    const op = order === "asc" ? ">" : "<";
+    query.whereRaw(
+      `(${T.jobs}.created_at, ${T.jobs}.id) ${op} (?::timestamptz, ?)`,
+      [p.before.at, p.before.id],
+    );
   }
   return query;
 }

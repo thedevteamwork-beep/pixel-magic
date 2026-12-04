@@ -9,6 +9,7 @@ const BASE = "bytedance/seedream/v5/pro";
 // of the accepted range and 2K the ceiling.
 const OUTPUT_RESOLUTION_PIXELS: Record<string, number> = {
   "1K": 1024 * 1024,
+  "1.5K": 1536 * 1536,
   "2K": 2048 * 2048,
 };
 
@@ -17,12 +18,15 @@ export function seedream5ProImageSize(
   aspectRatio: string,
   outputResolution: string,
 ): string | { width: number; height: number } {
-  if (aspectRatio === "auto")
+  if (aspectRatio === "auto") {
+    // fal has no auto size for 1.5K; a 1536 square keeps the output inside its pixel budget.
+    if (outputResolution === "1.5K") return { width: 1536, height: 1536 };
     return outputResolution === "1K" ? "auto_1K" : "auto_2K";
+  }
   const [w, h] = aspectRatio.split(":").map(Number);
   const ratio = w! / h!;
   const totalPixels = OUTPUT_RESOLUTION_PIXELS[outputResolution]!;
-  // 1K rounds up to stay above fal's floor, 2K rounds down to stay under its ceiling.
+  // 1K rounds up to stay above fal's floor, 1.5K and 2K round down to stay under their budget.
   const round = outputResolution === "1K" ? Math.ceil : Math.floor;
   return {
     width: round(Math.sqrt(totalPixels * ratio)),

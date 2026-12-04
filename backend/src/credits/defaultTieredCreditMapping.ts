@@ -357,20 +357,20 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 1,
         credits: 6,
         conditions: {
-          all: [
-            {
-              fact: "output_resolution",
-              operator: "equal",
-              value: "1K",
-            },
-          ],
+          all: [{ fact: "output_resolution", operator: "equal", value: "1K" }],
         },
       },
       {
-        name: "2K",
-        isDefault: true,
-        credits: 10,
+        name: "1.5K",
+        priority: 2,
+        credits: 8,
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1.5K" },
+          ],
+        },
       },
+      { name: "2K", isDefault: true, credits: 10 },
     ],
   },
   flux2Pro_generate: {
@@ -1558,5 +1558,791 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
   },
   ideogram_upscale: {
     tiers: [{ name: "Basic", isDefault: true, credits: 3 }],
+  },
+  // Ported from Pixelbin's jiraiya plugins. Rates come from Pixelbin's
+  // TIERED_CREDIT_MAPPING where it has the model; the rest are proposals.
+  ltx2_generate: {
+    tiers: [
+      {
+        name: "2160p",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 14, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "2160p" },
+          ],
+        },
+      },
+      {
+        name: "1440p",
+        priority: 2,
+        meters: [{ metric: "duration", unitSize: 1, rate: 7, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1440p" },
+          ],
+        },
+      },
+      {
+        name: "1080p",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
+      },
+    ],
+  },
+  wan22_generate: {
+    tiers: [
+      {
+        name: "720p",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 6, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "720p" },
+          ],
+        },
+      },
+      {
+        name: "580p",
+        priority: 2,
+        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "580p" },
+          ],
+        },
+      },
+      {
+        name: "480p",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 3, round: "ceil" }],
+      },
+    ],
+  },
+  wan27_generate: {
+    tiers: [
+      {
+        name: "1080p",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 9, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1080p" },
+          ],
+        },
+      },
+      {
+        name: "720p",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 6, round: "ceil" }],
+      },
+    ],
+  },
+  veo2_generate: {
+    tiers: [
+      {
+        name: "Basic",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 7, round: "ceil" }],
+      },
+    ],
+  },
+  veo3Fast_generate: {
+    tiers: [
+      {
+        name: "Audio On",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 3, round: "ceil" }],
+        conditions: {
+          all: [{ fact: "audio", operator: "equal", value: true }],
+        },
+      },
+      {
+        name: "Audio Off",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 2, round: "ceil" }],
+      },
+    ],
+  },
+  veo31_generate: {
+    tiers: [
+      {
+        name: "4k Audio On",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 12, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "4k" },
+            { fact: "audio", operator: "equal", value: true },
+          ],
+        },
+      },
+      {
+        name: "4k Audio Off",
+        priority: 2,
+        meters: [{ metric: "duration", unitSize: 1, rate: 8, round: "ceil" }],
+        conditions: {
+          all: [{ fact: "output_resolution", operator: "equal", value: "4k" }],
+        },
+      },
+      {
+        name: "Audio On",
+        priority: 3,
+        meters: [{ metric: "duration", unitSize: 1, rate: 6, round: "ceil" }],
+        conditions: {
+          all: [{ fact: "audio", operator: "equal", value: true }],
+        },
+      },
+      {
+        name: "Audio Off",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
+      },
+    ],
+  },
+  hailuo2_generate: {
+    tiers: [
+      {
+        name: "Basic",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 28, round: "ceil" }],
+      },
+    ],
+  },
+  hailuo3_generate: {
+    tiers: [
+      {
+        name: "4K",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 80, round: "ceil" }],
+        conditions: {
+          all: [{ fact: "output_resolution", operator: "equal", value: "4K" }],
+        },
+      },
+      {
+        name: "2K",
+        priority: 2,
+        meters: [{ metric: "duration", unitSize: 1, rate: 40, round: "ceil" }],
+        conditions: {
+          all: [{ fact: "output_resolution", operator: "equal", value: "2K" }],
+        },
+      },
+      {
+        name: "768P",
+        priority: 3,
+        meters: [{ metric: "duration", unitSize: 1, rate: 20, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "768P" },
+          ],
+        },
+      },
+      {
+        name: "480P",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 12, round: "ceil" }],
+      },
+    ],
+  },
+  kling26_generate: {
+    tiers: [
+      {
+        name: "Audio On",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 12, round: "ceil" }],
+        conditions: {
+          all: [{ fact: "audio", operator: "equal", value: true }],
+        },
+      },
+      {
+        name: "Audio Off",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 6, round: "ceil" }],
+      },
+    ],
+  },
+  kling3_generate: {
+    tiers: [
+      {
+        name: "2160p",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 30, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "2160p" },
+          ],
+        },
+      },
+      {
+        name: "1080p Audio On",
+        priority: 2,
+        meters: [{ metric: "duration", unitSize: 1, rate: 10, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1080p" },
+            { fact: "audio", operator: "equal", value: true },
+          ],
+        },
+      },
+      {
+        name: "1080p Audio Off",
+        priority: 3,
+        meters: [{ metric: "duration", unitSize: 1, rate: 8, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1080p" },
+            { fact: "audio", operator: "equal", value: false },
+          ],
+        },
+      },
+      {
+        name: "720p Audio On",
+        priority: 4,
+        meters: [{ metric: "duration", unitSize: 1, rate: 8, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "720p" },
+            { fact: "audio", operator: "equal", value: true },
+          ],
+        },
+      },
+      {
+        name: "720p Audio Off",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 6, round: "ceil" }],
+      },
+    ],
+  },
+  kling4_generate: {
+    tiers: [
+      {
+        name: "1080p",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 14, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1080p" },
+          ],
+        },
+      },
+      {
+        name: "720p",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 9, round: "ceil" }],
+      },
+    ],
+  },
+  seedancePro_generate: {
+    tiers: [
+      {
+        name: "1080p",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 8, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1080p" },
+          ],
+        },
+      },
+      {
+        name: "720p",
+        priority: 2,
+        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "720p" },
+          ],
+        },
+      },
+      {
+        name: "480p",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 2, round: "ceil" }],
+      },
+    ],
+  },
+  seedanceFast_generate: {
+    tiers: [
+      {
+        name: "1080p",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 8, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1080p" },
+          ],
+        },
+      },
+      {
+        name: "720p",
+        priority: 2,
+        meters: [{ metric: "duration", unitSize: 1, rate: 6, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "720p" },
+          ],
+        },
+      },
+      {
+        name: "480p",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 1, round: "ceil" }],
+      },
+    ],
+  },
+  seedance2Fast_generate: {
+    tiers: [
+      {
+        name: "720p",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 15, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "720p" },
+          ],
+        },
+      },
+      {
+        name: "480p",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 7, round: "ceil" }],
+      },
+    ],
+  },
+  seedance25Flash_generate: {
+    tiers: [
+      {
+        name: "720p",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 19, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "720p" },
+          ],
+        },
+      },
+      {
+        name: "480p",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 9, round: "ceil" }],
+      },
+    ],
+  },
+  flux3_generate: {
+    tiers: [
+      {
+        name: "1080p",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 30, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1080p" },
+          ],
+        },
+      },
+      {
+        name: "720p",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 20, round: "ceil" }],
+      },
+    ],
+  },
+  grokImagine15_generate: {
+    tiers: [
+      {
+        name: "1080p",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 18, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1080p" },
+          ],
+        },
+      },
+      {
+        name: "720p",
+        priority: 2,
+        meters: [{ metric: "duration", unitSize: 1, rate: 12, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "720p" },
+          ],
+        },
+      },
+      {
+        name: "480p",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 8, round: "ceil" }],
+      },
+    ],
+  },
+  seedream45_generate: {
+    tiers: [
+      {
+        name: "4K",
+        priority: 1,
+        credits: 10,
+        conditions: {
+          all: [{ fact: "output_resolution", operator: "equal", value: "4K" }],
+        },
+      },
+      { name: "2K", isDefault: true, credits: 6 },
+    ],
+  },
+  seedream5_generate: {
+    tiers: [
+      {
+        name: "4K",
+        priority: 1,
+        credits: 8,
+        conditions: {
+          all: [{ fact: "output_resolution", operator: "equal", value: "4K" }],
+        },
+      },
+      { name: "2K", isDefault: true, credits: 5 },
+    ],
+  },
+  seedream55_generate: {
+    tiers: [
+      {
+        name: "2K",
+        priority: 1,
+        credits: 10,
+        conditions: {
+          all: [{ fact: "output_resolution", operator: "equal", value: "2K" }],
+        },
+      },
+      {
+        name: "1.5K",
+        priority: 2,
+        credits: 8,
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1.5K" },
+          ],
+        },
+      },
+      { name: "1K", isDefault: true, credits: 6 },
+    ],
+  },
+  flux3Img_generate: {
+    tiers: [
+      {
+        name: "4k",
+        priority: 1,
+        credits: 8,
+        conditions: {
+          all: [{ fact: "output_resolution", operator: "equal", value: "4k" }],
+        },
+      },
+      {
+        name: "2k",
+        priority: 2,
+        credits: 6,
+        conditions: {
+          all: [{ fact: "output_resolution", operator: "equal", value: "2k" }],
+        },
+      },
+      { name: "1k", isDefault: true, credits: 4 },
+    ],
+  },
+  ideogramV4_generate: {
+    tiers: [
+      {
+        name: "High",
+        priority: 1,
+        credits: 6,
+        conditions: {
+          all: [{ fact: "quality", operator: "equal", value: "high" }],
+        },
+      },
+      {
+        name: "Medium",
+        priority: 2,
+        credits: 4,
+        conditions: {
+          all: [{ fact: "quality", operator: "equal", value: "medium" }],
+        },
+      },
+      { name: "Low", isDefault: true, credits: 3 },
+    ],
+  },
+  recraftV4_generate: {
+    tiers: [{ name: "Basic", isDefault: true, credits: 5 }],
+  },
+  recraftV41_generate: {
+    tiers: [{ name: "Basic", isDefault: true, credits: 4 }],
+  },
+  nanoBanana_generate: {
+    tiers: [{ name: "Basic", isDefault: true, credits: 3 }],
+  },
+  nanoBanana21_generate: {
+    tiers: [
+      {
+        name: "4K",
+        priority: 1,
+        credits: 6,
+        conditions: {
+          all: [{ fact: "output_resolution", operator: "equal", value: "4K" }],
+        },
+      },
+      {
+        name: "2K",
+        priority: 2,
+        credits: 5,
+        conditions: {
+          all: [{ fact: "output_resolution", operator: "equal", value: "2K" }],
+        },
+      },
+      { name: "1K", isDefault: true, credits: 4 },
+    ],
+  },
+  gpt25Flare_generate: {
+    tiers: [
+      {
+        name: "Max",
+        priority: 1,
+        credits: 60,
+        conditions: {
+          all: [{ fact: "quality", operator: "equal", value: "max" }],
+        },
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+      },
+      {
+        name: "XHigh",
+        priority: 2,
+        credits: 40,
+        conditions: {
+          all: [{ fact: "quality", operator: "equal", value: "xhigh" }],
+        },
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+      },
+      {
+        name: "4K High",
+        priority: 3,
+        credits: 29,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "4K" },
+            { fact: "quality", operator: "equal", value: "high" },
+          ],
+        },
+      },
+      {
+        name: "4K Medium",
+        priority: 4,
+        credits: 8,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "4K" },
+            { fact: "quality", operator: "equal", value: "medium" },
+          ],
+        },
+      },
+      {
+        name: "4K Low",
+        priority: 5,
+        credits: 4,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "4K" },
+            { fact: "quality", operator: "equal", value: "low" },
+          ],
+        },
+      },
+      {
+        name: "2K High",
+        priority: 6,
+        credits: 16,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "2K" },
+            { fact: "quality", operator: "equal", value: "high" },
+          ],
+        },
+      },
+      {
+        name: "2K Medium",
+        priority: 7,
+        credits: 4,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "2K" },
+            { fact: "quality", operator: "equal", value: "medium" },
+          ],
+        },
+      },
+      {
+        name: "2K Low",
+        priority: 8,
+        credits: 4,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "2K" },
+            { fact: "quality", operator: "equal", value: "low" },
+          ],
+        },
+      },
+      {
+        name: "1K High",
+        priority: 9,
+        credits: 16,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1K" },
+            { fact: "quality", operator: "equal", value: "high" },
+          ],
+        },
+      },
+      {
+        name: "1K Medium",
+        priority: 10,
+        credits: 4,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1K" },
+            { fact: "quality", operator: "equal", value: "medium" },
+          ],
+        },
+      },
+      {
+        name: "1K Low",
+        isDefault: true,
+        credits: 4,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+      },
+    ],
+  },
+  gpt25Sunburst_generate: {
+    tiers: [
+      {
+        name: "Max",
+        priority: 1,
+        credits: 60,
+        conditions: {
+          all: [{ fact: "quality", operator: "equal", value: "max" }],
+        },
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+      },
+      {
+        name: "XHigh",
+        priority: 2,
+        credits: 40,
+        conditions: {
+          all: [{ fact: "quality", operator: "equal", value: "xhigh" }],
+        },
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+      },
+      {
+        name: "4K High",
+        priority: 3,
+        credits: 29,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "4K" },
+            { fact: "quality", operator: "equal", value: "high" },
+          ],
+        },
+      },
+      {
+        name: "4K Medium",
+        priority: 4,
+        credits: 8,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "4K" },
+            { fact: "quality", operator: "equal", value: "medium" },
+          ],
+        },
+      },
+      {
+        name: "4K Low",
+        priority: 5,
+        credits: 4,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "4K" },
+            { fact: "quality", operator: "equal", value: "low" },
+          ],
+        },
+      },
+      {
+        name: "2K High",
+        priority: 6,
+        credits: 16,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "2K" },
+            { fact: "quality", operator: "equal", value: "high" },
+          ],
+        },
+      },
+      {
+        name: "2K Medium",
+        priority: 7,
+        credits: 4,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "2K" },
+            { fact: "quality", operator: "equal", value: "medium" },
+          ],
+        },
+      },
+      {
+        name: "2K Low",
+        priority: 8,
+        credits: 4,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "2K" },
+            { fact: "quality", operator: "equal", value: "low" },
+          ],
+        },
+      },
+      {
+        name: "1K High",
+        priority: 9,
+        credits: 16,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1K" },
+            { fact: "quality", operator: "equal", value: "high" },
+          ],
+        },
+      },
+      {
+        name: "1K Medium",
+        priority: 10,
+        credits: 4,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1K" },
+            { fact: "quality", operator: "equal", value: "medium" },
+          ],
+        },
+      },
+      {
+        name: "1K Low",
+        isDefault: true,
+        credits: 4,
+        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+      },
+    ],
   },
 };

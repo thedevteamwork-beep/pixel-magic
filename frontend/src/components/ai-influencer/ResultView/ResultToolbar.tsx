@@ -1,4 +1,4 @@
-import { BookmarkCheck, Download, Undo2 } from "lucide-react";
+import { BookmarkCheck, Download, Megaphone, Undo2 } from "lucide-react";
 import styles from "./main.module.css";
 
 type ResultToolbarProps = {
@@ -10,9 +10,11 @@ type ResultToolbarProps = {
   onReuse?: () => void;
   /** Saves the portrait on show; left out while there is none. */
   onDownload?: () => void;
+  /** Takes the portrait on show to the marketing studio; left out while there is none. */
+  onMakeAd?: () => void;
 };
 
-export function ResultToolbar({ name, summary, saved, onReuse, onDownload }: ResultToolbarProps) {
+export function ResultToolbar({ name, summary, saved, onReuse, onDownload, onMakeAd }: ResultToolbarProps) {
   return (
     <header className={styles.toolbar}>
       <div className={styles.info}>
@@ -30,6 +32,12 @@ export function ResultToolbar({ name, summary, saved, onReuse, onDownload }: Res
           <button type="button" className={styles.download} onClick={onReuse}>
             <Undo2 size={14} aria-hidden="true" />
             Reuse input
+          </button>
+        )}
+        {onMakeAd && (
+          <button type="button" className={styles.download} onClick={onMakeAd}>
+            <Megaphone size={14} aria-hidden="true" />
+            Make an ad
           </button>
         )}
         {onDownload && (

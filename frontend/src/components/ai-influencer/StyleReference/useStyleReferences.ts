@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MAX_STYLE_NAME_LENGTH, styleNameRules } from "@/components/ai-influencer/constants";
 import { listStyleReferences, saveStyleReference } from "@/lib/ai-influencer/styles";
-import { imageFileError, uploadImage } from "@/lib/ai-influencer/upload";
 import { api } from "@/lib/api/client";
 import { isSessionEnded, messageForError } from "@/lib/generate/messages";
 import { runValidators, trimContent } from "@/lib/validation/validators";
@@ -11,15 +10,15 @@ import type { StyleReference } from "@/types/ai-influencer";
 
 export type LibraryStatus = "loading" | "ready" | "signed-out" | "error";
 
-/** An image picked for a new style, before it is saved. The preview is a browser-local object URL. */
-export type StyleDraft = { file: File; previewUrl: string };
+/** An image picked in the media library for a new style, before it is saved. It is already one of the user's uploads. */
+export type StyleDraft = { uploadId: string; previewUrl: string };
 
-/** The file name without its extension, as a starting name for the style. */
-function nameFromFile(file: File): string {
-  return file.name.replace(/\.[^.]+$/, "").slice(0, MAX_STYLE_NAME_LENGTH);
+/** The photo's name without its extension, as a starting name for the style. */
+function nameFromPhoto(name: string): string {
+  return name.replace(/\.[^.]+$/, "").slice(0, MAX_STYLE_NAME_LENGTH);
 }
 
-/** The user's saved styles, and a new one being added: pick an image, name it, save. */
+/** The user's saved styles, and a new one being added: pick a photo, name it, save. */
 export function useStyleReferences() {
   const [styles, setStyles] = useState<StyleReference[]>([]);
   const [status, setStatus] = useState<LibraryStatus>("loading");
@@ -49,17 +48,13 @@ export function useStyleReferences() {
     }
   }, []);
 
-  const pickFile = useCallback(
-    (file: File) => {
-      const error = imageFileError(file);
-      if (error) {
-        setDraftError(error);
-        return;
-      }
+  const pickPhoto = useCallback(
+    (photo: { uploadId: string; url: string; name: string }) => {
       releasePreview();
-      previewUrl.current = URL.createObjectURL(file);
-      setDraft({ file, previewUrl: previewUrl.current });
-      setName(nameFromFile(file));
+      // A link made in this browser (a file just uploaded) is ours to revoke later; a signed link is not.
+      if (photo.url.startsWith("blob:")) previewUrl.current = photo.url;
+      setDraft({ uploadId: photo.uploadId, previewUrl: photo.url });
+      setName(nameFromPhoto(photo.name));
       setDraftError("");
     },
     [releasePreview],
@@ -78,7 +73,7 @@ export function useStyleReferences() {
     setDraftError("");
   }, [releasePreview]);
 
-  /** Uploads the picked image and saves it as a named style. Resolves to the new style, or null when it failed. */
+  /** Saves the picked image as a named style. Resolves to the new style, or null when it failed. */
   const save = useCallback(async (): Promise<StyleReference | null> => {
     if (!draft || saving) return null;
     const nameError = runValidators(name, styleNameRules);
@@ -89,8 +84,7 @@ export function useStyleReferences() {
     setSaving(true);
     setDraftError("");
     try {
-      const uploadId = await uploadImage(draft.file);
-      const style = await saveStyleReference(api, trimContent(name), uploadId);
+      const style = await saveStyleReference(api, trimContent(name), draft.uploadId);
       setStyles((current) => [style, ...current]);
       discardDraft();
       return style;
@@ -102,5 +96,18 @@ export function useStyleReferences() {
     }
   }, [draft, saving, name, discardDraft]);
 
-  return { styles, status, loadError, draft, name, changeName, draftError, saving, load, pickFile, discardDraft, save };
+  return {
+    styles,
+    status,
+    loadError,
+    draft,
+    name,
+    changeName,
+    draftError,
+    saving,
+    load,
+    pickPhoto,
+    discardDraft,
+    save,
+  };
 }

@@ -4,6 +4,7 @@ import { requireUser } from "../../middlewares/auth.js";
 import { ensureUser } from "../../middlewares/ensureUser.js";
 import { billingRoutes } from "./billing.routes.js";
 import { jobsRoutes } from "./jobs.routes.js";
+import { marketingRoutes } from "./marketing.routes.js";
 import { meRoutes } from "./me.routes.js";
 import { projectsRoutes } from "./projects.routes.js";
 import { uploadsRoutes } from "./uploads.routes.js";
@@ -19,11 +20,13 @@ export function panelRoutes(deps: Deps): Router {
   router.use("/uploads", ...guard);
   router.use("/jobs", ...guard);
   router.use("/projects", ...guard);
+  router.use("/marketing", ...guard);
 
   router.use(meRoutes(deps));
   router.use(billingRoutes(deps));
   router.use(uploadsRoutes(deps));
   router.use(jobsRoutes(deps));
   router.use(projectsRoutes(deps));
+  router.use(marketingRoutes(deps));
   return router;
 }

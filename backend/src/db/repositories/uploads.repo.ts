@@ -1,4 +1,9 @@
 import type { Knex } from "knex";
+import {
+  cursorAtSql,
+  type PageCursor,
+  type WithCursorAt,
+} from "../../services/jobs/cursor.js";
 import type { UploadRow } from "../rows.js";
 import { T } from "../tables.js";
 
@@ -42,4 +47,36 @@ export async function markUploadReady(
     size_bytes: p.size_bytes,
     updated_at: p.now,
   });
+}
+
+/** One page of a user's image uploads ordered by `(created_at, id)`. */
+export async function listUserUploads(
+  db: Db,
+  userId: string,
+  p: {
+    limit: number;
+    before?: PageCursor;
+    order: "asc" | "desc";
+    since?: Date;
+    mimeTypes: readonly string[];
+  },
+): Promise<WithCursorAt<UploadRow>[]> {
+  const query = db(T.uploads)
+    .select("*", db.raw(cursorAtSql("created_at")))
+    .where("user_id", userId)
+    .whereIn("mime_type", p.mimeTypes)
+    .orderBy([
+      { column: "created_at", order: p.order },
+      { column: "id", order: p.order },
+    ])
+    .limit(p.limit);
+  if (p.since) query.where("created_at", ">=", p.since);
+  if (p.before) {
+    const op = p.order === "asc" ? ">" : "<";
+    query.whereRaw(`(created_at, id) ${op} (?::timestamptz, ?)`, [
+      p.before.at,
+      p.before.id,
+    ]);
+  }
+  return query;
 }

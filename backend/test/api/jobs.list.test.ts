@@ -224,6 +224,73 @@ describe("GET /v1/jobs", () => {
     });
   });
 
+  describe("?projectType, ?order and ?since", () => {
+    async function addProject(type: string): Promise<string> {
+      const [row] = await testDb(T.projects)
+        .insert({
+          user_id: userId,
+          type,
+          title: "P",
+          data: JSON.stringify({}),
+        })
+        .returning("*");
+      return row.id;
+    }
+
+    it("projectType lists only jobs in projects of that type", async () => {
+      const influencer = await addProject("ai-influencer");
+      const marketing = await addProject("marketing");
+      const a = await addJob(userId, 1, "queued", influencer);
+      await addJob(userId, 2, "queued", marketing);
+      await addJob(userId, 3);
+      const res = await list("?projectType=ai-influencer");
+      expect(res.status).toBe(200);
+      expect(ids(res)).toEqual([a]);
+    });
+
+    it("order=asc lists oldest first and pages", async () => {
+      const a = await addJob(userId, 1);
+      const b = await addJob(userId, 2);
+      const c = await addJob(userId, 3);
+      const first = await list("?order=asc&limit=2");
+      expect(ids(first)).toEqual([a, b]);
+      const second = await list(
+        `?order=asc&limit=2&cursor=${first.body.nextCursor}`,
+      );
+      expect(ids(second)).toEqual([c]);
+    });
+
+    it("since leaves out older jobs", async () => {
+      await addJob(userId, 1);
+      const b = await addJob(userId, 5);
+      const since = new Date(BASE + 3 * 60_000).toISOString();
+      expect(ids(await list(`?since=${since}`))).toEqual([b]);
+    });
+  });
+
+  it.each(["asc", "desc"] as const)(
+    "pages each job once with microsecond timestamps, order=%s",
+    async (order) => {
+      const made: string[] = [];
+      for (const us of ["123456", "123457", "123458"]) {
+        const id = await addJob(userId, 1);
+        await testDb(T.jobs)
+          .where({ id })
+          .update({ created_at: `2026-03-10 12:00:00.${us}+00` });
+        made.push(id);
+      }
+      const seen: string[] = [];
+      let query = `?limit=1&order=${order}`;
+      for (let i = 0; i < 5; i++) {
+        const res = await list(query);
+        seen.push(...ids(res));
+        if (!res.body.nextCursor) break;
+        query = `?limit=1&order=${order}&cursor=${res.body.nextCursor}`;
+      }
+      expect(seen).toEqual(order === "asc" ? made : [...made].reverse());
+    },
+  );
+
   it("needs a login", async () => {
     const res = await request(createApp(h.deps)).get("/v1/jobs");
     expect(res.status).toBe(401);

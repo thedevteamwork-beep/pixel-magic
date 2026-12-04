@@ -1,8 +1,6 @@
 "use client";
 
 import { Check, CloudUpload } from "lucide-react";
-import { useRef } from "react";
-import { REFERENCE_MIME_TYPES } from "@/constants/image-generator";
 import type { StyleReference } from "@/types/ai-influencer";
 import { Button } from "@/ui/Button";
 import { Media } from "@/ui/Media";
@@ -20,7 +18,8 @@ type StyleLibraryProps = {
   draftError: string;
   saving: boolean;
   onRetry: () => void;
-  onPickFile: (file: File) => void;
+  /** Opens the media library to choose the image for a new style. */
+  onAdd: () => void;
   onNameChange: (name: string) => void;
   onSave: () => void;
   onDiscard: () => void;
@@ -29,26 +28,11 @@ type StyleLibraryProps = {
 
 /** The modal body: an upload tile, the new style being named, and every saved style to pick from. */
 export function StyleLibrary(props: StyleLibraryProps) {
-  const { status, draft, saving, onPickFile } = props;
-  const input = useRef<HTMLInputElement>(null);
+  const { status, draft, saving } = props;
   const canUpload = status !== "signed-out" && !saving;
 
   return (
     <div className={styles.library}>
-      <input
-        ref={input}
-        className={styles.file}
-        type="file"
-        accept={REFERENCE_MIME_TYPES.join(",")}
-        tabIndex={-1}
-        aria-label="Upload a style image"
-        onChange={(event) => {
-          const file = event.currentTarget.files?.[0];
-          if (file) onPickFile(file);
-          event.currentTarget.value = "";
-        }}
-      />
-
       {draft && (
         <NewStyleForm
           draft={draft}
@@ -67,17 +51,12 @@ export function StyleLibrary(props: StyleLibraryProps) {
       )}
 
       <div className={styles.grid}>
-        <button
-          type="button"
-          className={styles.uploadTile}
-          disabled={!canUpload}
-          onClick={() => input.current?.click()}
-        >
+        <button type="button" className={styles.uploadTile} disabled={!canUpload} onClick={props.onAdd}>
           <span className={styles.uploadIcon} aria-hidden="true">
             <CloudUpload size={20} />
           </span>
-          <strong>Upload style</strong>
-          <small>JPEG, PNG or WebP, up to 20 MB</small>
+          <strong>Add a style</strong>
+          <small>From your photos or a new upload</small>
         </button>
 
         {props.styles.map((style) => (
@@ -110,7 +89,7 @@ export function StyleLibrary(props: StyleLibraryProps) {
 
       {status === "loading" && props.styles.length === 0 && <p className={styles.status}>Loading your styles…</p>}
       {status === "ready" && props.styles.length === 0 && !draft && (
-        <p className={styles.status}>No saved styles yet. Upload an image to save your first one.</p>
+        <p className={styles.status}>No saved styles yet. Add an image to save your first one.</p>
       )}
       {status === "signed-out" && <p className={styles.status}>Sign in to save and reuse style references.</p>}
       {status === "error" && (

@@ -112,6 +112,16 @@ export class FakeStorage implements StorageClient {
     );
   }
 
+  async putObject(
+    bucket: string,
+    path: string,
+    body: Buffer,
+    mimeType: string,
+  ): Promise<void> {
+    this.enter("putObject", [bucket, path, body.length, mimeType]);
+    this.putBytes(bucket, path, body, mimeType);
+  }
+
   async copyFromUrl(
     bucket: string,
     path: string,

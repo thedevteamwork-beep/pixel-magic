@@ -13,6 +13,10 @@ export type ErrorCode =
   | "UPLOAD_NOT_READY"
   | "IDEMPOTENCY_KEY_REUSED"
   | "TOO_MANY_ACTIVE_JOBS"
+  | "RATE_LIMITED"
+  | "MARKETING_UNAVAILABLE"
+  | "PROMPT_FAILED"
+  | "PRODUCT_IMPORT_FAILED"
   | "INTERNAL";
 
 export class AppError extends Error {

@@ -1,0 +1,251 @@
+/* The studio page scrolls; the docked composer leaves room at the bottom. The composer writes its real height into
+   --dock-space once docked; this is the first guess. */
+.workspace {
+  --dock-space: 140px;
+  position: relative;
+  width: 100%;
+  min-height: calc(100dvh - var(--header-height));
+  padding-bottom: var(--dock-space);
+}
+
+.workspace:focus {
+  outline: none;
+}
+
+.srOnly {
+  composes: srOnly from "../../../assets/styles/shared.module.css";
+}
+
+/* Templates · My ads at the top right (over the hero's corner on Templates). */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  max-width: 1360px;
+  margin-inline: auto;
+  padding: 8px 32px 0;
+}
+
+.workspace[data-view="templates"] .topbar {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.workspace[data-view="templates"] .tabs {
+  pointer-events: auto;
+}
+
+.tabs {
+  display: flex;
+  gap: 20px;
+  margin-left: auto;
+}
+
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  transition: color 0.15s;
+}
+
+.tabs button:hover {
+  color: var(--foreground);
+}
+
+.tabs button[aria-selected="true"] {
+  border-bottom-color: var(--primary);
+  color: var(--foreground);
+}
+
+.tabs button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.tabs button span {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.adsTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: var(--fs-3xl);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+}
+
+.adsTitle span {
+  color: var(--muted);
+  font-family: var(--font-sans), sans-serif;
+  font-size: var(--fs-md);
+  font-weight: 400;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel {
+  width: 100%;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 120px 16px 40px;
+  text-align: center;
+}
+
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  color: var(--subtle);
+}
+
+.empty strong {
+  font-size: var(--fs-lg);
+  font-weight: 500;
+}
+
+.empty p {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.ads {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  width: 100%;
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 20px 32px 0;
+  list-style: none;
+}
+
+.ad {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.adFrame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+}
+
+.adStatus {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 18px 10px 8px;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--media-ink) 70%, transparent));
+  color: var(--on-media);
+  font-size: var(--fs-xs);
+}
+
+.adFailed {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: 12px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.adTitle {
+  overflow: hidden;
+  color: var(--foreground);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: calc(100dvh - var(--header-height) - var(--dock-space));
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+
+.error button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs button {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .workspace {
+    --dock-space: 100px;
+  }
+
+  .topbar {
+    padding: 4px 12px 0;
+  }
+
+  .workspace[data-view="templates"] .topbar {
+    position: static;
+  }
+
+  .adsTitle {
+    font-size: var(--fs-2xl);
+  }
+
+  .ads {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px 12px 0;
+  }
+
+  .empty {
+    padding-top: 72px;
+  }
+}

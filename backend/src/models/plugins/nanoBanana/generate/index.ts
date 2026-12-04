@@ -1,0 +1,27 @@
+import { defineFalModel, imageUrls } from "../../../falModel.js";
+import { schema } from "./schema.js";
+
+// Ported from Pixelbin's nanoBanana plugin (its fal fallback; Pixelbin tries Vertex AI first).
+const APP = "fal-ai/nano-banana";
+
+export const nanoBananaGenerate = defineFalModel({
+  plugin: "nanoBanana",
+  operation: "generate",
+  schema,
+  // References make it an edit.
+  endpoint: (input) => (imageUrls(input.images).length ? `${APP}/edit` : APP),
+  app: APP,
+  payload: (input) => {
+    const images = imageUrls(input.images);
+    return {
+      prompt: input.prompt,
+      num_images: input.num_images,
+      // fal takes no "auto"; Pixelbin sends 1:1 in its place.
+      aspect_ratio: input.aspect_ratio === "auto" ? "1:1" : input.aspect_ratio,
+      ...(images.length ? { image_urls: images } : {}),
+    };
+  },
+  output: "images",
+  // The mapping prices one image; each extra image costs the same again.
+  pricePerImage: { countField: "num_images" },
+});

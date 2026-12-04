@@ -1,0 +1,167 @@
+/* The hero: eyebrow, fanned sample ads, headline and subtitle, then the composer. */
+/* Its own layer above the explore grid, so the docked composer (inside it) stays over the tiles. */
+.hero {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding: 18px 32px 0;
+  overflow-x: clip;
+  text-align: center;
+}
+
+/* A soft glow behind the fan, like the Image studio's. */
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 520px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 34% 52% at 50% 32%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 75%),
+    radial-gradient(ellipse 26% 40% at 66% 22%, color-mix(in srgb, var(--violet-400) 7%, transparent), transparent 76%);
+}
+
+.eyebrow {
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--subtle);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+}
+
+/* Seven sample ads, about as wide as the composer under them: 9:16 in the middle, cropped towards 3:4 outwards, barely
+   overlapping. Written stronger than the influencer's own sizes so they win. */
+.hero .fan {
+  height: 262px;
+  margin-top: 14px;
+}
+
+.hero .fan li {
+  margin-inline: -4px;
+}
+
+.hero .fan li[data-distance="3"] {
+  width: 116px;
+  height: 156px;
+}
+
+.hero .fan li[data-distance="2"] {
+  width: 132px;
+  height: 184px;
+}
+
+.hero .fan li[data-distance="1"] {
+  width: 136px;
+  height: 224px;
+}
+
+.hero .fan li[data-distance="0"] {
+  width: 158px;
+  height: 258px;
+}
+
+.title {
+  margin: 18px 0 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(30px, 3.2vw, 46px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+}
+
+.subtitle {
+  max-width: 560px;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: var(--fs-md);
+  line-height: 1.6;
+}
+
+.composer {
+  width: 100%;
+  max-width: 1120px;
+  margin-top: 22px;
+}
+
+@media (max-width: 760px) {
+  .hero {
+    padding: 8px 12px 0;
+  }
+
+  /* Phones show the middle five, small enough for a 360 px screen. */
+  .hero .fan {
+    height: 186px;
+    margin-top: 12px;
+  }
+
+  .hero .fan li {
+    margin-inline: -6px;
+  }
+
+  .hero .fan li[data-distance="3"] {
+    display: none;
+  }
+
+  .hero .fan li[data-distance="2"] {
+    width: 60px;
+    height: 98px;
+  }
+
+  .hero .fan li[data-distance="1"] {
+    width: 80px;
+    height: 132px;
+  }
+
+  .hero .fan li[data-distance="0"] {
+    width: 104px;
+    height: 176px;
+  }
+
+  .title {
+    margin-top: 14px;
+    font-size: clamp(26px, 7.4vw, 32px);
+  }
+
+  .subtitle {
+    font-size: var(--fs-sm);
+  }
+
+  .composer {
+    margin-top: 18px;
+  }
+}
+
+/* Short phones: a lower fan and no subtitle, so the composer starts in view. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .hero .fan {
+    height: 150px;
+  }
+
+  .hero .fan li[data-distance="2"] {
+    width: 52px;
+    height: 84px;
+  }
+
+  .hero .fan li[data-distance="1"] {
+    width: 68px;
+    height: 112px;
+  }
+
+  .hero .fan li[data-distance="0"] {
+    width: 86px;
+    height: 144px;
+  }
+
+  .subtitle {
+    display: none;
+  }
+}

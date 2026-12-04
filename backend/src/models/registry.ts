@@ -29,6 +29,34 @@ import { topaz } from "./plugins/topaz/index.js";
 import { veo31Fast } from "./plugins/veo31Fast/index.js";
 import { wan25 } from "./plugins/wan25/index.js";
 import { wan26 } from "./plugins/wan26/index.js";
+import { flux3Img } from "./plugins/flux3Img/index.js";
+import { ideogramV4 } from "./plugins/ideogramV4/index.js";
+import { recraftV4 } from "./plugins/recraftV4/index.js";
+import { recraftV41 } from "./plugins/recraftV41/index.js";
+import { nanoBanana } from "./plugins/nanoBanana/index.js";
+import { nanoBanana21 } from "./plugins/nanoBanana21/index.js";
+import { gpt25Flare } from "./plugins/gpt25Flare/index.js";
+import { gpt25Sunburst } from "./plugins/gpt25Sunburst/index.js";
+import { seedream45 } from "./plugins/seedream45/index.js";
+import { seedream5 } from "./plugins/seedream5/index.js";
+import { seedream55 } from "./plugins/seedream55/index.js";
+import { flux3 } from "./plugins/flux3/index.js";
+import { grokImagine15 } from "./plugins/grokImagine15/index.js";
+import { hailuo2 } from "./plugins/hailuo2/index.js";
+import { hailuo3 } from "./plugins/hailuo3/index.js";
+import { kling26 } from "./plugins/kling26/index.js";
+import { kling3 } from "./plugins/kling3/index.js";
+import { kling4 } from "./plugins/kling4/index.js";
+import { ltx2 } from "./plugins/ltx2/index.js";
+import { wan22 } from "./plugins/wan22/index.js";
+import { wan27 } from "./plugins/wan27/index.js";
+import { veo2 } from "./plugins/veo2/index.js";
+import { veo3Fast } from "./plugins/veo3Fast/index.js";
+import { veo31 } from "./plugins/veo31/index.js";
+import { seedancePro } from "./plugins/seedancePro/index.js";
+import { seedanceFast } from "./plugins/seedanceFast/index.js";
+import { seedance2Fast } from "./plugins/seedance2Fast/index.js";
+import { seedance25Flash } from "./plugins/seedance25Flash/index.js";
 
 /** Every plugin and its operations, like jiraiya's `predictionBackends`. */
 const PLUGINS: Record<string, Record<string, ModelDefinition>> = {
@@ -42,6 +70,17 @@ const PLUGINS: Record<string, Record<string, ModelDefinition>> = {
   qwen3,
   grokImagineImage,
   krea2,
+  flux3Img,
+  ideogramV4,
+  recraftV4,
+  recraftV41,
+  nanoBanana,
+  nanoBanana21,
+  gpt25Flare,
+  gpt25Sunburst,
+  seedream45,
+  seedream5,
+  seedream55,
   // Video
   kling21,
   kling25,
@@ -57,6 +96,23 @@ const PLUGINS: Record<string, Record<string, ModelDefinition>> = {
   pixverse6,
   klingO3Ref,
   kling3MC,
+  flux3,
+  grokImagine15,
+  hailuo2,
+  hailuo3,
+  kling26,
+  kling3,
+  kling4,
+  ltx2,
+  wan22,
+  wan27,
+  veo2,
+  veo3Fast,
+  veo31,
+  seedancePro,
+  seedanceFast,
+  seedance2Fast,
+  seedance25Flash,
   // Upscale
   topaz,
   seedvr,

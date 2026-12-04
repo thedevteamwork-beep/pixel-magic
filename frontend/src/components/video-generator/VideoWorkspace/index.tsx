@@ -14,7 +14,7 @@ import { useLandingMotion } from "@/components/landing/LandingProvider";
 import { api, ApiError } from "@/lib/api/client";
 import type { JobList, JobView, ProjectView } from "@/lib/api/types";
 import { useSignedIn } from "@/lib/auth/useSignedIn";
-import { isSessionEnded, messageForError } from "@/lib/generate/messages";
+import { isSessionEnded, messageForError, OUT_OF_CREDITS_MESSAGE } from "@/lib/generate/messages";
 import { isActiveJob } from "@/lib/image-generator/results";
 import { useIncomingImage } from "@/lib/handoff/useIncomingImage";
 import { jobToVideoResults } from "@/lib/video-generator/models";
@@ -105,8 +105,7 @@ function initialSettings(
 
 function renderError(error: unknown): string {
   if (error instanceof StillRenderingError) return error.message;
-  if (error instanceof ApiError && error.code === "INSUFFICIENT_CREDITS")
-    return "You don’t have enough credits for this. Add credits on the Pricing page, or pick a shorter or smaller video.";
+  if (error instanceof ApiError && error.code === "INSUFFICIENT_CREDITS") return OUT_OF_CREDITS_MESSAGE;
   return messageForError(error);
 }
 
