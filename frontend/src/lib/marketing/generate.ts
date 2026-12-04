@@ -1,3 +1,4 @@
+import { mediaPath } from "@/constants/media";
 import { ApiError } from "@/lib/api/client";
 import type { PublicModel } from "@/lib/api/types";
 import { isSessionEnded, messageForError, OUT_OF_CREDITS_MESSAGE } from "@/lib/generate/messages";
@@ -41,7 +42,7 @@ export function advertisementBody(state: ComposerState, model: PublicModel): Wri
   // The template's own character has no upload until Generate makes one.
   if (avatar && "uploadId" in avatar) body.avatarUploadId = avatar.uploadId;
   const video = galleryTemplate ? galleryVideoUrl(galleryTemplate) : "";
-  if (video) body.templateVideoUrl = video;
+  if (video) body.templateVideoUrl = mediaPath(video);
   return body;
 }
 

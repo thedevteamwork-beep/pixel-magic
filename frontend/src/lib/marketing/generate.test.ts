@@ -1,3 +1,4 @@
+import { mediaPath } from "@/constants/media";
 import { describe, expect, it } from "vitest";
 import { adFormats, galleryTemplates } from "@/components/marketing/templates";
 import { ApiError } from "@/lib/api/client";
@@ -88,7 +89,7 @@ describe("advertisementBody", () => {
 
   it("sends the template video only while a gallery template is applied", () => {
     const templated = applyTemplate(ready, template);
-    expect(advertisementBody(templated, seedance).templateVideoUrl).toBe(galleryVideoUrl(template));
+    expect(advertisementBody(templated, seedance).templateVideoUrl).toBe(mediaPath(galleryVideoUrl(template)));
     expect("templateVideoUrl" in advertisementBody(ready, seedance)).toBe(false);
     expect("templateVideoUrl" in advertisementBody(changeFormat(templated, adFormats[0]), seedance)).toBe(false);
   });

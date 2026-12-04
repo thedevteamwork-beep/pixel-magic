@@ -18,7 +18,7 @@ import {
   groupGallery,
 } from "./gallery";
 
-const BASE = "/media/assets/__marketing-studio";
+const BASE = "http://localhost:3000/media/assets/__marketing-studio";
 
 describe("marketing template data", () => {
   it("has the expected counts", () => {
