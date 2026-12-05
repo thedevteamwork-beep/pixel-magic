@@ -30,6 +30,11 @@ export function yearlySavingsPercent(plans: Plan[]): number | null {
   return best > 0 ? best : null;
 }
 
+/** The Yearly tab's badge. The saving is the best across plans, so it is an upper bound. */
+export function savingsLabel(percent: number): string {
+  return `Save up to ${percent}%`;
+}
+
 /** "1 credit", "1.5 credits", "30 credits". */
 export function creditLabel(n: number): string {
   const value = n.toLocaleString("en-US", { maximumFractionDigits: 2 });
@@ -41,15 +46,18 @@ export function costLabel(range: { min: number; max: number }): string {
   return range.min === range.max ? creditLabel(range.min) : `from ${creditLabel(range.min)}`;
 }
 
+/** One "what your credits buy" line, with the example model it counts. */
+export type PlanExample = { key: string; text: string };
+
 /** What a month of credits buys with each example model, at its lowest price. */
-export function planExamples(credits: number, models: PublicModel[], examples: readonly ExampleModel[]): string[] {
-  const lines: string[] = [];
+export function planExamples(credits: number, models: PublicModel[], examples: readonly ExampleModel[]): PlanExample[] {
+  const lines: PlanExample[] = [];
   for (const example of examples) {
     const model = models.find((m) => m.key === example.key);
     if (!model || model.credits.min <= 0) continue;
     const count = Math.floor(credits / model.credits.min);
     if (count < 1) continue;
-    lines.push(`≈ ${count.toLocaleString("en-US")} ${model.name} ${example.noun}`);
+    lines.push({ key: example.key, text: `≈ ${count.toLocaleString("en-US")} ${model.name} ${example.noun}` });
   }
   return lines;
 }
@@ -60,4 +68,16 @@ export function costRows(models: PublicModel[], kind: ModelKind): CostRow[] {
     .filter((m) => m.kind === kind)
     .sort((a, b) => a.credits.min - b.credits.min || a.name.localeCompare(b.name))
     .map((m) => ({ key: m.key, name: m.name, label: costLabel(m.credits) }));
+}
+
+/** "$0.02/credit": what one credit costs in a pack. Empty when the pack has no credits. */
+export function perCreditLabel(amount: string, credits: number, currency: string): string {
+  if (credits <= 0) return "";
+  const price = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  }).format(Number(amount) / credits);
+  return `${price}/credit`;
 }

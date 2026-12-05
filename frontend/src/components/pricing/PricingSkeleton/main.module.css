@@ -1,0 +1,21 @@
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 24px;
+}
+
+.skeletonCards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  width: 100%;
+  max-width: 940px;
+  margin-top: 32px;
+}
+
+@media (max-width: 900px) {
+  .skeletonCards {
+    grid-template-columns: 1fr;
+  }
+}

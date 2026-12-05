@@ -6,7 +6,9 @@ import {
   costRows,
   creditLabel,
   monthlyAmount,
+  perCreditLabel,
   planExamples,
+  savingsLabel,
   yearlySavingsPercent,
 } from "@/lib/billing/pricing";
 
@@ -103,11 +105,16 @@ describe("planExamples", () => {
   const video = model({ key: "seedance25Flash_generate", name: "Seedance 2.5 Flash", kind: "video", min: 10 });
 
   it("counts what the credits buy", () => {
-    expect(planExamples(200, [image, video], examples)).toEqual(["≈ 100 Nano Banana Pro images", "≈ 20 Seedance 2.5 Flash videos"]);
+    expect(planExamples(200, [image, video], examples)).toEqual([
+      { key: "nanoBananaPro_generate", text: "≈ 100 Nano Banana Pro images" },
+      { key: "seedance25Flash_generate", text: "≈ 20 Seedance 2.5 Flash videos" },
+    ]);
   });
 
   it("skips a missing model", () => {
-    expect(planExamples(200, [image], examples)).toEqual(["≈ 100 Nano Banana Pro images"]);
+    expect(planExamples(200, [image], examples)).toEqual([
+      { key: "nanoBananaPro_generate", text: "≈ 100 Nano Banana Pro images" },
+    ]);
   });
 
   it("skips a model priced at zero", () => {
@@ -132,5 +139,22 @@ describe("costRows", () => {
     );
     expect(rows.map((r) => r.key)).toEqual(["c", "a", "b"]);
     expect(rows[0]).toEqual({ key: "c", name: "C", label: "1 credit" });
+  });
+});
+
+describe("perCreditLabel", () => {
+  it("shows the price of one credit", () => {
+    expect(perCreditLabel("20.00", 1000, "USD")).toBe("$0.02/credit");
+    expect(perCreditLabel("7.00", 36, "USD")).toBe("$0.1944/credit");
+  });
+
+  it("is empty when there are no credits", () => {
+    expect(perCreditLabel("20.00", 0, "USD")).toBe("");
+  });
+});
+
+describe("savingsLabel", () => {
+  it("says the best saving is an upper bound", () => {
+    expect(savingsLabel(14)).toBe("Save up to 14%");
   });
 });

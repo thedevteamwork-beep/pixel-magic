@@ -1,0 +1,59 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 8px;
+  padding: 12px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+}
+
+.barLabel {
+  flex-shrink: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.barNames {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.barTrack {
+  display: flex;
+  gap: 28px;
+  width: max-content;
+  /* One trailing gap, so half the track is exactly one copy and the loop never jumps. */
+  padding-right: 28px;
+  color: var(--muted);
+  font-size: var(--fs-md);
+  white-space: nowrap;
+  animation: drift 60s linear infinite;
+}
+
+.barNames:hover .barTrack {
+  animation-play-state: paused;
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barTrack {
+    animation: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+}

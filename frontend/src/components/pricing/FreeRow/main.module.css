@@ -1,0 +1,38 @@
+.free {
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.freeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.freeText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  color: var(--muted);
+  font-size: var(--fs-md);
+}
+
+.freeText strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.freeStatus {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.freeError {
+  margin-top: 8px;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}

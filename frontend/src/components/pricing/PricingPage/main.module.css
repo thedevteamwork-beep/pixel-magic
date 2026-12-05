@@ -1,0 +1,20 @@
+.pricingPage {
+  display: flex;
+  flex-direction: column;
+  margin: 0 calc(var(--page-gutter) * -1);
+  padding: 40px var(--page-gutter) var(--section-space);
+  background: radial-gradient(
+    ellipse 60% 560px at 50% 0%,
+    color-mix(in srgb, var(--primary) 10%, transparent),
+    transparent
+  );
+}
+
+.title {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(32px, 4.4vw, 60px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-align: center;
+}

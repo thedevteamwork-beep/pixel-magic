@@ -1,0 +1,103 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.card[data-current="true"] {
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.name {
+  font-family: var(--font-display), sans-serif;
+  font-size: var(--fs-2xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.description {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.credits {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: var(--fs-base);
+}
+
+.credits strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.price {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  margin-top: 14px;
+}
+
+.amount {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(28px, 2.4vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.per {
+  color: var(--muted);
+  font-size: var(--fs-base);
+}
+
+.billed {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.action {
+  margin-top: 16px;
+}
+
+.note {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.note a {
+  color: var(--foreground);
+  text-decoration: underline;
+}
+
+.error {
+  margin-top: 10px;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.examples {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  color: var(--subtle);
+  font-size: var(--fs-md);
+}
+
+.examples li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Pinned to the bottom, so the boxes line up across cards whose price lines wrap differently. */
+.includedSlot {
+  margin-top: auto;
+  padding-top: 16px;
+}

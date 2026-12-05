@@ -1,5 +1,6 @@
 import type { PlanChangePreview } from "@/lib/api/billingTypes";
 import { Button } from "@/ui/Button";
+import styles from "./main.module.css";
 
 type ConfirmChangeProps = {
   preview: PlanChangePreview;
@@ -9,14 +10,15 @@ type ConfirmChangeProps = {
   onBack: () => void;
 };
 
+/** What a plan change will do and when, with Confirm and Back. */
 export function ConfirmChange({ preview, pending, error, onConfirm, onBack }: ConfirmChangeProps) {
   const starts = new Date(preview.effectiveAt).toLocaleDateString("en-US", { dateStyle: "medium" });
 
   return (
-    <div className="mt-4 rounded-lg border border-border bg-surface-raised p-4 text-sm">
+    <div className={styles.confirm}>
       <p>{preview.description}</p>
-      <p className="mt-1 text-subtle">Starts {starts}</p>
-      <div className="mt-4 flex gap-2">
+      <p className={styles.confirmDate}>Starts {starts}</p>
+      <div className={styles.confirmActions}>
         <Button size="sm" onClick={onConfirm} disabled={pending}>
           Confirm
         </Button>
@@ -25,7 +27,7 @@ export function ConfirmChange({ preview, pending, error, onConfirm, onBack }: Co
         </Button>
       </div>
       {error && (
-        <p role="alert" className="mt-3 text-xs text-subtle">
+        <p role="alert" className={styles.confirmError}>
           {error}
         </p>
       )}

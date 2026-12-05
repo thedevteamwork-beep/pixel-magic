@@ -1,0 +1,127 @@
+.panel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  max-width: 680px;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.choose {
+  display: flex;
+  flex-direction: column;
+  padding: 20px;
+}
+
+.panelTitle,
+.getTitle {
+  font-family: var(--font-display), sans-serif;
+  font-size: var(--fs-xl);
+  font-weight: 600;
+}
+
+.packs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.pack {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  color: var(--foreground);
+  text-align: left;
+  background: var(--surface-raised);
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.pack:hover {
+  border-color: var(--border-strong);
+}
+
+.pack[aria-checked="true"] {
+  border-color: var(--primary);
+}
+
+.packName {
+  font-size: var(--fs-base);
+  font-weight: 600;
+}
+
+.packRate {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 18px 0 12px;
+}
+
+.totalAmount {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(28px, 2.4vw, 34px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.totalNote {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.packError {
+  margin-top: 10px;
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.get {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-left: 1px solid var(--border);
+}
+
+.getLines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--subtle);
+  font-size: var(--fs-md);
+}
+
+.getLines li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pack {
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .panel {
+    grid-template-columns: 1fr;
+  }
+
+  .get {
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+}

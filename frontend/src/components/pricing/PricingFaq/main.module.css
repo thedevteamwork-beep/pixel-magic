@@ -1,0 +1,25 @@
+.faq {
+  width: 100%;
+  margin-top: var(--section-space);
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.faqTitle {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(26px, 3vw, 40px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+
+.faqList {
+  margin-top: 28px;
+}
+
+.faqAnswer {
+  padding: 0 14px 14px;
+  color: var(--subtle);
+  font-size: var(--fs-md);
+  line-height: 1.6;
+}
