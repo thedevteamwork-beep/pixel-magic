@@ -118,7 +118,7 @@ export function VideoWelcome({ autoplay, onTryExample }: { autoplay: boolean; on
         <Step
           number={1}
           title="Add your idea"
-          text="Describe the scene, or start from a photo, a movement clip or reference images. Pick how at the top of the panel."
+          text="Describe the scene, or start from a photo, a movement clip or reference images. The panel shows what your model takes."
           art={<IdeaArt />}
         />
         <Step

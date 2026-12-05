@@ -166,7 +166,7 @@ const has = (input: Record<string, unknown>, field: string) =>
   Array.isArray(input[field]) && (input[field] as unknown[]).length > 0;
 
 /** The mode a job was made in, from the uploads it sent. */
-function modeOfJob(input: Record<string, unknown>): VideoMode {
+export function modeOfJob(input: Record<string, unknown>): VideoMode {
   if (has(input, VIDEO_FIELDS.clip)) return "motion";
   if (has(input, VIDEO_FIELDS.references)) return "reference";
   return has(input, VIDEO_FIELDS.image) ? "image" : "text";

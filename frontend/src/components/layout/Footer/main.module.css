@@ -1,68 +1,98 @@
+/* A brand glow rising from the bottom of the page, as wide as the window. */
 .footer {
-  margin-top: 44px;
-  padding-bottom: 26px;
+  margin-top: var(--section-space);
+  overflow: hidden;
+  background:
+    radial-gradient(120% 70% at 50% 100%, color-mix(in srgb, var(--primary) 42%, transparent), transparent 75%),
+    linear-gradient(to bottom, transparent 20%, color-mix(in srgb, var(--primary) 14%, transparent));
 }
 
-.footerTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 28px;
-  padding: 30px 0;
+.top {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.3fr) 4fr;
+  gap: 48px;
+  padding: 44px 0 40px;
   border-top: 1px solid var(--border);
 }
 
-.footerTop p {
-  margin: 12px 0 0;
-  font-size: 12px;
+.brand p {
+  max-width: 260px;
+  margin: 16px 0 0;
   color: var(--muted);
+  font-size: var(--fs-md);
+  line-height: 1.6;
 }
 
-.footerTop ul {
-  display: flex;
-  flex-wrap: wrap;
+.columns {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 28px;
+}
+
+.column h2 {
+  margin: 0 0 16px;
+  color: var(--foreground);
+  font-size: var(--fs-2xs);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.column ul {
+  display: grid;
+  gap: 11px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.footerTop nav a {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--subtle);
+.column a {
+  display: inline-block;
+  color: var(--muted);
+  font-size: var(--fs-md);
+  text-decoration: none;
+  transition:
+    color 0.2s,
+    transform 0.2s;
 }
 
-.footer a:hover {
+.column a:hover {
   color: var(--primary);
+  transform: translateX(3px);
 }
 
-.footerBottom {
+.bottom {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 24px;
   padding-top: 20px;
   border-top: 1px solid var(--border);
-  font-size: 10px;
   color: var(--muted);
+  font-size: var(--fs-xs);
 }
 
-.footerBottom p {
+.bottom p {
   margin: 0;
 }
 
-.creditsAccordion {
+.credits {
   gap: 0;
-  max-width: 390px;
+  max-width: 420px;
   margin-left: auto;
   text-align: right;
 }
 
-.creditsItem {
-  max-width: 390px;
+.credits .creditsItem summary {
+  justify-content: flex-end;
+  gap: 6px;
+  color: var(--subtle);
+  font-size: var(--fs-xs);
+  transition: color 0.2s;
+}
+
+.credits .creditsItem summary:hover {
+  color: var(--primary);
 }
 
 .creditsItem p {
@@ -74,24 +104,116 @@
   text-decoration: underline;
 }
 
+.toTop {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--subtle);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.toTop:hover {
+  color: var(--primary);
+}
+
+.toTop svg {
+  transition: transform 0.2s;
+}
+
+.toTop:hover svg {
+  transform: translateY(-2px);
+}
+
+/* The name, big, brightening into the glow and running off the bottom of the page. */
+.wordmark {
+  margin: 36px 0 -0.1em;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(64px, 15.5vw, 250px);
+  font-weight: 600;
+  line-height: 0.8;
+  letter-spacing: -0.065em;
+  text-align: center;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.wordmark span,
+.wordmark em {
+  color: transparent;
+  background-clip: text;
+}
+
+.wordmark span {
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--foreground) 10%, transparent) 15%,
+    color-mix(in srgb, var(--foreground) 80%, transparent)
+  );
+}
+
+.wordmark em {
+  font-family: var(--font-editorial);
+  font-size: 1.08em;
+  font-weight: 400;
+  letter-spacing: var(--editorial-tracking);
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--primary) 20%, transparent) 15%,
+    color-mix(in srgb, var(--primary) 55%, var(--foreground))
+  );
+}
+
+@media (max-width: 1100px) {
+  .top {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 32px;
+  }
+}
+
 @media (max-width: 600px) {
-  .footerTop {
-    align-items: flex-start;
-    flex-direction: column;
-    padding-block: 25px;
+  .top {
+    padding-block: 32px;
   }
-  .footerTop ul {
-    gap: 24px;
+
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .footerBottom {
+
+  .bottom {
     flex-wrap: wrap;
     gap: 16px;
   }
-  .creditsAccordion {
+
+  .credits .creditsItem summary {
+    justify-content: flex-start;
+  }
+
+  .credits {
     order: 3;
     flex-basis: 100%;
     max-width: none;
     margin-left: 0;
     text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .column a,
+  .credits .creditsItem summary,
+  .toTop,
+  .toTop svg {
+    transition: none;
+  }
+
+  .column a:hover,
+  .toTop:hover svg {
+    transform: none;
   }
 }

@@ -16,11 +16,6 @@
   background: var(--surface);
 }
 
-.field {
-  height: 50px;
-  border-radius: 12px;
-}
-
 .fieldTall {
   height: 64px;
   border-radius: 12px;

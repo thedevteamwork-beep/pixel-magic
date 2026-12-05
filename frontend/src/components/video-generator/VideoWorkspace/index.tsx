@@ -17,7 +17,7 @@ import { useSignedIn } from "@/lib/auth/useSignedIn";
 import { isSessionEnded, messageForError, OUT_OF_CREDITS_MESSAGE } from "@/lib/generate/messages";
 import { isActiveJob } from "@/lib/image-generator/results";
 import { useIncomingImage } from "@/lib/handoff/useIncomingImage";
-import { jobToVideoResults } from "@/lib/video-generator/models";
+import { jobToVideoResults, modeOfJob } from "@/lib/video-generator/models";
 import { listVideoProjects, settingsFromProject, uploadFieldsFromProject } from "@/lib/video-generator/projects";
 import {
   captureLastFrame,
@@ -30,9 +30,11 @@ import {
   closestAspectRatio,
   fitSettingsToModel,
   getVideoModel,
-  modeName,
   modelsForMode,
   estimateRenderSeconds,
+  panelFor,
+  sendMode,
+  unusedInputs,
 } from "@/lib/video-generator/settings";
 import type {
   FrameImage,
@@ -74,6 +76,13 @@ type RowSize = "s" | "m" | "l";
 const rowHeights: Record<RowSize, string> = { s: "190px", m: "280px", l: "400px" };
 const MAX_ITEMS = 60;
 const emptyInputs: VideoInputs = { start: null, end: null, references: [], clip: null };
+/** What a model needs besides the prompt, for "Switched to X, which takes …". */
+const takes: Record<VideoMode, string> = {
+  image: "a start image",
+  reference: "reference images",
+  motion: "a motion clip",
+  text: "a prompt alone",
+};
 
 function initialSettings(
   models: readonly VideoModel[],
@@ -83,7 +92,10 @@ function initialSettings(
   hasReferences = false,
 ): VideoSettings {
   const inspiration = videoInspirations.find((item) => item.id === preset);
-  const model = getVideoModel(models, modelId);
+  const asked = getVideoModel(models, modelId);
+  // A template's reference images need a model that takes references.
+  const model =
+    hasReferences && !asked.modes.includes("reference") ? (modelsForMode(models, "reference")[0] ?? asked) : asked;
   const base: VideoSettings = { ...defaultVideoSettings, model: model.id };
   if (!inspiration)
     return fitSettingsToModel(
@@ -177,7 +189,9 @@ function VideoStudio({
     latest.current = { settings, inputs };
   });
   const model = getVideoModel(models, settings.model);
-  const credits = useVideoEstimate(model, settings, inputs);
+  /** The mode a render sends now: an empty panel on a model that can work from text is Text to Video. */
+  const mode = sendMode(model, settings.mode, inputs);
+  const credits = useVideoEstimate(model, { ...settings, mode }, inputs);
 
   const notify = useCallback((text: string, action?: Toast["action"], tone: Toast["tone"] = "info") => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -231,26 +245,53 @@ function VideoStudio({
     setError(null);
   }
 
+  /** The inputs follow the model. Files it can't use stay attached (for switching back) and the notice says so. */
   function changeModel(id: string) {
     const next = getVideoModel(models, id);
-    const { settings: fitted, adjustments } = fitSettingsToModel(latest.current.settings, next);
+    const { settings: current, inputs: attached } = latest.current;
+    const { settings: fitted, adjustments } = fitSettingsToModel(current, next);
     setSettings(fitted);
-    if (adjustments.length) notify(`Switched to ${next.name}. Adjusted to fit: ${adjustments.join(", ")}.`);
+    setInputError("");
+    // Its wording names the inputs, which just changed.
+    setError(null);
+    const unused = unusedInputs(current.mode, next, attached);
+    const plural = unused.length > 1 || Boolean(unused[0]?.endsWith("s"));
+    const notes = [
+      adjustments.length ? `Adjusted to fit: ${adjustments.join(", ")}.` : "",
+      unused.length
+        ? `It doesn’t use your ${unused.join(" or ")}, which ${plural ? "stay" : "stays"} here if you switch back.`
+        : "",
+      attached.start && current.mode !== "motion" && fitted.mode === "motion"
+        ? "Your start image is the character."
+        : "",
+      attached.start && current.mode === "motion" && fitted.mode === "image"
+        ? "Your character is the start image."
+        : "",
+    ].filter(Boolean);
+    if (notes.length) notify(`Switched to ${next.name}. ${notes.join(" ")}`);
   }
 
-  /** A mode the current model can’t do moves to the best model that can, and says so. */
-  function changeMode(mode: VideoMode) {
+  /**
+   * Shows the model's frames, references or motion inputs. When the model takes none of that kind, it moves to the
+   * first model that does, and says so. False when no model takes it.
+   */
+  function changeMode(mode: VideoMode): boolean {
     const current = latest.current.settings;
     setInputError("");
     setError(null);
-    if (getVideoModel(models, current.model).modes.includes(mode)) {
-      setSettings({ ...current, mode });
-      return;
+    const model = getVideoModel(models, current.model);
+    if (model.modes.includes(mode)) {
+      setSettings({ ...current, mode: panelFor(model, mode) });
+      return true;
     }
     const next = modelsForMode(models, mode)[0];
+    if (!next) return false;
     const { settings: fitted, adjustments } = fitSettingsToModel({ ...current, mode }, next);
     setSettings(fitted);
-    notify(`${modeName(mode)} uses ${next.name}${adjustments.length ? `. Adjusted: ${adjustments.join(", ")}` : ""}.`);
+    notify(
+      `Switched to ${next.name}, which takes ${takes[mode]}${adjustments.length ? `. Adjusted: ${adjustments.join(", ")}` : ""}.`,
+    );
+    return true;
   }
 
   function track<T extends { url: string }>(item: T): T {
@@ -362,11 +403,14 @@ function VideoStudio({
     if (!images.length && !clips.length) return false;
     const { settings: current, inputs: attached } = latest.current;
     if (clips.length) {
-      if (current.mode !== "motion") changeMode("motion");
+      if (current.mode !== "motion" && !changeMode("motion")) {
+        notify("None of the models take a video clip. Add an image instead.");
+        return true;
+      }
       void addFiles("clip", clips);
       return true;
     }
-    if (current.mode === "text") changeMode("image");
+    if (current.mode === "text" && !changeMode("image")) return false;
     if (current.mode === "reference") void addFiles("reference", images);
     else if (
       current.mode === "image" &&
@@ -432,14 +476,13 @@ function VideoStudio({
     setInputs((current) => ({ ...current, start: current.end, end: current.start }));
   }
 
-  function applyInspiration(id: string, keepMode = false, message?: string) {
+  function applyInspiration(id: string, message?: string) {
     const inspiration = videoInspirations.find((item) => item.id === id);
     if (!inspiration) return;
     const current = latest.current.settings;
     const { settings: next } = fitSettingsToModel(
       {
         ...current,
-        mode: keepMode ? current.mode : "text",
         prompt: inspiration.prompt,
         aspectRatio: inspiration.aspectRatio,
         duration: inspiration.duration,
@@ -455,7 +498,7 @@ function VideoStudio({
   function surprise() {
     const options = videoInspirations.filter((item) => item.prompt !== settings.prompt);
     const pick = options[Math.floor(Math.random() * options.length)];
-    applyInspiration(pick.id, true, `Here’s an idea: “${pick.title}”.`);
+    applyInspiration(pick.id, `Here’s an idea: “${pick.title}”.`);
   }
 
   /** A render in the feed: a live card while it runs, its videos once done. Failures stay as a card with Retry. */
@@ -569,10 +612,9 @@ function VideoStudio({
           // Each idea can be rendered again (in 1080p, say) with its saved settings and start image.
           const ideaModel = models.find((item) => item.id === project.data.model);
           if (!ideaModel || snapshots.current.has(project.projectId)) continue;
-          const settings = fitSettingsToModel(
-            settingsFromProject(project, { ...defaultVideoSettings, model: ideaModel.id }),
-            ideaModel,
-          ).settings;
+          const saved = settingsFromProject(project, { ...defaultVideoSettings, model: ideaModel.id });
+          // Fitting picks an input panel; a render of the idea keeps the mode it was made in.
+          const settings = { ...fitSettingsToModel(saved, ideaModel).settings, mode: saved.mode };
           snapshots.current.set(project.projectId, {
             request: {
               model: ideaModel,
@@ -610,18 +652,21 @@ function VideoStudio({
             ? { ...idea.request, keys: [job.jobId] }
             : {
                 model: jobModel,
-                settings: fitSettingsToModel(
-                  {
-                    ...defaultVideoSettings,
-                    model: jobModel.id,
-                    prompt,
-                    duration: Number(job.input.duration) || jobModel.durations[0],
-                    resolution: typeof job.input.resolution === "string" ? job.input.resolution : "",
-                    aspectRatio: typeof job.input.aspect_ratio === "string" ? job.input.aspect_ratio : "16:9",
-                    count: 1,
-                  },
-                  jobModel,
-                ).settings,
+                settings: {
+                  ...fitSettingsToModel(
+                    {
+                      ...defaultVideoSettings,
+                      model: jobModel.id,
+                      prompt,
+                      duration: Number(job.input.duration) || jobModel.durations[0],
+                      resolution: typeof job.input.resolution === "string" ? job.input.resolution : "",
+                      aspectRatio: typeof job.input.aspect_ratio === "string" ? job.input.aspect_ratio : "16:9",
+                      count: 1,
+                    },
+                    jobModel,
+                  ).settings,
+                  mode: modeOfJob(job.input),
+                },
                 prompt,
                 uploads: {},
                 keys: [job.jobId],
@@ -643,20 +688,30 @@ function VideoStudio({
     }
     const fitted = fitSettingsToModel(settings, model).settings;
     const prompt = fitted.prompt.trim();
-    const { start, references, clip } = inputs;
+    const { start, end, references, clip } = inputs;
+    const mode = sendMode(model, fitted.mode, inputs);
     const needsPrompt = (message: string) => {
       setError(message);
       promptRef.current?.focus();
     };
-    if (fitted.mode === "text" && !prompt)
-      return needsPrompt("Describe your scene in a few words first, or start from an image.");
-    if (fitted.mode === "image" && !start) return setInputError("Add a start image to animate.");
-    if (fitted.mode === "reference" && !references.length) return setInputError("Add at least one reference image.");
-    if (fitted.mode === "reference" && !prompt)
+    // An end image alone would be dropped without a word: it needs a start to animate from.
+    if (fitted.mode === "image" && model.endFrame && end && !start)
+      return setInputError("Add a start image too. The end image needs one to start from.");
+    if (mode === "text" && !prompt)
+      return needsPrompt(
+        fitted.mode === "image"
+          ? "Describe your scene in a few words, or add a start image."
+          : fitted.mode === "reference"
+            ? "Describe your scene in a few words, or add reference images."
+            : "Describe your scene in a few words first.",
+      );
+    if (mode === "image" && !start) return setInputError("Add a start image to animate.");
+    if (mode === "reference" && !references.length) return setInputError("Add at least one reference image.");
+    if (mode === "reference" && !prompt)
       return needsPrompt("Describe how your references come together, e.g. “@Image1 walks through @Image2…”.");
-    if (fitted.mode === "motion" && !start)
+    if (mode === "motion" && !start)
       return setInputError("Add your character: a photo with the head and body visible.");
-    if (fitted.mode === "motion" && !clip) return setInputError("Add a clip whose movement your character copies.");
+    if (mode === "motion" && !clip) return setInputError("Add a clip whose movement your character copies.");
     if (signedIn === false && !sample) {
       askToSignIn({
         reason: "Create an account or log in to generate your video. Your prompt, images and settings stay right here.",
@@ -670,16 +725,17 @@ function VideoStudio({
     // Files uploaded for an earlier take are reused; new ones are read for upload.
     let uploads: Record<string, RenderUpload[]>;
     try {
-      uploads = await renderUploads(model, fitted.mode, inputs);
+      uploads = await renderUploads(model, mode, inputs);
     } catch {
       setInputError("One of your files couldn’t be read. Please add it again.");
       return;
     }
-    const still = fitted.mode === "reference" ? references[0]?.url : fitted.mode === "text" ? undefined : start?.url;
+    const still = mode === "reference" ? references[0]?.url : mode === "text" ? undefined : start?.url;
     startRender({
       request: {
         model,
-        settings: fitted,
+        // Saved with the video and shown on it: what was made, not which panel was open.
+        settings: { ...fitted, mode },
         prompt,
         uploads,
         // Same prompt and files as the open idea: another take of it. Otherwise a new idea.
@@ -826,7 +882,7 @@ function VideoStudio({
   const continuing = Boolean(
     openIdea &&
     openIdea.project.data.prompt === settings.prompt.trim() &&
-    openIdea.filesKey === inputsKey(model, settings.mode, inputs),
+    openIdea.filesKey === inputsKey(model, mode, inputs),
   );
   const favorites = items.filter((item) => item.favorite).length;
   const visible = filter === "favorites" ? items.filter((item) => item.favorite) : items;
@@ -1036,10 +1092,10 @@ function VideoStudio({
             <li>
               <span>01</span>
               <div>
-                <strong>Pick a mode and a model.</strong>
+                <strong>Pick a model.</strong>
                 <p>
-                  Text to Video, or Image to Video from a start image. The settings adapt to each model: its lengths,
-                  shapes, resolutions and sound.
+                  The panel shows what it takes: a start and end image, reference images or a motion clip. Leave them
+                  empty to make a video from your prompt alone. Lengths, shapes, resolutions and sound adapt too.
                 </p>
               </div>
             </li>
@@ -1047,9 +1103,7 @@ function VideoStudio({
               <span>02</span>
               <div>
                 <strong>Add your inputs and prompt.</strong>
-                <p>
-                  Drop, paste or upload a start image. Then set the duration, shape, resolution and number of videos.
-                </p>
+                <p>Drop, paste or upload your images. Then set the duration, shape, resolution and number of videos.</p>
               </div>
             </li>
             <li>
