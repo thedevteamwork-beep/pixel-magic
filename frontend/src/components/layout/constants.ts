@@ -53,82 +53,75 @@ export const signedInLinks: NavLink[] = [
   { label: "Pricing", href: "/pricing" },
 ];
 
+/**
+ * The site footer. Every link opens a real page, a home page section or a studio with that model picked: add Terms,
+ * Privacy or social links here once those pages exist.
+ */
 export const footerContent: {
   tagline: string;
   columns: FooterColumn[];
-  socials: NavLink[];
-  legal: NavLink[];
+  wordmark: { title: string; accent: string };
   copyright: string;
+  credits: { title: string; source: NavLink; people: string };
+  backToTop: string;
 } = {
-  tagline: "AI image & video studio",
+  tagline: "Images, videos and characters from a few words. Every top model, in one place.",
   columns: [
     {
-      title: "Create",
+      title: "Studios",
       links: [
-        { label: "AI Video", href: "/video" },
-        { label: "AI Image", href: "#ai-image" },
-        { label: "Image to Video", href: "/video" },
+        { label: "Image", href: "/image?model=gpt2_generate" },
+        { label: "Video", href: "/video" },
         { label: "Upscale", href: "/upscale" },
-        { label: "Lip Sync", href: "#lip-sync" },
-        { label: "AI Influencer", href: "/influencer" },
+        { label: "Influencer", href: "/influencer" },
+        { label: "Marketing", href: "/#marketing" },
       ],
     },
     {
       title: "Video models",
       links: [
-        { label: "Kling", href: "#kling" },
-        { label: "Seedance", href: "/video?model=seedance25_generate" },
-        { label: "Veo", href: "#veo" },
-        { label: "Wan", href: "#wan" },
+        { label: "Seedance 2.5", href: "/video?model=seedance25_generate" },
+        { label: "Kling 3.0", href: "/video?model=klingv3_generate" },
+        { label: "Veo 3.1 Fast", href: "/video?model=veo31Fast_generate" },
+        { label: "Sora 2", href: "/video?model=sora2_generate" },
+        { label: "Wan 2.6", href: "/video?model=wan26_generate" },
       ],
     },
     {
       title: "Image models",
       links: [
-        { label: "Flux", href: "#flux" },
-        { label: "Nano Banana", href: "#nano-banana" },
-        { label: "Ideogram", href: "#ideogram" },
+        { label: "GPT Image 2", href: "/image?model=gpt2_generate" },
+        { label: "Nano Banana Pro", href: "/image?model=nanoBananaPro_generate" },
+        { label: "Seedream 5.0 Pro", href: "/image?model=seedream5Pro_generate" },
+        { label: "Flux.2 Pro", href: "/image?model=flux2Pro_generate" },
+        { label: "Topaz Upscale", href: "/upscale" },
       ],
     },
     {
-      title: "Resources",
+      title: "Explore",
       links: [
-        { label: "Blog", href: "#blog" },
-        { label: "Help Center", href: "#help" },
-        { label: "Prompt Guide", href: "#prompt-guide" },
-        { label: "API Docs", href: "#api-docs" },
+        { label: "Templates", href: "/#templates" },
+        { label: "Before and after", href: "/#before-after" },
+        { label: "Community", href: "/#community" },
+        { label: "All models", href: "/#models" },
       ],
     },
     {
-      title: "Company",
+      title: "Account",
       links: [
-        { label: "About", href: "#about" },
         { label: "Pricing", href: "/pricing" },
-        { label: "Careers", href: "#careers" },
-        { label: "Contact", href: "#contact" },
+        { label: "My creations", href: "/creations" },
+        { label: "Account", href: "/account" },
       ],
     },
   ],
-  socials: [
-    { label: "X / Twitter", href: "#x" },
-    { label: "YouTube", href: "#youtube" },
-    { label: "LinkedIn", href: "#linkedin" },
-    { label: "Instagram", href: "#instagram" },
-    { label: "Discord", href: "#discord" },
-  ],
-  legal: [
-    { label: "Help center", href: "#help" },
-    { label: "Terms", href: "#terms" },
-    { label: "Privacy", href: "#privacy" },
-  ],
+  wordmark: { title: "pixel", accent: "magic" },
   // Fixed string: reading the date at render time would make the page dynamic.
-  copyright: "© 2026 Pixel Magic. All rights reserved.",
+  copyright: "© 2026 Pixel Magic",
+  credits: {
+    title: "Preview imagery credits",
+    source: { label: "Pexels", href: "https://www.pexels.com" },
+    people: "Kelly, cottonbro studio, Mikhail Nilov, Lucius Crick, Natalie Bond, Nenyasha Manzvera, and Wayne Lee",
+  },
+  backToTop: "Back to top",
 };
-
-/** In-page anchors for the landing page; the footer uses them too. */
-export const navigationLinks = [
-  { label: "Explore", href: "/#top" },
-  { label: "Templates", href: "/#templates" },
-  { label: "Models", href: "/#models" },
-  { label: "Collections", href: "/#collections" },
-] as const;

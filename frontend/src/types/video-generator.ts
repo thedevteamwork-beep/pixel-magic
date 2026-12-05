@@ -13,6 +13,7 @@ export type VideoResolution = string;
 export type VideoSettings = {
   model: string;
   prompt: string;
+  /** The model's input panel in the studio; a render sends `sendMode` of it (Text to Video when left empty). */
   mode: VideoMode;
   aspectRatio: string;
   resolution: VideoResolution;
@@ -122,8 +123,6 @@ export type VideoModelPresentation = {
 export type VideoModeOption = {
   id: VideoMode;
   name: string;
-  description: string;
-  isNew?: boolean;
 };
 
 export type VideoInspiration = {

@@ -14,77 +14,37 @@ import {
   Plus,
   Search,
   Sparkles,
-  Type,
 } from "lucide-react";
 import { useState, type CSSProperties, type ReactNode } from "react";
-import { videoCounts, videoModes } from "@/components/video-generator/constants";
-import { durationLabel, modeName, modelsForMode, ratioValue, resolutionLabel } from "@/lib/video-generator/settings";
-import type { VideoMode, VideoModel } from "@/types/video-generator";
+import { videoCounts } from "@/components/video-generator/constants";
+import { durationLabel, ratioValue, resolutionLabel } from "@/lib/video-generator/settings";
+import type { VideoModel } from "@/types/video-generator";
 import { Flyout } from "../Flyout";
 import styles from "./main.module.css";
 
-const modeIcons: Record<VideoMode, typeof Type> = {
-  image: ImageIcon,
-  text: Type,
-  motion: PersonStanding,
-  reference: Images,
-};
-
-export function ModeMenu({
-  models,
-  value,
-  onChange,
-}: {
-  models: readonly VideoModel[];
-  value: VideoMode;
-  onChange: (mode: VideoMode) => void;
-}) {
-  const Icon = modeIcons[value];
+/** What a model takes besides the prompt, so people can pick by their inputs. */
+function InputChips({ model }: { model: VideoModel }) {
   return (
-    <Flyout
-      label={`Creation mode: ${modeName(value)}. Change`}
-      placement="below"
-      width="trigger"
-      role="listbox"
-      panelLabel="Creation mode"
-      triggerClassName={styles.modeTrigger}
-      trigger={
-        <>
-          <Icon size={17} aria-hidden="true" />
-          <span>{modeName(value)}</span>
-          <ChevronDown className={styles.chevron} size={16} aria-hidden="true" />
-        </>
-      }
-    >
-      {(close) =>
-        videoModes.map((mode) => {
-          const ModeIcon = modeIcons[mode.id];
-          const count = modelsForMode(models, mode.id).length;
-          return (
-            <button
-              type="button"
-              role="option"
-              key={mode.id}
-              aria-selected={mode.id === value}
-              className={styles.modeOption}
-              onClick={() => {
-                onChange(mode.id);
-                close();
-              }}
-            >
-              <ModeIcon size={18} aria-hidden="true" />
-              <span className={styles.optionCopy}>
-                <strong>{mode.name}</strong>
-                <small>
-                  {mode.description} · {count} {count === 1 ? "model" : "models"}
-                </small>
-              </span>
-              {mode.isNew && <span className={styles.newBadge}>New</span>}
-            </button>
-          );
-        })
-      }
-    </Flyout>
+    <>
+      {model.modes.includes("image") && (
+        <span>
+          <ImageIcon size={11} aria-hidden="true" />
+          {model.endFrame ? "Start & end image" : "Start image"}
+        </span>
+      )}
+      {model.modes.includes("reference") && (
+        <span>
+          <Images size={11} aria-hidden="true" />
+          {model.modes.includes("text") ? "References" : "References required"}
+        </span>
+      )}
+      {model.modes.includes("motion") && (
+        <span>
+          <PersonStanding size={11} aria-hidden="true" />
+          Motion clip
+        </span>
+      )}
+    </>
   );
 }
 
@@ -105,20 +65,17 @@ function ModelTag({ tag }: { tag?: VideoModel["tag"] }) {
 }
 
 export function ModelMenu({
-  models: allModels,
-  mode,
+  models,
   value,
   model,
   onChange,
 }: {
   models: readonly VideoModel[];
-  mode: VideoMode;
   value: string;
   model: VideoModel;
   onChange: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
-  const models = modelsForMode(allModels, mode);
   const search = query.trim().toLowerCase();
   const visible = models.filter((item) => `${item.name} ${item.maker}`.toLowerCase().includes(search));
   const featured = visible.filter((item) => item.tag === "Top" || item.tag === "New");
@@ -159,6 +116,7 @@ export function ModelMenu({
                 Sound
               </span>
             )}
+            <InputChips model={item} />
           </span>
         </span>
         {item.id === value && <Check className={styles.check} size={18} aria-hidden="true" />}
@@ -171,7 +129,7 @@ export function ModelMenu({
       label={`Model: ${model.name}. Change`}
       placement="right"
       width={420}
-      panelLabel={`Models for ${modeName(mode)}`}
+      panelLabel="Models"
       triggerClassName={styles.tile}
       trigger={
         <>
@@ -225,7 +183,6 @@ export function ModelMenu({
               No models match “{query}”.
             </p>
           )}
-          <p className={styles.footnote}>Showing models that support {modeName(mode)}.</p>
         </div>
       )}
     </Flyout>

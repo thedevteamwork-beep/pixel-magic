@@ -10,10 +10,28 @@ import {
   formatEta,
   formatTimecode,
   getVideoModel,
+  inputPanels,
   modelsForMode,
+  panelFor,
   resolutionLabel,
+  sendMode,
+  unusedInputs,
 } from "./settings";
-import { hailuo, kling21, kling3MC, seedance, testModels } from "./testModels";
+import { hailuo, kling21, kling3MC, klingO3Ref, seedance, testModels } from "./testModels";
+
+const frame = { id: "f", url: "blob:f", name: "f.png", mimeType: "image/png", size: 1, source: "upload" as const };
+const still = { ...frame, width: 16, height: 9 };
+const clip = {
+  id: "c",
+  url: "blob:c",
+  name: "c.mp4",
+  mimeType: "video/mp4",
+  size: 1,
+  duration: 5,
+  width: 1,
+  height: 1,
+};
+const none = { start: null, end: null, references: [], clip: null };
 
 describe("video settings", () => {
   it("fits settings to a model and explains every change", () => {
@@ -30,14 +48,15 @@ describe("video settings", () => {
     );
     expect(settings).toMatchObject({
       model: "hailuo23_generate",
-      mode: "text",
+      // Hailuo takes no references: its frames panel shows instead, without a notice.
+      mode: "image",
       duration: 5,
       resolution: "1080p",
       audio: false,
     });
     // Hailuo has no aspect-ratio choice, so the ratio is kept for the next model.
     expect(settings.aspectRatio).toBe("21:9");
-    expect(adjustments).toEqual(["Reference to Video → Text to Video", "15s → 5s", "480p → 1080p", "sound off"]);
+    expect(adjustments).toEqual(["15s → 5s", "480p → 1080p", "sound off"]);
     expect(fitSettingsToModel({ ...defaultVideoSettings, model: seedance.id }, seedance).adjustments).toEqual([]);
   });
 
@@ -56,6 +75,47 @@ describe("video settings", () => {
       "klingO3Ref_generate",
     ]);
     expect(modelsForMode(testModels, "motion").map((model) => model.id)).toEqual(["kling3MC_generate"]);
+  });
+
+  it("shows the inputs each model takes", () => {
+    expect(inputPanels(seedance)).toEqual(["image", "reference"]);
+    expect(inputPanels(hailuo)).toEqual(["image"]);
+    expect(inputPanels(klingO3Ref)).toEqual(["reference"]);
+    expect(inputPanels(kling3MC)).toEqual(["motion"]);
+    expect(panelFor(seedance, "reference")).toBe("reference");
+    expect(panelFor(seedance, "text")).toBe("image");
+    expect(panelFor(hailuo, "reference")).toBe("image");
+    expect(panelFor(klingO3Ref, "image")).toBe("reference");
+    expect(panelFor(kling3MC, "image")).toBe("motion");
+  });
+
+  it("makes an empty panel Text to Video when the model can work from the prompt", () => {
+    expect(sendMode(seedance, "image", none)).toBe("text");
+    expect(sendMode(seedance, "image", { ...none, start: still })).toBe("image");
+    expect(sendMode(seedance, "reference", none)).toBe("text");
+    expect(sendMode(seedance, "reference", { ...none, references: [still] })).toBe("reference");
+    // Frames are kept while references are open, but only the open panel counts.
+    expect(sendMode(seedance, "reference", { ...none, start: still })).toBe("text");
+    // Models that need their inputs stay in their mode, so Generate asks for them.
+    expect(sendMode(klingO3Ref, "reference", none)).toBe("reference");
+    expect(sendMode(kling3MC, "motion", none)).toBe("motion");
+  });
+
+  it("names the attachments a new model can’t use", () => {
+    const frames = { ...none, start: still, end: still };
+    expect(unusedInputs("image", seedance, frames)).toEqual([]);
+    expect(unusedInputs("image", hailuo, frames)).toEqual(["end image"]);
+    expect(unusedInputs("image", klingO3Ref, frames)).toEqual(["start image", "end image"]);
+    // Motion control takes the start image as its character.
+    expect(unusedInputs("image", kling3MC, { ...none, start: still })).toEqual([]);
+    expect(unusedInputs("reference", hailuo, { ...none, references: [still] })).toEqual(["reference images"]);
+    expect(unusedInputs("motion", seedance, { ...none, start: still, clip })).toEqual(["motion clip"]);
+    expect(unusedInputs("motion", klingO3Ref, { ...none, start: still, clip })).toEqual([
+      "character image",
+      "motion clip",
+    ]);
+    // Only what the open panel shows: hidden references aren't mentioned.
+    expect(unusedInputs("image", hailuo, { ...none, references: [still] })).toEqual([]);
   });
 
   it("follows the motion clip’s length within the model’s range", () => {

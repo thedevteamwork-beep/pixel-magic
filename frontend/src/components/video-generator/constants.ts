@@ -1,22 +1,12 @@
 import type { MediaId } from "@/types/landing";
 import type { VideoInspiration, VideoModelPresentation, VideoModeOption, VideoSettings } from "@/types/video-generator";
 
-/** The modes the studio offers, in menu order. A model offers the ones its upload fields allow (see `toVideoModel`). */
+/** What each mode is called on a finished video. A model offers the modes its upload fields allow (see `toVideoModel`). */
 export const videoModes: readonly VideoModeOption[] = [
-  { id: "image", name: "Image to Video", description: "Bring a still to life, from a start to an end frame." },
-  { id: "text", name: "Text to Video", description: "Describe a scene and watch it unfold." },
-  {
-    id: "motion",
-    name: "Motion Control",
-    description: "Copy the movement in a clip onto your character.",
-    isNew: true,
-  },
-  {
-    id: "reference",
-    name: "Reference to Video",
-    description: "Keep characters, products and style consistent.",
-    isNew: true,
-  },
+  { id: "image", name: "Image to Video" },
+  { id: "text", name: "Text to Video" },
+  { id: "motion", name: "Motion Control" },
+  { id: "reference", name: "Reference to Video" },
 ];
 
 /** Display details for the backend's video models, keyed by model key. */

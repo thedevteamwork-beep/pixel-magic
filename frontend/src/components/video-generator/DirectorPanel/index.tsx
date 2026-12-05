@@ -3,10 +3,10 @@
 import { AudioLines, Dices, Info, Layers, LoaderCircle, Sparkles, Timer, VolumeX, WandSparkles, X } from "lucide-react";
 import { useId, type FormEvent, type RefObject } from "react";
 import { MAX_ACTIVE_RENDERS, MAX_VIDEO_PROMPT_LENGTH } from "@/components/video-generator/constants";
-import { effectiveDuration, estimateRenderSeconds, formatEta } from "@/lib/video-generator/settings";
+import { effectiveDuration, estimateRenderSeconds, formatEta, sendMode } from "@/lib/video-generator/settings";
 import type { VideoInputs, VideoMode, VideoModel, VideoSettings } from "@/types/video-generator";
 import { InputsSection, type InputTarget } from "../InputsSection";
-import { ChoiceTile, CountTile, DurationTile, ModelMenu, ModeMenu, RatioShape } from "../PanelMenus";
+import { ChoiceTile, CountTile, DurationTile, ModelMenu, RatioShape } from "../PanelMenus";
 import styles from "./main.module.css";
 
 const resolutionHints: Record<string, string> = {
@@ -63,31 +63,25 @@ export function DirectorPanel(props: DirectorPanelProps) {
   const credits = props.creditsPerVideo === null ? null : props.creditsPerVideo * settings.count;
   const eta = formatEta(estimateRenderSeconds(model, { ...settings, duration }));
   const queueFull = activeRenders >= MAX_ACTIVE_RENDERS;
-  const promptOptional = settings.mode === "image" || settings.mode === "motion";
+  const panel = settings.mode;
+  const mode = sendMode(model, panel, inputs);
+  const promptOptional = mode === "image" || mode === "motion";
   const sound = settings.audio && model.audio;
 
   return (
     <form className={styles.panel} onSubmit={props.onSubmit} aria-label="Video direction" noValidate>
       <div className={styles.scroll}>
-        <div className={styles.stack}>
-          <ModeMenu models={props.models} value={settings.mode} onChange={props.onModeChange} />
-          <ModelMenu
-            models={props.models}
-            mode={settings.mode}
-            value={settings.model}
-            model={model}
-            onChange={props.onModelChange}
-          />
-        </div>
+        <ModelMenu models={props.models} value={settings.model} model={model} onChange={props.onModelChange} />
 
-        {settings.mode !== "text" && (
+        {panel !== "text" && (
           <InputsSection
-            mode={settings.mode}
+            mode={panel}
             model={model}
             inputs={inputs}
             busy={props.inputBusy}
             aspectRatio={settings.aspectRatio}
             error={props.inputError}
+            onModeChange={props.onModeChange}
             onFiles={props.onFiles}
             onRemove={props.onRemove}
             onSwap={props.onSwap}
@@ -113,7 +107,7 @@ export function DirectorPanel(props: DirectorPanelProps) {
               value={settings.prompt}
               maxLength={MAX_VIDEO_PROMPT_LENGTH}
               rows={4}
-              placeholder={placeholders[settings.mode]}
+              placeholder={placeholders[mode]}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? `${id}-error` : undefined}
               onChange={(event) => onChange({ prompt: event.target.value })}
@@ -172,7 +166,7 @@ export function DirectorPanel(props: DirectorPanelProps) {
             model={model}
             value={settings.duration}
             onChange={(value) => onChange({ duration: value })}
-            lockedTo={settings.mode === "motion" && inputs.clip ? duration : undefined}
+            lockedTo={panel === "motion" && inputs.clip ? duration : undefined}
           />
           {model.aspectRatios.length > 0 && (
             <ChoiceTile

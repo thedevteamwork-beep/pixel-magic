@@ -1,6 +1,19 @@
 "use client";
 
-import { ArrowLeftRight, ArrowRight, Crop, Film, ImagePlus, Info, LoaderCircle, Plus, X } from "lucide-react";
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  Crop,
+  Film,
+  ImageIcon,
+  ImagePlus,
+  Images,
+  Info,
+  LoaderCircle,
+  PersonStanding,
+  Plus,
+  X,
+} from "lucide-react";
 import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import {
   CLIP_MIME_TYPES,
@@ -8,24 +21,32 @@ import {
   MAX_CLIP_SECONDS,
   MIN_CLIP_SECONDS,
 } from "@/components/video-generator/constants";
-import { closestAspectRatio, ratioValue } from "@/lib/video-generator/settings";
+import { closestAspectRatio, inputPanels, ratioValue } from "@/lib/video-generator/settings";
 import type { FrameImage, VideoInputs, VideoMode, VideoModel } from "@/types/video-generator";
 import styles from "./main.module.css";
 
 export type InputTarget = "start" | "end" | "reference" | "clip";
+type Panel = Exclude<VideoMode, "text">;
 
 type InputsSectionProps = {
-  mode: Exclude<VideoMode, "text">;
+  mode: Panel;
   model: VideoModel;
   inputs: VideoInputs;
   busy: InputTarget | null;
   aspectRatio: string;
   error: string;
+  onModeChange: (mode: Panel) => void;
   onFiles: (target: InputTarget, files: readonly File[]) => void;
   onRemove: (target: InputTarget, id?: string) => void;
   onSwap: () => void;
   onClear: () => void;
   onMatchRatio: (ratio: string) => void;
+};
+
+const panelTabs: Record<Panel, { label: string; icon: typeof ImageIcon }> = {
+  image: { label: "Frames", icon: ImageIcon },
+  reference: { label: "References", icon: Images },
+  motion: { label: "Motion", icon: PersonStanding },
 };
 
 const imageTypes = FRAME_MIME_TYPES.join(",");
@@ -138,13 +159,45 @@ function DropSlot({
   );
 }
 
+/** For a model that takes either frames or references: it uses one kind per video, so people pick which. */
+function PanelTabs({
+  panels,
+  mode,
+  counts,
+  onChange,
+}: {
+  panels: readonly Panel[];
+  mode: Panel;
+  counts: Record<Panel, number>;
+  onChange: (mode: Panel) => void;
+}) {
+  return (
+    <span className={styles.tabs} role="group" aria-label="What to make the video from">
+      {panels.map((panel) => {
+        const { label, icon: Icon } = panelTabs[panel];
+        return (
+          <button type="button" key={panel} aria-pressed={panel === mode} onClick={() => onChange(panel)}>
+            <Icon size={13} aria-hidden="true" />
+            {label}
+            {panel !== mode && counts[panel] > 0 && <span className={styles.tabCount}>{counts[panel]}</span>}
+          </button>
+        );
+      })}
+    </span>
+  );
+}
+
 function Header({
   title,
+  tabs,
+  optional,
   count,
   onClear,
   canClear,
 }: {
   title: string;
+  tabs?: ReactNode;
+  optional: boolean;
   count?: ReactNode;
   onClear: () => void;
   canClear: boolean;
@@ -152,7 +205,8 @@ function Header({
   return (
     <div className={styles.header}>
       <span className={styles.title}>
-        {title}
+        {tabs ?? title}
+        {optional && <span className={styles.optional}>Optional</span>}
         {count && <span className={styles.count}>{count}</span>}
       </span>
       {canClear && (
@@ -199,6 +253,7 @@ export function InputsSection({
   busy,
   aspectRatio,
   error,
+  onModeChange,
   onFiles,
   onRemove,
   onSwap,
@@ -206,12 +261,32 @@ export function InputsSection({
   onMatchRatio,
 }: InputsSectionProps) {
   const { start, end, references, clip } = inputs;
+  // A model that can work from the prompt alone treats every input as optional.
+  const optional = model.modes.includes("text");
+  const panels = inputPanels(model) as Panel[];
+  const frameCount = (start ? 1 : 0) + (end && model.endFrame ? 1 : 0);
+  const tabs =
+    panels.length > 1 ? (
+      <PanelTabs
+        panels={panels}
+        mode={mode}
+        counts={{ image: frameCount, reference: references.length, motion: 0 }}
+        onChange={onModeChange}
+      />
+    ) : undefined;
 
   if (mode === "image") {
     const mismatched = model.endFrame && start && end && differs(start.width / start.height, end.width / end.height);
+    const keptReferences = panels.includes("reference") ? references.length : 0;
     return (
       <section className={styles.section} aria-label="Frames">
-        <Header title="Frames" onClear={onClear} canClear={Boolean(start || (model.endFrame && end))} />
+        <Header
+          title="Frames"
+          tabs={tabs}
+          optional={optional}
+          onClear={onClear}
+          canClear={Boolean(start || (model.endFrame && end))}
+        />
         <div className={styles.pair} data-single={!model.endFrame}>
           <DropSlot
             title="Start image"
@@ -255,10 +330,26 @@ export function InputsSection({
             </>
           )}
         </div>
-        {!model.endFrame && (
+        {optional && !start && !end ? (
           <p className={styles.hint}>
             <Info size={12} aria-hidden="true" />
-            {model.name} animates from a single start image.
+            No image? Your prompt alone makes the video.
+          </p>
+        ) : (
+          !model.endFrame && (
+            <p className={styles.hint}>
+              <Info size={12} aria-hidden="true" />
+              {model.name} animates from a single start image.
+            </p>
+          )
+        )}
+        {keptReferences > 0 && (
+          <p className={styles.note}>
+            <Info size={13} aria-hidden="true" />
+            <span>
+              Your {keptReferences === 1 ? "reference stays" : `${keptReferences} references stay`} here, but only the
+              frames are sent.
+            </span>
           </p>
         )}
         <RatioNote frame={start} aspectRatio={aspectRatio} model={model} onMatch={onMatchRatio} />
@@ -279,10 +370,13 @@ export function InputsSection({
 
   if (mode === "reference") {
     const over = references.length - model.maxReferences;
+    const keptFrames = panels.includes("image") ? frameCount : 0;
     return (
       <section className={styles.section} aria-label="References">
         <Header
           title="References"
+          tabs={tabs}
+          optional={optional}
           count={`${Math.min(references.length, model.maxReferences)}/${model.maxReferences}`}
           onClear={onClear}
           canClear={references.length > 0}
@@ -334,6 +428,12 @@ export function InputsSection({
             Mention them in your prompt, e.g. “the person in image 1 holds the bottle from image 2”.
           </p>
         )}
+        {keptFrames > 0 && (
+          <p className={styles.note}>
+            <Info size={13} aria-hidden="true" />
+            <span>Your frames stay here, but only the references are sent.</span>
+          </p>
+        )}
         {error && (
           <p className={styles.error} role="alert">
             {error}
@@ -345,7 +445,7 @@ export function InputsSection({
 
   return (
     <section className={styles.section} aria-label="Motion control">
-      <Header title="Motion" onClear={onClear} canClear={Boolean(start || clip)} />
+      <Header title="Motion" tabs={tabs} optional={false} onClear={onClear} canClear={Boolean(start || clip)} />
       <div className={styles.pair}>
         <DropSlot
           title="Character"

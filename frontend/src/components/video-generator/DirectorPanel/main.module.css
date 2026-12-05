@@ -17,10 +17,6 @@
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
 }
-.stack {
-  display: grid;
-  gap: 8px;
-}
 .section {
   display: grid;
   gap: 8px;
