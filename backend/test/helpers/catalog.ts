@@ -4,6 +4,7 @@ import {
   getPlanByName,
 } from "../../src/db/repositories/catalog.repo.js";
 import { seedCatalog } from "../../src/db/seeds/catalog.js";
+import { TEST_CATALOG } from "./testCatalog.js";
 import type { AddonWithCredits, PlanWithCredits } from "../../src/db/rows.js";
 import { T } from "../../src/db/tables.js";
 
@@ -67,7 +68,7 @@ export async function seedTestCatalog(db: Knex): Promise<{
   plans: Record<string, PlanWithCredits>;
   addons: Record<string, AddonWithCredits>;
 }> {
-  await seedCatalog(db);
+  await seedCatalog(db, undefined, TEST_CATALOG);
   const feature = await db(T.features).where({ name: "credits" }).first();
   for (const p of EXTRA_PLANS) {
     const [row] = await db(T.plans)

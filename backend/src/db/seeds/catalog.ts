@@ -31,7 +31,8 @@ export type Catalog = {
 
 const DEFAULT_CURRENCY = "USD";
 
-// TODO(pricing): placeholder names, prices and credits (plans spec §4.1, §11).
+// Yearly amounts are the full year, charged once: $8 a month is $96 a year.
+// A price change is a new row (new name); the old one is archived by seedCatalog.
 export const CATALOG = {
   features: [
     { name: "credits", display: "Credits", description: "Generation credits" },
@@ -47,31 +48,58 @@ export const CATALOG = {
       credits: 50,
     },
     {
-      name: "starter_monthly",
+      name: "starter_monthly_v2",
       display: "Starter",
       description: "For regular creators",
       priority: 1,
       interval: "monthly",
-      amount: "10.00",
-      credits: 500,
+      amount: "9.00",
+      credits: 200,
     },
     {
-      name: "pro_monthly",
+      name: "starter_yearly_v2",
+      display: "Starter",
+      description: "For regular creators, billed yearly",
+      priority: 1,
+      interval: "yearly",
+      amount: "96.00",
+      credits: 200,
+    },
+    {
+      name: "pro_monthly_v2",
       display: "Pro",
       description: "For power users",
       priority: 2,
       interval: "monthly",
-      amount: "30.00",
-      credits: 2000,
+      amount: "19.00",
+      credits: 400,
     },
     {
-      name: "pro_yearly",
+      name: "pro_yearly_v2",
       display: "Pro",
       description: "For power users, billed yearly",
       priority: 2,
       interval: "yearly",
-      amount: "300.00",
-      credits: 2000,
+      amount: "204.00",
+      credits: 400,
+    },
+    {
+      name: "max_monthly_v2",
+      display: "Max",
+      description: "For teams and heavy use",
+      priority: 3,
+      interval: "monthly",
+      amount: "49.00",
+      credits: 1050,
+    },
+    {
+      name: "max_yearly_v2",
+      display: "Max",
+      description: "For teams and heavy use, billed yearly",
+      priority: 3,
+      interval: "yearly",
+      amount: "504.00",
+      credits: 1050,
     },
   ],
   addons: [
@@ -114,7 +142,7 @@ async function assertSamePrice(
 }
 
 /**
- * Upserts by name. Never touches paddle_product_id / paddle_price_id, and
+ * Upserts by name and archives plans that are no longer listed. Never touches paddle_product_id / paddle_price_id, and
  * refuses to re-price a row already registered on Paddle.
  */
 export async function seedCatalog(
@@ -173,6 +201,15 @@ export async function seedCatalog(
         .onConflict(["plan_id", "feature_id"])
         .merge(["quantity"]);
     }
+    // Plans no longer in the catalog stay in the DB (subscriptions and invoices
+    // point at them) but are hidden from new checkouts.
+    await trx(T.plans)
+      .where({ custom: false, archived: false })
+      .whereNotIn(
+        "name",
+        catalog.plans.map((p) => p.name),
+      )
+      .update({ archived: true, updated_at: now });
     for (const a of catalog.addons) {
       const currency = a.currency ?? DEFAULT_CURRENCY;
       await assertSamePrice(trx, T.addons, a.name, {
