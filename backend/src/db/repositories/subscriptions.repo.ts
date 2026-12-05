@@ -178,6 +178,26 @@ export async function listExpiredFreeRows(
   return result;
 }
 
+/** Active paid yearly subscriptions whose period is running at `now`. */
+export async function listActiveYearlyRows(
+  db: Db,
+  now: Date,
+  limit: number,
+): Promise<ActiveSubscription[]> {
+  const rows: SubscriptionRow[] = await db(`${T.subscriptions} as s`)
+    .join(`${T.plans} as p`, "p.id", "s.plan_id")
+    .where({ "s.active": true, "p.interval": "yearly" })
+    .where("p.amount", ">", 0)
+    .where("s.current_period_start", "<=", now)
+    .where("s.current_period_end", ">", now)
+    .orderBy("s.current_period_start")
+    .limit(limit)
+    .select("s.*");
+  const result: ActiveSubscription[] = [];
+  for (const row of rows) result.push((await withPlan(db, row))!);
+  return result;
+}
+
 export async function listPendingCancels(
   db: Db,
   limit: number,

@@ -431,6 +431,29 @@ export const marketingStudioLink: { href: string; filters?: TemplateFilters } = 
 /** 1 · The wide studio cards at the top of the page. */
 export const studioCards: readonly StudioCard[] = [
   {
+    id: "marketing",
+    title: "Marketing Studio",
+    description: "One product photo becomes ads for every channel and size",
+    headline: { title: "Your product.", accent: "Their obsession." },
+    ...marketingStudioLink,
+    artwork: { kind: "clip", asset: "paperWorldFashionFilm" },
+  },
+  {
+    id: "influencer",
+    title: "AI Influencer",
+    description: "Design a character once, then put them anywhere",
+    headline: { title: "Same face.", accent: "Every scene." },
+    href: "/influencer",
+    artwork: {
+      kind: "slides",
+      intervalMs: 2600,
+      slides: [
+        { asset: "maskTiktokModelA", objectPosition: "center 14%" },
+        { asset: "maskTiktokModelB", objectPosition: "center 14%" },
+      ],
+    },
+  },
+  {
     id: "image",
     title: "Image studio",
     description: "A thought or a reference becomes a picture, in any style",
@@ -465,29 +488,6 @@ export const studioCards: readonly StudioCard[] = [
     href: "/upscale",
     badge: "Move to compare",
     artwork: { kind: "compare", asset: "templateIcelandHighlands" },
-  },
-  {
-    id: "influencer",
-    title: "AI Influencer",
-    description: "Design a character once, then put them anywhere",
-    headline: { title: "Same face.", accent: "Every scene." },
-    href: "/influencer",
-    artwork: {
-      kind: "slides",
-      intervalMs: 2600,
-      slides: [
-        { asset: "maskTiktokModelA", objectPosition: "center 14%" },
-        { asset: "maskTiktokModelB", objectPosition: "center 14%" },
-      ],
-    },
-  },
-  {
-    id: "marketing",
-    title: "Marketing Studio",
-    description: "One product photo becomes ads for every channel and size",
-    headline: { title: "Your product.", accent: "Their obsession." },
-    ...marketingStudioLink,
-    artwork: { kind: "clip", asset: "maskTiktokFilm" },
   },
 ];
 
@@ -591,10 +591,20 @@ export const beforeAfterSection = {
   eyebrow: "Before → after",
   heading: { title: "See what", accent: "changes." } satisfies AccentTitle,
   description: "Move across the picture. Every result here started as the photo underneath.",
-  pairMs: 5000,
+  pairMs: 3800,
 };
 
 export const beforeAfterPairs: readonly BeforeAfterPair[] = [
+  {
+    id: "influencer",
+    name: "AI Influencer",
+    note: "Character → campaign-ready creator",
+    before: "templateAfterdarkRef",
+    after: "templateFashionAfterdark",
+    beforeLabel: "Character",
+    afterLabel: "AI Influencer",
+    objectPosition: "center 10%",
+  },
   {
     id: "restyle",
     name: "Restyle a portrait",
@@ -616,10 +626,10 @@ export const beforeAfterPairs: readonly BeforeAfterPair[] = [
   },
   {
     id: "product",
-    name: "Product to campaign",
-    note: "Plain shot → hero ad",
+    name: "Marketing Studio campaign",
+    note: "Product → creator-led campaign",
     before: "templateProductRef",
-    after: "templateProductHero",
+    after: "templateProductCreator",
     beforeLabel: "Your product",
     afterLabel: "Marketing Studio",
   },
@@ -688,7 +698,7 @@ export const influencerPeople: readonly InfluencerPerson[] = [
     scenes: [
       { asset: "templateFashionResort", label: "Resort", objectPosition: "center 6%" },
       { asset: "templatePlusSize", label: "Campaign" },
-      { asset: "templateSwimwearCampaign", label: "Beach" },
+      { asset: "templateProductCreator", label: "Skincare", objectPosition: "55% 50%" },
     ],
   },
   {
@@ -696,7 +706,7 @@ export const influencerPeople: readonly InfluencerPerson[] = [
     name: "Riya",
     reference: "templateCrimsonRef",
     scenes: [
-      { asset: "templateFashionCrimson", label: "Evening", objectPosition: "center 6%" },
+      { asset: "templateSwimwearCampaign", label: "Beach", objectPosition: "center 12%" },
       { asset: "templateBridalEditorial", label: "Bridal" },
       { asset: "templateGhibliSaree", label: "Storybook" },
     ],

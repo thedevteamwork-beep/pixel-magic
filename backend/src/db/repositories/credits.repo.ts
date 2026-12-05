@@ -48,6 +48,43 @@ export async function insertGrant(db: Db, g: NewGrant): Promise<GrantRow> {
   return row;
 }
 
+/**
+ * Like insertGrant for a subscription's monthly grant, but a month that already
+ * has one is skipped (returns null), so a repeated sweep grants nothing twice.
+ */
+export async function insertMonthlyGrant(
+  db: Db,
+  g: NewGrant & { subscription_id: string },
+): Promise<GrantRow | null> {
+  const [row] = await db(T.creditGrants)
+    .insert({
+      user_id: g.user_id,
+      kind: g.kind,
+      subscription_id: g.subscription_id,
+      total: g.total,
+      starts_at: g.starts_at,
+      expires_at: g.expires_at,
+      created_at: g.created_at,
+      updated_at: g.created_at,
+    })
+    .onConflict(
+      db.raw("(subscription_id, starts_at) WHERE subscription_id IS NOT NULL"),
+    )
+    .ignore()
+    .returning("*");
+  if (!row) return null;
+  await db(T.creditLedger).insert({
+    user_id: g.user_id,
+    grant_id: row.id,
+    invoice_id: g.invoice_id ?? null,
+    type: "grant",
+    amount: g.total,
+    note: g.note ?? null,
+    created_at: g.created_at,
+  });
+  return row;
+}
+
 export async function reserveCredits(
   trx: Knex.Transaction,
   p: { userId: string; jobId: string; amount: number; now: Date },

@@ -355,7 +355,7 @@ Also confirm, because these could not be tested locally:
 
 ## Cloud Scheduler
 
-The billing sweep (renews expired Free rows, retries pending Paddle cancels, expires old draft invoices) also logs ERROR for rows it can't fix: active paid rows whose period ended over 7 days ago or that Paddle paused, and Paddle cancels still failing after 24 hours. Alert on those logs. Set up two Cloud Scheduler jobs on the worker service, both with an OIDC token:
+The billing sweep (renews expired Free rows, grants the monthly credits of yearly plans, retries pending Paddle cancels, expires old draft invoices) also logs ERROR for rows it can't fix: active paid rows whose period ended over 7 days ago or that Paddle paused, and Paddle cancels still failing after 24 hours. Alert on those logs. Set up two Cloud Scheduler jobs on the worker service, both with an OIDC token:
 
 - `POST /tasks/reconcile` every 5 minutes (recovers stuck jobs and missed fal webhooks).
 - `POST /tasks/billing-sweep` hourly.

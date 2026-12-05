@@ -5,6 +5,7 @@ import {
   getAction,
   getChangeType,
   paddleInterval,
+  monthIndex,
   planGrantExpiry,
   toCents,
   type ChangeType,
@@ -100,6 +101,32 @@ describe("billing rules", () => {
         60,
       ).toISOString(),
     ).toBe("2026-06-08T01:00:00.000Z");
+  });
+
+  it("yearly plan grant lasts one month, never past the period end", () => {
+    const s = new Date("2026-03-10T00:00:00Z");
+    const e = new Date("2027-03-10T00:00:00Z");
+    const yearly = { ...P.pro_yearly, credit_validity_days: null };
+    expect(planGrantExpiry(yearly, s, e, 60).toISOString()).toBe(
+      "2026-04-10T01:00:00.000Z",
+    );
+    expect(
+      planGrantExpiry(
+        yearly,
+        s,
+        e,
+        60,
+        new Date("2027-02-10T00:00:00Z"),
+      ).toISOString(),
+    ).toBe("2027-03-10T01:00:00.000Z");
+  });
+
+  it("monthIndex counts calendar months from the period start, up to 11", () => {
+    const s = new Date("2026-01-31T00:00:00Z");
+    expect(monthIndex(s, new Date("2026-02-27T00:00:00Z"))).toBe(0);
+    expect(monthIndex(s, new Date("2026-02-28T00:00:00Z"))).toBe(1);
+    expect(monthIndex(s, new Date("2026-12-31T00:00:00Z"))).toBe(11);
+    expect(monthIndex(s, new Date("2030-01-01T00:00:00Z"))).toBe(11);
   });
 
   it("toCents is exact", () => {

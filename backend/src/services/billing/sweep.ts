@@ -8,6 +8,7 @@ import {
 import type { Deps } from "../../deps.js";
 import { addDays, addMonths } from "../../lib/time.js";
 import { cancelReplacedSubscription } from "./paddleCancel.js";
+import { grantMonthlyCredits } from "./monthlyGrants.js";
 import { moveToPlan, StaleSubscriptionError } from "./subscriptions.js";
 
 const BATCH = 500;
@@ -15,6 +16,7 @@ const HOUR_MS = 3_600_000;
 
 export type SweepCounts = {
   freeRenewed: number;
+  monthlyGranted: number;
   cancelsRetried: number;
   cancelsCleared: number;
   draftsExpired: number;
@@ -91,6 +93,7 @@ async function logStuckRows(deps: Deps, now: Date): Promise<number> {
 export async function runBillingSweep(deps: Deps): Promise<SweepCounts> {
   const now = deps.clock.now();
   const freeRenewed = await renewFreeRows(deps, now);
+  const monthlyGranted = await grantMonthlyCredits(deps);
   const { retried, cleared } = await retryPendingCancels(deps, now);
   const draftsExpired = await cancelDraftsBefore(
     deps.db,
@@ -100,6 +103,7 @@ export async function runBillingSweep(deps: Deps): Promise<SweepCounts> {
   const stuck = await logStuckRows(deps, now);
   return {
     freeRenewed,
+    monthlyGranted,
     cancelsRetried: retried,
     cancelsCleared: cleared,
     draftsExpired,

@@ -16,7 +16,7 @@ describe("seedCatalog", () => {
       amount: "300.00",
       interval: "yearly",
       priority: 2,
-      credits: 24000,
+      credits: 2000,
     });
     expect(await getAddonByName(testDb, "credits_1000")).toMatchObject({
       amount: "20.00",

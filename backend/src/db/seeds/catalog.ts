@@ -9,6 +9,7 @@ type CatalogPlan = {
   interval: "monthly" | "yearly";
   amount: string;
   currency?: string;
+  /** Per month. A yearly plan is paid once a year and grants this every month. */
   credits: number;
 };
 
@@ -70,7 +71,7 @@ export const CATALOG = {
       priority: 2,
       interval: "yearly",
       amount: "300.00",
-      credits: 24000,
+      credits: 2000,
     },
   ],
   addons: [

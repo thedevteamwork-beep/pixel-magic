@@ -30,6 +30,7 @@ export type MediaId =
   | "templateWomanRef"
   | "templateJaipur"
   | "templateProductHero"
+  | "templateProductCreator"
   | "templateProductRef"
   | "templateFashionAfterdark"
   | "templateFashionResort"

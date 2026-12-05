@@ -1,5 +1,5 @@
 import type { PlanRow } from "../../db/rows.js";
-import { addDays, addMinutes } from "../../lib/time.js";
+import { addDays, addMinutes, addMonths } from "../../lib/time.js";
 
 export type ChangeType = "new" | "upgrade" | "downgrade" | "cancel" | "same";
 export type Action = "now" | "period_end";
@@ -58,16 +58,36 @@ export function describeAction(to: PlanRow, action: Action): string {
     : `You'll be moved to the ${to.display} plan at the end of your current billing cycle.`;
 }
 
+/**
+ * A yearly plan's credits are per month: each grant lasts one month (never past
+ * the period end), and unused credits expire with it. `monthStart` is the
+ * start of that month's grant.
+ */
 export function planGrantExpiry(
   plan: PlanRow,
   periodStart: Date,
   periodEnd: Date,
   graceMinutes: number,
+  monthStart: Date = periodStart,
 ): Date {
-  const base = plan.credit_validity_days
+  let base = plan.credit_validity_days
     ? addDays(periodStart, plan.credit_validity_days)
     : periodEnd;
+  if (plan.interval === "yearly" && !plan.credit_validity_days) {
+    const monthEnd = addMonths(monthStart, 1);
+    base = monthEnd < periodEnd ? monthEnd : periodEnd;
+  }
   return addMinutes(base, graceMinutes);
+}
+
+/**
+ * The month a yearly subscription is in at `now`: 0 for the first month, up
+ * to 11. Counted from the period start in calendar months.
+ */
+export function monthIndex(periodStart: Date, now: Date): number {
+  let k = 0;
+  while (k < 11 && addMonths(periodStart, k + 1) <= now) k += 1;
+  return k;
 }
 
 export function paddleInterval(plan: PlanRow): "month" | "year" {

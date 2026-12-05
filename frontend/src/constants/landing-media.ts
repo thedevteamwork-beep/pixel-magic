@@ -13,6 +13,7 @@ import templateManRef from "@/assets/images/landing/template-man-reference.jpg";
 import templateWomanRef from "@/assets/images/landing/template-woman-reference.jpg";
 import templateJaipur from "@/assets/images/landing/template-jaipur-v2.jpg";
 import templateProductHero from "@/assets/images/landing/template-product-campaign.jpg";
+import templateProductCreator from "@/assets/images/landing/template-product-creator.png";
 import templateProductRef from "@/assets/images/landing/template-product-reference.jpg";
 import templateFashionAfterdark from "@/assets/images/landing/template-fashion-afterdark-v2.jpg";
 import templateFashionResort from "@/assets/images/landing/template-fashion-resort-v2.jpg";
@@ -265,6 +266,10 @@ export const landingAssets: Record<MediaId, LandingAsset> = {
   templateProductHero: {
     ...bundled(templateProductHero),
     alt: "Premium serum bottle in a luxury clean-beauty campaign",
+  },
+  templateProductCreator: {
+    ...bundled(templateProductCreator),
+    alt: "Skincare creator presenting a serum bottle and dropper in a bright bathroom",
   },
   templateProductRef: {
     ...bundled(templateProductRef),

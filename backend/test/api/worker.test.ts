@@ -19,6 +19,7 @@ describe("worker", () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       freeRenewed: 0,
+      monthlyGranted: 0,
       cancelsRetried: 0,
       cancelsCleared: 0,
       draftsExpired: 0,
