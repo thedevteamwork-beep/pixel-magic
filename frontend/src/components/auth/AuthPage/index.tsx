@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { isSupabaseEnabled } from "@/lib/env";
 import type { AuthMode } from "@/lib/auth/paths";
-import { AuthForm, AuthFormSkeleton } from "./AuthForm";
+import { AuthForm, AuthFormSkeleton } from "../AuthForm";
 import { AuthShell } from "./AuthShell";
 
 export type AuthSearchParams = Promise<Record<string, string | string[] | undefined>>;

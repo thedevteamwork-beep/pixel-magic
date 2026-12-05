@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -67,6 +66,8 @@ import { displayName } from "@/lib/ai-influencer/prompt";
 import { restoreStyle, styleForGenerate, type RestoredStyle } from "@/lib/ai-influencer/styles";
 import { imageFileError, uploadImage } from "@/lib/ai-influencer/upload";
 import { api, ApiError, newIdempotencyKey } from "@/lib/api/client";
+import { useSignInToContinue } from "@/lib/auth/useAuthDialog";
+import { useSignedIn } from "@/lib/auth/useSignedIn";
 import type { JobList, JobView, ProjectView, PublicModel } from "@/lib/api/types";
 import { notifyCreditsChanged } from "@/lib/balance";
 import { imageFieldName } from "@/lib/generate/formFromSchema";
@@ -334,6 +335,8 @@ type InfluencerContextValue = {
   removeProject: (id: string) => Promise<void>;
   /** Loads the next History page. With nothing shown yet (a failed first load), loads the first page. */
   loadMoreProjects: () => Promise<void>;
+  /** Opens sign-in over the page, for History while signed out. */
+  signIn: () => void;
   selectedModel: PublicModel | undefined;
   /** True when the selected model takes the reference photo as input. */
   modelTakesReference: boolean;
@@ -358,8 +361,12 @@ export function InfluencerProvider({
   initialProjectId?: string | null;
   rules?: FieldRules<TextValues>;
 }) {
-  const router = useRouter();
   const [state, dispatch] = useReducer(reducer, initial);
+  const signedIn = useSignedIn();
+  // Signing in happens in a dialog over the page, so everything chosen stays.
+  const askToSignIn = useSignInToContinue(signedIn);
+  /** The latest generate(), to carry on with once signed in. */
+  const generateAgain = useRef<() => void>(() => undefined);
   const controller = useRef<AbortController | null>(null);
   const running = useRef(false);
   const attempt = useRef<Attempt | null>(null);
@@ -388,11 +395,6 @@ export function InfluencerProvider({
     fields.current[key] = node;
   }, []);
 
-  /** Sends the user to sign in, then back to this page. */
-  const signIn = useCallback(() => {
-    router.push(`/sign-in?next=${encodeURIComponent(window.location.pathname + window.location.search)}`);
-  }, [router]);
-
   /** Makes `view` the open project, as the server has it. */
   const keepProject = useCallback((view: ProjectView) => {
     shownProjectId.current = view.projectId;
@@ -412,6 +414,33 @@ export function InfluencerProvider({
       return null;
     }
   }, []);
+
+  /** History couldn't load while signed out; once signed in over the page, it can. */
+  const reloadHistory = useCallback(() => {
+    if (!USE_SAMPLE_PORTRAITS) void loadProjects();
+  }, [loadProjects]);
+
+  /** Opens sign-in over the page; everything on it stays. */
+  const signIn = useCallback(
+    () =>
+      askToSignIn({
+        mode: "sign-in",
+        reason: "Log in to see and keep the influencers you make.",
+        onSignedIn: reloadHistory,
+      }),
+    [askToSignIn, reloadHistory],
+  );
+
+  /** The session ended during a request. */
+  const signInAgain = useCallback(
+    () =>
+      askToSignIn({
+        mode: "sign-in",
+        reason: "You were signed out. Log in again to keep going: your influencer is still here.",
+        onSignedIn: reloadHistory,
+      }),
+    [askToSignIn, reloadHistory],
+  );
 
   /**
    * Fills the left panel from a saved influencer: its options, name, notes and ratio, the face photo it saved (any
@@ -466,12 +495,12 @@ export function InfluencerProvider({
         dispatch({ type: "view", view: "history" });
       } catch (error) {
         if (token !== latest.current) return;
-        if (isSessionEnded(error)) signIn();
+        if (isSessionEnded(error)) signInAgain();
         dispatch({ type: "fail", message: messageForError(error) });
         dispatch({ type: "view", view: "history" });
       }
     },
-    [applyProjectInputs, signIn],
+    [applyProjectInputs, signInAgain],
   );
 
   /** Puts the shown influencer's inputs back in the left panel, undoing edits made since it was made or opened. */
@@ -641,9 +670,13 @@ export function InfluencerProvider({
       return invalid;
     }
     if (running.current) return null;
-    // Generating needs an account. A visitor already known to be signed out goes to sign in before any request.
-    if (projectsStatus === "signed-out") {
-      signIn();
+    // Generating needs an account: a signed-out visitor signs in over the page before any request.
+    if (signedIn === false) {
+      askToSignIn({
+        reason: "Create an account or log in to generate your influencer. Everything you’ve chosen stays right here.",
+        onSignedIn: reloadHistory,
+        resume: () => generateAgain.current(),
+      });
       return null;
     }
 
@@ -772,7 +805,7 @@ export function InfluencerProvider({
         dispatch({ type: "fail", message: error.message });
         return null;
       }
-      if (isSessionEnded(error)) signIn();
+      if (isSessionEnded(error)) signInAgain();
       dispatch({ type: "fail", message: messageForError(error) });
     } finally {
       running.current = false;
@@ -785,8 +818,10 @@ export function InfluencerProvider({
   }, [
     traits,
     rules,
-    projectsStatus,
-    signIn,
+    signedIn,
+    askToSignIn,
+    reloadHistory,
+    signInAgain,
     selectedModel,
     archetypeId,
     projectId,
@@ -799,6 +834,10 @@ export function InfluencerProvider({
     loadProjects,
     finishSample,
   ]);
+
+  useEffect(() => {
+    generateAgain.current = () => void generate();
+  });
 
   const cancel = useCallback(() => {
     controller.current?.abort();
@@ -855,7 +894,7 @@ export function InfluencerProvider({
       try {
         if (!isSampleProject(id)) await deleteInfluencerProject(api, id);
       } catch (error) {
-        if (isSessionEnded(error)) signIn();
+        if (isSessionEnded(error)) signInAgain();
         dispatch({ type: "fail", message: messageForError(error) });
         return;
       }
@@ -863,7 +902,7 @@ export function InfluencerProvider({
       // The open project, including one still loading.
       if (shownProjectId.current === id) forgetProject();
     },
-    [signIn, forgetProject],
+    [signInAgain, forgetProject],
   );
 
   const loadMoreProjects = useCallback(async () => {
@@ -888,6 +927,7 @@ export function InfluencerProvider({
       openProject,
       removeProject,
       loadMoreProjects,
+      signIn,
       selectedModel,
       modelTakesReference,
       referencesUsed,
@@ -908,6 +948,7 @@ export function InfluencerProvider({
       openProject,
       removeProject,
       loadMoreProjects,
+      signIn,
       selectedModel,
       modelTakesReference,
       referencesUsed,

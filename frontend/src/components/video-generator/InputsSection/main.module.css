@@ -25,6 +25,66 @@
   font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
+.optional {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: 400;
+}
+
+.tabs {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+}
+
+.tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+.tabs button:hover {
+  color: var(--foreground);
+}
+
+.tabs button[aria-pressed="true"] {
+  background: var(--surface-raised);
+  color: var(--foreground);
+}
+
+.tabs button[aria-pressed="true"] svg {
+  color: var(--primary);
+}
+
+.tabs button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.tabCount {
+  min-width: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  color: var(--primary);
+  font-size: var(--fs-2xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
 .clear {
   padding: 2px 4px;
   border: 0;
@@ -332,6 +392,9 @@
   .spinner,
   .thumb {
     animation: none;
+  }
+  .tabs button {
+    transition: none;
   }
   .swap:hover {
     transform: none;

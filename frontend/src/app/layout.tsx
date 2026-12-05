@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Instrument_Serif, Inter, Space_Grotesk } from "next/font/google";
+import { AuthDialogProvider } from "@/components/auth/AuthDialog";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { LandingProvider } from "@/components/landing/LandingProvider";
@@ -46,9 +47,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <a className="skip-link" href="#main-content">
             Skip to content
           </a>
-          <SiteChrome header={<Header />} footer={<Footer />}>
-            {children}
-          </SiteChrome>
+          <AuthDialogProvider>
+            <SiteChrome header={<Header />} footer={<Footer />}>
+              {children}
+            </SiteChrome>
+          </AuthDialogProvider>
         </LandingProvider>
       </body>
     </html>

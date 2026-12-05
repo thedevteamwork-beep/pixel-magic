@@ -1,5 +1,12 @@
 import { videoModes } from "@/components/video-generator/constants";
-import type { MotionClip, VideoMode, VideoModel, VideoResult, VideoSettings } from "@/types/video-generator";
+import type {
+  MotionClip,
+  VideoInputs,
+  VideoMode,
+  VideoModel,
+  VideoResult,
+  VideoSettings,
+} from "@/types/video-generator";
 import { resolutionRank } from "./models";
 
 /** The model with this id, else the first: an old link or a removed model still opens the studio. */
@@ -13,6 +20,46 @@ export function modelsForMode(models: readonly VideoModel[], mode: VideoMode): r
 
 export function modeName(mode: VideoMode): string {
   return videoModes.find((option) => option.id === mode)?.name ?? mode;
+}
+
+/** The kinds of input a model takes, as the panel shows them. Empty for a text-only model. */
+export function inputPanels(model: VideoModel): VideoMode[] {
+  return model.modes.filter((mode) => mode !== "text");
+}
+
+/** The input panel to show for this model: the one asked for when it has it, else its first. */
+export function panelFor(model: VideoModel, mode: VideoMode): VideoMode {
+  const panels = inputPanels(model);
+  return panels.includes(mode) ? mode : (panels[0] ?? "text");
+}
+
+/**
+ * The mode a render is made in: the panel's, or Text to Video when the panel is
+ * empty and the model can work from the prompt alone.
+ */
+export function sendMode(
+  model: VideoModel,
+  panel: VideoMode,
+  inputs: Pick<VideoInputs, "start" | "references">,
+): VideoMode {
+  if (!model.modes.includes("text")) return panel;
+  if (panel === "image" && !inputs.start) return "text";
+  if (panel === "reference" && !inputs.references.length) return "text";
+  return panel;
+}
+
+/** What the attachments shown in `panel` are called when `model` can't use them, for a notice. */
+export function unusedInputs(panel: VideoMode, model: VideoModel, inputs: VideoInputs): string[] {
+  const panels = inputPanels(model);
+  const takesStill = panels.includes("image") || panels.includes("motion");
+  const unused: string[] = [];
+  if (panel === "image" && inputs.start && !takesStill) unused.push("start image");
+  if (panel === "image" && inputs.end && !model.endFrame) unused.push("end image");
+  if (panel === "reference" && inputs.references.length && !panels.includes("reference"))
+    unused.push("reference images");
+  if (panel === "motion" && inputs.start && !takesStill) unused.push("character image");
+  if (panel === "motion" && inputs.clip && !panels.includes("motion")) unused.push("motion clip");
+  return unused;
 }
 
 export function nearestDuration(options: readonly number[], value: number): number {
@@ -30,12 +77,9 @@ export function fitSettingsToModel(
   settings: VideoSettings,
   model: VideoModel,
 ): { settings: VideoSettings; adjustments: string[] } {
-  const next = { ...settings, model: model.id };
+  // The panel follows the model without a notice: the inputs it shows are what changed.
+  const next = { ...settings, model: model.id, mode: panelFor(model, settings.mode) };
   const adjustments: string[] = [];
-  if (!model.modes.includes(next.mode)) {
-    adjustments.push(`${modeName(next.mode)} → ${modeName(model.modes[0])}`);
-    next.mode = model.modes[0];
-  }
   if (!model.durations.includes(next.duration)) {
     const duration = nearestDuration(model.durations, next.duration);
     adjustments.push(`${next.duration}s → ${duration}s`);
