@@ -29,28 +29,21 @@ type FooterColumn = {
   links: NavLink[];
 };
 
+/** Studio links shown in the left nav, same for all users. */
 export const headerContent: { links: NavLink[] } = {
   links: [
-    { label: "Explore", href: "/#top" },
     { label: "Image", href: "/image?model=gpt2_generate" },
     { label: "Video", href: "/video" },
-    { label: "Upscale", href: "/upscale" },
     { label: "Influencer", href: "/influencer" },
-    { label: "Templates", href: "/#templates" },
-    { label: "Models", href: "/#models" },
-    { label: "Pricing", href: "/pricing" },
+    { label: "Marketing", href: "/#marketing" },
+    { label: "Upscale", href: "/upscale" },
   ],
 };
 
-/** Links shown in the header once the user is signed in. */
+/** Right-side links shown when signed in, before the account menu. */
 export const signedInLinks: NavLink[] = [
-  { label: "Explore", href: "/#top" },
-  { label: "Image", href: "/image?model=gpt2_generate" },
-  { label: "Video", href: "/video" },
-  { label: "Upscale", href: "/upscale" },
-  { label: "Influencer", href: "/influencer" },
-  { label: "My creations", href: "/creations" },
   { label: "Pricing", href: "/pricing" },
+  { label: "My creations", href: "/creations" },
 ];
 
 /**

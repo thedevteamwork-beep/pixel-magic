@@ -39,6 +39,7 @@ html {
 
 body {
   margin: 0;
+  padding-top: var(--header-height);
   background: var(--background);
   color: var(--foreground);
 }
@@ -90,10 +91,9 @@ button {
 .section-eyebrow {
   margin: 0 0 12px;
   color: var(--primary);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  letter-spacing: 0.02em;
 }
 
 .section-title {
@@ -174,7 +174,7 @@ button {
 
 @media (max-width: 760px) {
   :root {
-    --header-height: 88px;
+    --header-height: 64px;
   }
 }
 
