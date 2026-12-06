@@ -11,6 +11,8 @@ type CatalogPlan = {
   currency?: string;
   /** Per month. A yearly plan is paid once a year and grants this every month. */
   credits: number;
+  /** Display-only "was" price shown struck through next to `amount`. Omit to show no strikethrough. */
+  compareAtAmount?: string;
 };
 
 type CatalogAddon = {
@@ -63,6 +65,7 @@ export const CATALOG = {
       priority: 1,
       interval: "yearly",
       amount: "96.00",
+      compareAtAmount: "134.40",
       credits: 200,
     },
     {
@@ -81,6 +84,7 @@ export const CATALOG = {
       priority: 2,
       interval: "yearly",
       amount: "204.00",
+      compareAtAmount: "285.60",
       credits: 400,
     },
     {
@@ -99,6 +103,7 @@ export const CATALOG = {
       priority: 3,
       interval: "yearly",
       amount: "504.00",
+      compareAtAmount: "705.60",
       credits: 1050,
     },
   ],
@@ -169,6 +174,7 @@ export async function seedCatalog(
           priority: p.priority,
           interval: p.interval,
           amount: p.amount,
+          compare_at_amount: p.compareAtAmount ?? null,
           currency,
           created_at: now,
           updated_at: now,
@@ -180,6 +186,7 @@ export async function seedCatalog(
           "priority",
           "interval",
           "amount",
+          "compare_at_amount",
           "currency",
           "updated_at",
         ])

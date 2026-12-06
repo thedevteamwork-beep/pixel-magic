@@ -49,6 +49,12 @@
   letter-spacing: -0.03em;
 }
 
+.compareAt {
+  color: var(--muted);
+  font-size: var(--fs-lg);
+  text-decoration: line-through;
+}
+
 .per {
   color: var(--muted);
   font-size: var(--fs-base);

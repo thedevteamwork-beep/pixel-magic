@@ -8,6 +8,7 @@ import * as generationConstraints from "./20261103000600_generation_constraints.
 import * as projects from "./20261114000700_projects.js";
 import * as marketingRequests from "./20261127000800_marketing_requests.js";
 import * as monthlyPlanGrants from "./20261205000900_monthly_plan_grants.js";
+import * as planCompareAtAmount from "./20261207001000_plan_compare_at_amount.js";
 
 export interface MigrationEntry {
   name: string;
@@ -26,4 +27,5 @@ export const migrations: readonly MigrationEntry[] = [
   { name: "20261114000700_projects", ...projects },
   { name: "20261127000800_marketing_requests", ...marketingRequests },
   { name: "20261205000900_monthly_plan_grants", ...monthlyPlanGrants },
+  { name: "20261207001000_plan_compare_at_amount", ...planCompareAtAmount },
 ];

@@ -149,6 +149,7 @@ describe("intentPlan", () => {
     description: "",
     interval: "monthly",
     amount,
+    compareAtAmount: null,
     currency: "USD",
     credits: 100,
     creditValidityDays: null,

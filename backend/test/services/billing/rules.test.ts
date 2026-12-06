@@ -27,6 +27,7 @@ function plan(
     priority,
     interval,
     amount,
+    compare_at_amount: null,
     currency: "USD",
     credit_validity_days: null,
     custom: false,

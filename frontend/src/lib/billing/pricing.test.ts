@@ -19,6 +19,7 @@ function plan(p: Partial<Plan>): Plan {
     description: "",
     interval: "monthly",
     amount: "0.00",
+    compareAtAmount: null,
     currency: "USD",
     credits: 0,
     creditValidityDays: null,

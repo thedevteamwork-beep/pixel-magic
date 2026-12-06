@@ -18,6 +18,7 @@ export function catalogRoutes(deps: Deps): Router {
         description: p.description,
         interval: p.interval,
         amount: p.amount,
+        compareAtAmount: p.compare_at_amount,
         currency: p.currency,
         credits: p.credits,
         creditValidityDays: p.credit_validity_days,

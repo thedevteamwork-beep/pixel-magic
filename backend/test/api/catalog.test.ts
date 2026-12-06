@@ -29,6 +29,7 @@ describe("catalog routes", () => {
       description: expect.any(String),
       interval: "monthly",
       amount: "0.00",
+      compareAtAmount: null,
       currency: "USD",
       credits: 50,
       creditValidityDays: null,

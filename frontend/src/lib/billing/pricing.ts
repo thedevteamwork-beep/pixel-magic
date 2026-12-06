@@ -17,6 +17,13 @@ export function monthlyAmount(plan: Plan): string {
   return ((plan.interval === "yearly" ? cents / 12 : cents) / 100).toFixed(2);
 }
 
+/** The struck-through "was" price per month, or `null` when the plan has none. */
+export function compareAtMonthlyAmount(plan: Plan): string | null {
+  if (!plan.compareAtAmount) return null;
+  const cents = toCents(plan.compareAtAmount);
+  return ((plan.interval === "yearly" ? cents / 12 : cents) / 100).toFixed(2);
+}
+
 /** The best whole-percent saving of yearly over monthly billing, or `null` when yearly saves nothing. */
 export function yearlySavingsPercent(plans: Plan[]): number | null {
   let best = 0;

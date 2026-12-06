@@ -13,6 +13,7 @@ export interface PlanRow {
   priority: number;
   interval: "monthly" | "yearly";
   amount: string;
+  compare_at_amount: string | null;
   currency: string;
   credit_validity_days: number | null;
   custom: boolean;

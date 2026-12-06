@@ -11,7 +11,7 @@ export const hero = {
 
 /** The models a plan card counts its credits in, with the icon for each line. */
 export const exampleModels: readonly (ExampleModel & { icon: IconName })[] = [
-  { key: "nanoBananaPro_generate", noun: "images", icon: "image" },
+  { key: "nanoBanana21_generate", noun: "images", icon: "image" },
   { key: "seedance25Flash_generate", noun: "videos", icon: "video" },
 ];
 

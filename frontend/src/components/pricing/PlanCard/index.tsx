@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import type { Account, Plan } from "@/lib/api/billingTypes";
 import { formatMoney } from "@/lib/billing/money";
-import { monthlyAmount, type PlanExample } from "@/lib/billing/pricing";
+import { compareAtMonthlyAmount, monthlyAmount, type PlanExample } from "@/lib/billing/pricing";
 import { Button } from "@/ui/Button";
 import { Icon } from "@/ui/Icon";
 import { ConfirmChange } from "../ConfirmChange";
@@ -64,6 +64,7 @@ export function PlanCard({
   const isCurrent = subscription?.plan === plan.name;
   const nextPlan = isCurrent && subscription?.nextPlan ? plans.find((p) => p.name === subscription.nextPlan) : null;
   const variant = featured ? "primary" : "outline";
+  const compareAt = compareAtMonthlyAmount(plan);
 
   return (
     <li className={styles.card} data-current={isCurrent}>
@@ -73,6 +74,7 @@ export function PlanCard({
         <strong>{plan.credits.toLocaleString("en-US")} credits</strong>/month
       </p>
       <p className={styles.price}>
+        {compareAt && <span className={styles.compareAt}>{formatMoney(compareAt, plan.currency)}</span>}
         <span className={styles.amount}>{formatMoney(monthlyAmount(plan), plan.currency)}</span>
         <span className={styles.per}>/month</span>
       </p>

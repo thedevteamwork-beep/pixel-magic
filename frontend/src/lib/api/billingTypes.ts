@@ -6,6 +6,8 @@ export type Plan = {
   description: string;
   interval: "monthly" | "yearly";
   amount: string;
+  /** The "was" price shown struck through next to `amount`, or `null` for no strikethrough. */
+  compareAtAmount: string | null;
   currency: string;
   credits: number;
   creditValidityDays: number | null;
