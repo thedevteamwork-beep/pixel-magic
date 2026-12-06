@@ -1,13 +1,15 @@
 "use client";
 
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api/client";
 import type { Account, Addon, Plan } from "@/lib/api/billingTypes";
 import { fetchModels } from "@/lib/api/models";
 import type { PublicModel } from "@/lib/api/types";
-import { useAuthDialog } from "@/lib/auth/useAuthDialog";
+import { useAuthDialog, useSignInToContinue } from "@/lib/auth/useAuthDialog";
 import { notifyCreditsChanged } from "@/lib/balance";
 import { planExamples, yearlySavingsPercent } from "@/lib/billing/pricing";
+import { intentPlan, parsePlanName } from "@/lib/billing/purchase";
 import { isSupabaseEnabled } from "@/lib/env";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Button } from "@/ui/Button";
@@ -26,6 +28,8 @@ type Catalog = { plans: Plan[]; addons: Addon[] };
 const isFree = (plan: Plan) => Number(plan.amount) === 0;
 
 export function PricingView() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const openAuth = useAuthDialog();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -37,6 +41,12 @@ export function PricingView() {
   const [message, setMessage] = useState<string | null>(null);
   const [models, setModels] = useState<PublicModel[] | null>(null);
   const [modelsFailed, setModelsFailed] = useState(false);
+  /**
+   * The plan they picked before signing in: from the dialog's resume, or from `?plan=` when Google sign-in left the
+   * page. Its checkout starts by itself once their account loads.
+   */
+  const [intent, setIntent] = useState<string | null>(() => parsePlanName(searchParams.get("plan")));
+  const signInToContinue = useSignInToContinue(signedIn ?? null);
 
   /** Bumped by "Try again" to re-run a load effect. */
   const [attempt, setAttempt] = useState(0);
@@ -93,6 +103,27 @@ export function PricingView() {
     [loadAccount],
   );
 
+  const signInFor = useCallback(
+    (plan: Plan) =>
+      signInToContinue({
+        reason: `Create an account or log in to get ${plan.display}.`,
+        next: `/pricing?plan=${plan.name}`,
+        resume: () => setIntent(plan.name),
+      }),
+    [signInToContinue],
+  );
+
+  const currentPlan = account?.subscription.plan ?? null;
+  const pickedPlan = catalog ? intentPlan(intent, catalog.plans, currentPlan) : null;
+  // A choice that can't open checkout (their plan already, Free, or a plan that is gone) is dropped once we know their
+  // plan, so it can't start a checkout later on.
+  if (intent !== null && catalog !== null && account !== null && pickedPlan === null) setIntent(null);
+
+  // Once the choice is used or dropped, take `?plan=` out of the address so a reload doesn't repeat it.
+  useEffect(() => {
+    if (intent === null && searchParams.has("plan")) router.replace("/pricing", { scroll: false });
+  }, [intent, searchParams, router]);
+
   const costTable = (
     <CostTable
       models={models}
@@ -133,8 +164,9 @@ export function PricingView() {
   const showYearly = catalog.plans.some((p) => p.interval === "yearly" && !isFree(p));
   const showOneTime = catalog.addons.length > 0;
   const subscription = account?.subscription ?? null;
-  const onPaidPlan = subscription !== null && subscription.plan !== freePlan?.name;
-  const wanted = pickedTab ?? (onPaidPlan ? subscription.interval : "monthly");
+  const onFreePlan = freePlan !== null && subscription?.plan === freePlan.name;
+  const onPaidPlan = subscription !== null && !onFreePlan;
+  const wanted = pickedTab ?? pickedPlan?.interval ?? (onPaidPlan ? subscription.interval : "monthly");
   const tab: PricingTab =
     (wanted === "yearly" && !showYearly) || (wanted === "one-time" && !showOneTime) ? "monthly" : wanted;
 
@@ -187,7 +219,14 @@ export function PricingView() {
                 signedIn={Boolean(signedIn)}
                 examples={models ? planExamples(plan.credits, models, exampleModels) : []}
                 featured={plan.name === featured}
-                onFreePlan={subscription?.plan === freePlan?.name}
+                onFreePlan={onFreePlan}
+                autoStart={signedIn === true && account !== null && plan.name === pickedPlan?.name}
+                onAutoStarted={() => {
+                  // Stay on this plan's tab while its checkout opens.
+                  setPickedTab(plan.interval);
+                  setIntent(null);
+                }}
+                onSignIn={() => signInFor(plan)}
                 onDone={onDone}
               />
             ))}

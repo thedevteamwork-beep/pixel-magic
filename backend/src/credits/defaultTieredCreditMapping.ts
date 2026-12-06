@@ -3,12 +3,17 @@ import type { TieredCreditMapping } from "./tieredCredits.js";
 // The mapping used when TIERED_CREDIT_MAPPING is not set. Every model needs an
 // entry: startup prices every job a model can take and stops on a gap.
 //
-// Rates are Pixelbin's production TIERED_CREDIT_MAPPING for the same models
-// (its keys are display names, e.g. "NanoBananaPro"; ours are model keys).
-// Pixelbin also gives its default tier conditions; here the default is the
-// unconditional fallback, so those were dropped (the other tiers cover the
+// Credits come from the list price in model_rates.xlsx (credits tab, 6 Dec 2026):
+// list price / $0.034 per credit, rounded up under 5 credits and to the nearest
+// credit from 5 on. Video is credits per second; a tier that covers several
+// sheet rows takes the highest, so no variant sells below its sheet price.
+// GPT Image 2: the tier is the text-to-image price and each reference image adds
+// the edit-minus-text-to-image difference. GPT Image 2.5 Sunburst has only edit
+// rows in the sheet, so its tier is the edit price and references are not metered.
+// Not in the sheet, so still on the earlier Pixelbin rates: fluxSchnell, sora2,
+// seedvr, veo2, veo3Fast, nanoBanana and gpt25Flare.
+// The default is the unconditional fallback tier (the other tiers cover the
 // remaining values, which startup checks by pricing every job).
-// fluxSchnell has no Pixelbin entry and keeps a flat 1 credit per image.
 // Facts a tier tests come from each model's `billing` in its plugin.
 export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
   fluxSchnell_generate: {
@@ -36,7 +41,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 20,
+            rate: 8,
             round: "ceil",
           },
         ],
@@ -48,7 +53,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "4K",
         priority: 1,
-        credits: 8,
+        credits: 7,
         conditions: {
           all: [
             {
@@ -85,7 +90,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2K",
         priority: 2,
-        credits: 4,
+        credits: 3,
         conditions: {
           any: [
             {
@@ -99,7 +104,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1K",
         priority: 3,
-        credits: 4,
+        credits: 2,
         conditions: {
           any: [
             {
@@ -113,7 +118,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "0.5K",
         isDefault: true,
-        credits: 4,
+        credits: 2,
       },
     ],
   },
@@ -122,12 +127,12 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "4K High",
         priority: 1,
-        credits: 29,
+        credits: 12,
         meters: [
           {
             metric: "images",
             unitSize: 1,
-            rate: 1.5,
+            rate: 0,
             round: "ceil",
           },
         ],
@@ -149,12 +154,12 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "4K Medium",
         priority: 2,
-        credits: 8,
+        credits: 3,
         meters: [
           {
             metric: "images",
             unitSize: 1,
-            rate: 1.5,
+            rate: 1,
             round: "ceil",
           },
         ],
@@ -176,12 +181,12 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "4K Low",
         priority: 3,
-        credits: 4,
+        credits: 1,
         meters: [
           {
             metric: "images",
             unitSize: 1,
-            rate: 1.5,
+            rate: 0,
             round: "ceil",
           },
         ],
@@ -203,12 +208,12 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2K High",
         priority: 4,
-        credits: 16,
+        credits: 7,
         meters: [
           {
             metric: "images",
             unitSize: 1,
-            rate: 1.5,
+            rate: 0,
             round: "ceil",
           },
         ],
@@ -230,12 +235,12 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2K Medium",
         priority: 5,
-        credits: 4,
+        credits: 2,
         meters: [
           {
             metric: "images",
             unitSize: 1,
-            rate: 1.5,
+            rate: 0,
             round: "ceil",
           },
         ],
@@ -257,12 +262,12 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2K Low",
         priority: 6,
-        credits: 4,
+        credits: 1,
         meters: [
           {
             metric: "images",
             unitSize: 1,
-            rate: 1.5,
+            rate: 0,
             round: "ceil",
           },
         ],
@@ -284,12 +289,12 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1K High",
         priority: 7,
-        credits: 16,
+        credits: 6,
         meters: [
           {
             metric: "images",
             unitSize: 1,
-            rate: 1.5,
+            rate: 0,
             round: "ceil",
           },
         ],
@@ -311,12 +316,12 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1K Medium",
         priority: 8,
-        credits: 4,
+        credits: 2,
         meters: [
           {
             metric: "images",
             unitSize: 1,
-            rate: 1.5,
+            rate: 0,
             round: "ceil",
           },
         ],
@@ -338,12 +343,12 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1K Low",
         isDefault: true,
-        credits: 4,
+        credits: 1,
         meters: [
           {
             metric: "images",
             unitSize: 1,
-            rate: 1.5,
+            rate: 0,
             round: "ceil",
           },
         ],
@@ -355,7 +360,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1K",
         priority: 1,
-        credits: 6,
+        credits: 2,
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "1K" }],
         },
@@ -363,14 +368,14 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1.5K",
         priority: 2,
-        credits: 8,
+        credits: 2,
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1.5K" },
           ],
         },
       },
-      { name: "2K", isDefault: true, credits: 10 },
+      { name: "2K", isDefault: true, credits: 3 },
     ],
   },
   flux2Pro_generate: {
@@ -378,7 +383,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2K",
         priority: 1,
-        credits: 6,
+        credits: 3,
         conditions: {
           any: [
             {
@@ -392,7 +397,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1K",
         isDefault: true,
-        credits: 4,
+        credits: 2,
       },
     ],
   },
@@ -401,7 +406,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2k",
         priority: 1,
-        credits: 5,
+        credits: 3,
         conditions: {
           any: [
             {
@@ -415,7 +420,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1k",
         isDefault: true,
-        credits: 3,
+        credits: 2,
       },
     ],
   },
@@ -424,7 +429,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2K",
         priority: 1,
-        credits: 5,
+        credits: 3,
         conditions: {
           any: [
             {
@@ -438,7 +443,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1K",
         isDefault: true,
-        credits: 4,
+        credits: 2,
       },
     ],
   },
@@ -447,7 +452,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "Large",
         priority: 1,
-        credits: 5,
+        credits: 2,
         conditions: {
           all: [
             {
@@ -461,7 +466,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "Medium",
         isDefault: true,
-        credits: 3,
+        credits: 2,
       },
     ],
   },
@@ -474,7 +479,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 3,
+            rate: 2,
             round: "ceil",
           },
         ],
@@ -495,7 +500,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 5,
+            rate: 3,
             round: "ceil",
           },
         ],
@@ -511,7 +516,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 30,
+            rate: 12,
             round: "ceil",
           },
         ],
@@ -532,7 +537,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 12,
+            rate: 5,
             round: "ceil",
           },
         ],
@@ -558,7 +563,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 8,
+            rate: 4,
             round: "ceil",
           },
         ],
@@ -584,7 +589,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 9,
+            rate: 4,
             round: "ceil",
           },
         ],
@@ -610,7 +615,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 6,
+            rate: 3,
             round: "ceil",
           },
         ],
@@ -626,7 +631,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 58,
+            rate: 14,
             round: "ceil",
           },
         ],
@@ -652,7 +657,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 97,
+            rate: 23,
             round: "ceil",
           },
         ],
@@ -678,7 +683,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 26,
+            rate: 7,
             round: "ceil",
           },
         ],
@@ -704,7 +709,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 43,
+            rate: 11,
             round: "ceil",
           },
         ],
@@ -730,7 +735,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 12,
+            rate: 3,
             round: "ceil",
           },
         ],
@@ -756,7 +761,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 19,
+            rate: 5,
             round: "ceil",
           },
         ],
@@ -782,7 +787,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 6,
+            rate: 2,
             round: "ceil",
           },
         ],
@@ -808,7 +813,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 9,
+            rate: 3,
             round: "ceil",
           },
         ],
@@ -824,7 +829,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 18,
+            rate: 5,
             round: "ceil",
           },
         ],
@@ -850,7 +855,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 30,
+            rate: 7,
             round: "ceil",
           },
         ],
@@ -876,7 +881,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 9,
+            rate: 2,
             round: "ceil",
           },
         ],
@@ -902,7 +907,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 14,
+            rate: 4,
             round: "ceil",
           },
         ],
@@ -996,7 +1001,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 2.5,
+            rate: 3,
             round: "ceil",
           },
         ],
@@ -1004,20 +1009,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
     ],
   },
   hailuo23_generate: {
-    tiers: [
-      {
-        name: "Basic",
-        isDefault: true,
-        meters: [
-          {
-            metric: "duration",
-            unitSize: 1,
-            rate: 35,
-            round: "ceil",
-          },
-        ],
-      },
-    ],
+    // fal charges a flat price per generation, whatever the length.
+    tiers: [{ name: "Basic", isDefault: true, credits: 14 }],
   },
   wan25_generate: {
     tiers: [
@@ -1028,7 +1021,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 11,
+            rate: 5,
             round: "ceil",
           },
         ],
@@ -1049,7 +1042,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 8,
+            rate: 3,
             round: "ceil",
           },
         ],
@@ -1070,7 +1063,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 4,
+            rate: 2,
             round: "ceil",
           },
         ],
@@ -1086,7 +1079,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 10,
+            rate: 5,
             round: "ceil",
           },
         ],
@@ -1107,7 +1100,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 7,
+            rate: 3,
             round: "ceil",
           },
         ],
@@ -1139,7 +1132,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 12,
+            rate: 5,
             round: "ceil",
           },
         ],
@@ -1160,7 +1153,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 6,
+            rate: 3,
             round: "ceil",
           },
         ],
@@ -1181,7 +1174,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 3,
+            rate: 2,
             round: "ceil",
           },
         ],
@@ -1197,7 +1190,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 8,
+            rate: 4,
             round: "ceil",
           },
         ],
@@ -1223,7 +1216,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 6,
+            rate: 3,
             round: "ceil",
           },
         ],
@@ -1249,7 +1242,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 4,
+            rate: 2,
             round: "ceil",
           },
         ],
@@ -1275,7 +1268,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 3,
+            rate: 2,
             round: "ceil",
           },
         ],
@@ -1301,7 +1294,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 3,
+            rate: 2,
             round: "ceil",
           },
         ],
@@ -1327,7 +1320,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 3,
+            rate: 2,
             round: "ceil",
           },
         ],
@@ -1353,7 +1346,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 3,
+            rate: 2,
             round: "ceil",
           },
         ],
@@ -1379,7 +1372,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "duration",
             unitSize: 1,
-            rate: 2,
+            rate: 1,
             round: "ceil",
           },
         ],
@@ -1393,7 +1386,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2160p",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 30, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 12, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "2160p" },
@@ -1403,7 +1396,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1080p Audio On",
         priority: 2,
-        meters: [{ metric: "duration", unitSize: 1, rate: 10, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 5, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1080p" },
@@ -1414,7 +1407,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1080p Audio Off",
         priority: 3,
-        meters: [{ metric: "duration", unitSize: 1, rate: 8, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1080p" },
@@ -1425,7 +1418,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p Audio On",
         priority: 4,
-        meters: [{ metric: "duration", unitSize: 1, rate: 8, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "720p" },
@@ -1436,7 +1429,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p Audio Off",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 6, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 3, round: "ceil" }],
       },
     ],
   },
@@ -1445,7 +1438,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "Basic",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 11, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 5, round: "ceil" }],
       },
     ],
   },
@@ -1458,7 +1451,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "512MP",
         priority: 1,
-        credits: 85,
+        credits: 40,
         conditions: {
           any: [
             {
@@ -1472,7 +1465,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "96MP",
         priority: 2,
-        credits: 20,
+        credits: 9,
         conditions: {
           any: [
             {
@@ -1486,7 +1479,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "48MP",
         priority: 3,
-        credits: 10,
+        credits: 5,
         conditions: {
           any: [
             {
@@ -1497,7 +1490,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           ],
         },
       },
-      { name: "24MP", isDefault: true, credits: 5 },
+      { name: "24MP", isDefault: true, credits: 3 },
     ],
   },
   seedvr_upscale: {
@@ -1554,10 +1547,10 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
     tiers: [{ name: "Basic", isDefault: true, credits: 1 }],
   },
   recraftCreative_upscale: {
-    tiers: [{ name: "Basic", isDefault: true, credits: 13 }],
+    tiers: [{ name: "Basic", isDefault: true, credits: 7 }],
   },
   ideogram_upscale: {
-    tiers: [{ name: "Basic", isDefault: true, credits: 3 }],
+    tiers: [{ name: "Basic", isDefault: true, credits: 2 }],
   },
   // Ported from Pixelbin's jiraiya plugins. Rates come from Pixelbin's
   // TIERED_CREDIT_MAPPING where it has the model; the rest are proposals.
@@ -1566,7 +1559,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2160p",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 14, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 7, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "2160p" },
@@ -1576,7 +1569,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1440p",
         priority: 2,
-        meters: [{ metric: "duration", unitSize: 1, rate: 7, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1440p" },
@@ -1586,7 +1579,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1080p",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 2, round: "ceil" }],
       },
     ],
   },
@@ -1595,7 +1588,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 6, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 3, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "720p" },
@@ -1605,7 +1598,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "580p",
         priority: 2,
-        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 2, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "580p" },
@@ -1615,7 +1608,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "480p",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 3, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 2, round: "ceil" }],
       },
     ],
   },
@@ -1624,7 +1617,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1080p",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 9, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 5, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1080p" },
@@ -1634,7 +1627,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 6, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 3, round: "ceil" }],
       },
     ],
   },
@@ -1669,7 +1662,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "4k Audio On",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 12, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 18, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "4k" },
@@ -1680,7 +1673,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "4k Audio Off",
         priority: 2,
-        meters: [{ metric: "duration", unitSize: 1, rate: 8, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 12, round: "ceil" }],
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "4k" }],
         },
@@ -1688,7 +1681,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "Audio On",
         priority: 3,
-        meters: [{ metric: "duration", unitSize: 1, rate: 6, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 12, round: "ceil" }],
         conditions: {
           all: [{ fact: "audio", operator: "equal", value: true }],
         },
@@ -1696,7 +1689,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "Audio Off",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 6, round: "ceil" }],
       },
     ],
   },
@@ -1705,7 +1698,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "Basic",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 28, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 3, round: "ceil" }],
       },
     ],
   },
@@ -1714,7 +1707,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "4K",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 80, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 5, round: "ceil" }],
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "4K" }],
         },
@@ -1722,7 +1715,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2K",
         priority: 2,
-        meters: [{ metric: "duration", unitSize: 1, rate: 40, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "2K" }],
         },
@@ -1730,7 +1723,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "768P",
         priority: 3,
-        meters: [{ metric: "duration", unitSize: 1, rate: 20, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 2, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "768P" },
@@ -1740,7 +1733,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "480P",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 12, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 2, round: "ceil" }],
       },
     ],
   },
@@ -1749,7 +1742,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "Audio On",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 12, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 5, round: "ceil" }],
         conditions: {
           all: [{ fact: "audio", operator: "equal", value: true }],
         },
@@ -1757,7 +1750,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "Audio Off",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 6, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 3, round: "ceil" }],
       },
     ],
   },
@@ -1766,7 +1759,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2160p",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 30, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 12, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "2160p" },
@@ -1776,7 +1769,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1080p Audio On",
         priority: 2,
-        meters: [{ metric: "duration", unitSize: 1, rate: 10, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 5, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1080p" },
@@ -1787,7 +1780,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1080p Audio Off",
         priority: 3,
-        meters: [{ metric: "duration", unitSize: 1, rate: 8, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1080p" },
@@ -1798,7 +1791,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p Audio On",
         priority: 4,
-        meters: [{ metric: "duration", unitSize: 1, rate: 8, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "720p" },
@@ -1809,7 +1802,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p Audio Off",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 6, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 3, round: "ceil" }],
       },
     ],
   },
@@ -1818,7 +1811,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1080p",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 14, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 7, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1080p" },
@@ -1828,7 +1821,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 9, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 5, round: "ceil" }],
       },
     ],
   },
@@ -1837,7 +1830,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1080p",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 8, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1080p" },
@@ -1847,7 +1840,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p",
         priority: 2,
-        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 2, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "720p" },
@@ -1857,7 +1850,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "480p",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 2, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 1, round: "ceil" }],
       },
     ],
   },
@@ -1866,7 +1859,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1080p",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 8, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 2, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1080p" },
@@ -1876,7 +1869,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p",
         priority: 2,
-        meters: [{ metric: "duration", unitSize: 1, rate: 6, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 1, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "720p" },
@@ -1895,7 +1888,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 15, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "720p" },
@@ -1905,7 +1898,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "480p",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 7, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 2, round: "ceil" }],
       },
     ],
   },
@@ -1914,7 +1907,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 19, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 5, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "720p" },
@@ -1924,7 +1917,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "480p",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 9, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 2, round: "ceil" }],
       },
     ],
   },
@@ -1933,7 +1926,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1080p",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 30, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 9, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1080p" },
@@ -1943,7 +1936,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 20, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 5, round: "ceil" }],
       },
     ],
   },
@@ -1952,7 +1945,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1080p",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 18, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 7, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1080p" },
@@ -1962,7 +1955,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p",
         priority: 2,
-        meters: [{ metric: "duration", unitSize: 1, rate: 12, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 5, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "720p" },
@@ -1972,7 +1965,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "480p",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 8, round: "ceil" }],
+        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
       },
     ],
   },
@@ -1981,12 +1974,12 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "4K",
         priority: 1,
-        credits: 10,
+        credits: 2,
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "4K" }],
         },
       },
-      { name: "2K", isDefault: true, credits: 6 },
+      { name: "2K", isDefault: true, credits: 2 },
     ],
   },
   seedream5_generate: {
@@ -1994,12 +1987,12 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "4K",
         priority: 1,
-        credits: 8,
+        credits: 2,
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "4K" }],
         },
       },
-      { name: "2K", isDefault: true, credits: 5 },
+      { name: "2K", isDefault: true, credits: 2 },
     ],
   },
   seedream55_generate: {
@@ -2007,7 +2000,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2K",
         priority: 1,
-        credits: 10,
+        credits: 2,
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "2K" }],
         },
@@ -2015,14 +2008,14 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1.5K",
         priority: 2,
-        credits: 8,
+        credits: 1,
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1.5K" },
           ],
         },
       },
-      { name: "1K", isDefault: true, credits: 6 },
+      { name: "1K", isDefault: true, credits: 1 },
     ],
   },
   flux3Img_generate: {
@@ -2030,7 +2023,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "4k",
         priority: 1,
-        credits: 8,
+        credits: 18,
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "4k" }],
         },
@@ -2038,12 +2031,12 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2k",
         priority: 2,
-        credits: 6,
+        credits: 3,
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "2k" }],
         },
       },
-      { name: "1k", isDefault: true, credits: 4 },
+      { name: "1k", isDefault: true, credits: 2 },
     ],
   },
   ideogramV4_generate: {
@@ -2051,7 +2044,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "High",
         priority: 1,
-        credits: 6,
+        credits: 1,
         conditions: {
           all: [{ fact: "quality", operator: "equal", value: "high" }],
         },
@@ -2059,19 +2052,19 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "Medium",
         priority: 2,
-        credits: 4,
+        credits: 1,
         conditions: {
           all: [{ fact: "quality", operator: "equal", value: "medium" }],
         },
       },
-      { name: "Low", isDefault: true, credits: 3 },
+      { name: "Low", isDefault: true, credits: 1 },
     ],
   },
   recraftV4_generate: {
-    tiers: [{ name: "Basic", isDefault: true, credits: 5 }],
+    tiers: [{ name: "Basic", isDefault: true, credits: 2 }],
   },
   recraftV41_generate: {
-    tiers: [{ name: "Basic", isDefault: true, credits: 4 }],
+    tiers: [{ name: "Basic", isDefault: true, credits: 2 }],
   },
   nanoBanana_generate: {
     tiers: [{ name: "Basic", isDefault: true, credits: 3 }],
@@ -2081,7 +2074,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "4K",
         priority: 1,
-        credits: 6,
+        credits: 4,
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "4K" }],
         },
@@ -2089,12 +2082,12 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2K",
         priority: 2,
-        credits: 5,
+        credits: 2,
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "2K" }],
         },
       },
-      { name: "1K", isDefault: true, credits: 4 },
+      { name: "1K", isDefault: true, credits: 1 },
     ],
   },
   gpt25Flare_generate: {
@@ -2226,26 +2219,26 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "Max",
         priority: 1,
-        credits: 60,
+        credits: 12,
         conditions: {
           all: [{ fact: "quality", operator: "equal", value: "max" }],
         },
-        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        meters: [{ metric: "images", unitSize: 1, rate: 0, round: "ceil" }],
       },
       {
         name: "XHigh",
         priority: 2,
-        credits: 40,
+        credits: 5,
         conditions: {
           all: [{ fact: "quality", operator: "equal", value: "xhigh" }],
         },
-        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        meters: [{ metric: "images", unitSize: 1, rate: 0, round: "ceil" }],
       },
       {
         name: "4K High",
         priority: 3,
-        credits: 29,
-        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        credits: 3,
+        meters: [{ metric: "images", unitSize: 1, rate: 0, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "4K" },
@@ -2256,8 +2249,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "4K Medium",
         priority: 4,
-        credits: 8,
-        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        credits: 1,
+        meters: [{ metric: "images", unitSize: 1, rate: 0, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "4K" },
@@ -2268,8 +2261,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "4K Low",
         priority: 5,
-        credits: 4,
-        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        credits: 1,
+        meters: [{ metric: "images", unitSize: 1, rate: 0, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "4K" },
@@ -2280,8 +2273,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2K High",
         priority: 6,
-        credits: 16,
-        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        credits: 2,
+        meters: [{ metric: "images", unitSize: 1, rate: 0, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "2K" },
@@ -2292,8 +2285,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2K Medium",
         priority: 7,
-        credits: 4,
-        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        credits: 1,
+        meters: [{ metric: "images", unitSize: 1, rate: 0, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "2K" },
@@ -2304,8 +2297,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2K Low",
         priority: 8,
-        credits: 4,
-        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        credits: 1,
+        meters: [{ metric: "images", unitSize: 1, rate: 0, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "2K" },
@@ -2316,8 +2309,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1K High",
         priority: 9,
-        credits: 16,
-        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        credits: 2,
+        meters: [{ metric: "images", unitSize: 1, rate: 0, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1K" },
@@ -2328,8 +2321,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1K Medium",
         priority: 10,
-        credits: 4,
-        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        credits: 1,
+        meters: [{ metric: "images", unitSize: 1, rate: 0, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1K" },
@@ -2340,8 +2333,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1K Low",
         isDefault: true,
-        credits: 4,
-        meters: [{ metric: "images", unitSize: 1, rate: 1.5, round: "ceil" }],
+        credits: 1,
+        meters: [{ metric: "images", unitSize: 1, rate: 0, round: "ceil" }],
       },
     ],
   },

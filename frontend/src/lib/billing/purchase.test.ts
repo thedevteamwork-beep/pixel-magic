@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { checkoutPath, finishPath, nextStep, parseTransactionId, runOnce } from "@/lib/billing/purchase";
+import type { Plan, PlanChangePreview } from "@/lib/api/billingTypes";
+import {
+  checkoutPath,
+  finishPath,
+  goesToCheckout,
+  intentPlan,
+  nextStep,
+  parsePlanName,
+  parseTransactionId,
+  runOnce,
+} from "@/lib/billing/purchase";
 
 describe("nextStep", () => {
   it("sends a checkout result to the checkout page", () => {
@@ -78,5 +88,83 @@ describe("runOnce", () => {
     await expect(bad()).rejects.toThrow("x");
     await expect(bad()).rejects.toThrow("x");
     expect(failures).toBe(2);
+  });
+});
+
+describe("checkout with a plan", () => {
+  it("carries the plan to checkout and to the finish page", () => {
+    expect(checkoutPath("txn_01abc", "starter_monthly_v2")).toBe("/checkout?_ptxn=txn_01abc&plan=starter_monthly_v2");
+    expect(finishPath("txn_01abc", "starter_monthly_v2")).toBe(
+      "/checkout/finish?txn=txn_01abc&plan=starter_monthly_v2",
+    );
+  });
+
+  it("leaves the plan out when there is none", () => {
+    expect(checkoutPath("txn_01abc", null)).toBe("/checkout?_ptxn=txn_01abc");
+    expect(finishPath("txn_01abc", undefined)).toBe("/checkout/finish?txn=txn_01abc");
+  });
+
+  it("passes the plan through nextStep", () => {
+    expect(nextStep({ action: "checkout", transactionId: "txn_01abc", checkoutUrl: null }, "pro_yearly_v2")).toEqual({
+      kind: "checkout",
+      path: "/checkout?_ptxn=txn_01abc&plan=pro_yearly_v2",
+    });
+  });
+});
+
+describe("parsePlanName", () => {
+  it("keeps a catalog name", () => {
+    expect(parsePlanName("starter_monthly_v2")).toBe("starter_monthly_v2");
+  });
+
+  it.each([null, undefined, "", "Starter", "a b", "x/../y", "a".repeat(65)])("rejects %s", (value) => {
+    expect(parsePlanName(value)).toBeNull();
+  });
+});
+
+describe("goesToCheckout", () => {
+  const preview = (p: Pick<PlanChangePreview, "changeType" | "action">): PlanChangePreview => ({
+    ...p,
+    effectiveAt: "2026-12-06T00:00:00.000Z",
+    description: "",
+  });
+
+  it("goes to checkout for a new plan or an upgrade that starts now", () => {
+    expect(goesToCheckout(preview({ changeType: "new", action: "now" }))).toBe(true);
+    expect(goesToCheckout(preview({ changeType: "upgrade", action: "now" }))).toBe(true);
+    expect(goesToCheckout(preview({ changeType: "downgrade", action: "now" }))).toBe(true);
+  });
+
+  it("keeps the confirm step for a scheduled change or a cancel", () => {
+    expect(goesToCheckout(preview({ changeType: "downgrade", action: "period_end" }))).toBe(false);
+    expect(goesToCheckout(preview({ changeType: "cancel", action: "period_end" }))).toBe(false);
+    expect(goesToCheckout(preview({ changeType: "cancel", action: "now" }))).toBe(false);
+  });
+});
+
+describe("intentPlan", () => {
+  const plan = (name: string, amount: string): Plan => ({
+    name,
+    display: name,
+    description: "",
+    interval: "monthly",
+    amount,
+    currency: "USD",
+    credits: 100,
+    creditValidityDays: null,
+    priority: 1,
+  });
+  const plans = [plan("free", "0.00"), plan("starter_monthly_v2", "9.00"), plan("pro_monthly_v2", "29.00")];
+
+  it("opens a paid plan they are not on", () => {
+    expect(intentPlan("pro_monthly_v2", plans, "starter_monthly_v2")?.name).toBe("pro_monthly_v2");
+    expect(intentPlan("starter_monthly_v2", plans, null)?.name).toBe("starter_monthly_v2");
+  });
+
+  it("drops their current plan, the free plan, an unknown plan and no plan", () => {
+    expect(intentPlan("starter_monthly_v2", plans, "starter_monthly_v2")).toBeNull();
+    expect(intentPlan("free", plans, null)).toBeNull();
+    expect(intentPlan("gone_plan", plans, null)).toBeNull();
+    expect(intentPlan(null, plans, null)).toBeNull();
   });
 });

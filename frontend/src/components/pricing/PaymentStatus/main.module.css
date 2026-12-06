@@ -1,0 +1,120 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 520px;
+  margin: clamp(40px, 9vh, 96px) auto var(--section-space);
+  padding: 36px 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  text-align: center;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 0%, color-mix(in srgb, var(--primary) 10%, transparent), transparent),
+    var(--surface);
+}
+
+.badge {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  margin-bottom: 20px;
+  border-radius: 50%;
+  color: var(--primary-foreground);
+  background: var(--primary);
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--primary) 14%, transparent);
+  animation: pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.title {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.text {
+  max-width: 400px;
+  margin-top: 10px;
+  color: var(--subtle);
+  font-size: var(--fs-base);
+  line-height: 1.55;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 100%;
+  max-width: 340px;
+  margin-top: 24px;
+  text-align: left;
+  font-size: var(--fs-base);
+}
+
+.steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.steps small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.stepIcon {
+  display: grid;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.steps li[data-state="done"] .stepIcon {
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.steps li[data-state="active"] .stepIcon {
+  color: var(--primary);
+  background: var(--surface-raised);
+}
+
+.spin {
+  composes: spinner from "../../../assets/styles/shared.module.css";
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge {
+    animation: none;
+  }
+
+  .spin {
+    animation: none;
+  }
+}

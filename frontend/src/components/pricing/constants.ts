@@ -69,8 +69,7 @@ export const faq = {
     {
       id: "run-out",
       question: "What if I run out of credits?",
-      answer:
-        "Buy one-time credits from the One-time tab, which shows how long each pack lasts, or move to a bigger plan.",
+      answer: "Move to a bigger plan. An upgrade starts right away, with the new plan's credits.",
     },
     {
       id: "models",

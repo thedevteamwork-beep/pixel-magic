@@ -83,7 +83,7 @@ describe("upscaling", () => {
         imageSize: { width: 3000, height: 2000 },
       });
       expect([small.body.creditsPerJob, large.body.creditsPerJob]).toEqual([
-        5, 20,
+        3, 9,
       ]);
       expect(large.body.tier).toBe("96MP");
     });
@@ -102,8 +102,8 @@ describe("upscaling", () => {
       const image = await upload(pngHeader(3000, 2000));
       const res = await upscale({ image: [image], upscale_factor: 4 });
       expect(res.status).toBe(202);
-      expect(res.body.creditCost).toBe(20);
-      expect(await reserved(res.body.jobId)).toBe(20);
+      expect(res.body.creditCost).toBe(9);
+      expect(await reserved(res.body.jobId)).toBe(9);
       expect(
         h.storage.calls.some((call) => call.method === "readObjectStart"),
       ).toBe(true);

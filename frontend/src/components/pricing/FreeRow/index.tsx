@@ -20,7 +20,7 @@ function formatDate(iso: string) {
 
 /** Free, for signed-in users: where Free users see their plan and paid users cancel. */
 export function FreeRow({ plan, account, onDone }: FreeRowProps) {
-  const { preview, pending, error, loadPreview, confirm, back } = usePlanChange(plan.name, onDone);
+  const { preview, pending, error, start, confirm, back } = usePlanChange(plan.name, onDone);
   const subscription = account?.subscription ?? null;
   const isCurrent = subscription?.plan === plan.name;
   const scheduled = !isCurrent && subscription?.nextPlan === plan.name;
@@ -39,7 +39,7 @@ export function FreeRow({ plan, account, onDone }: FreeRowProps) {
             <span className={styles.freeStatus}>Starts {formatDate(subscription.currentPeriodEnd)}</span>
           ) : (
             !preview && (
-              <Button size="sm" variant="ghost" onClick={() => void loadPreview()} disabled={pending}>
+              <Button size="sm" variant="ghost" onClick={() => void start()} disabled={pending}>
                 Switch to {plan.display}
               </Button>
             )

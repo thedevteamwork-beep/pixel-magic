@@ -102,16 +102,9 @@ export const CATALOG = {
       credits: 1050,
     },
   ],
-  addons: [
-    {
-      name: "credits_1000",
-      display: "1000 credits",
-      description: "Extra credits, valid for 30 days",
-      amount: "20.00",
-      durationDays: 30,
-      credits: 1000,
-    },
-  ],
+  // No one-time packs for now. credits_1000 (1000 credits, $20, 30 days) is archived by
+  // seedCatalog; add it back here to sell it again.
+  addons: [],
 } as const satisfies Catalog;
 
 type PriceFields = { amount: string; currency: string; interval?: string };
@@ -142,8 +135,8 @@ async function assertSamePrice(
 }
 
 /**
- * Upserts by name and archives plans that are no longer listed. Never touches paddle_product_id / paddle_price_id, and
- * refuses to re-price a row already registered on Paddle.
+ * Upserts by name and archives plans and add-ons that are no longer listed (an add-on listed again is restored).
+ * Never touches paddle_product_id / paddle_price_id, and refuses to re-price a row already registered on Paddle.
  */
 export async function seedCatalog(
   db: Knex,
@@ -224,6 +217,8 @@ export async function seedCatalog(
           amount: a.amount,
           currency,
           duration_days: a.durationDays,
+          // Listing an archived add-on again brings it back.
+          archived: false,
           created_at: now,
           updated_at: now,
         })
@@ -234,6 +229,7 @@ export async function seedCatalog(
           "amount",
           "currency",
           "duration_days",
+          "archived",
           "updated_at",
         ])
         .returning("id");
@@ -247,5 +243,12 @@ export async function seedCatalog(
         .onConflict(["addon_id", "feature_id"])
         .merge(["quantity"]);
     }
+    await trx(T.addons)
+      .where({ custom: false, archived: false })
+      .whereNotIn(
+        "name",
+        catalog.addons.map((a) => a.name),
+      )
+      .update({ archived: true, updated_at: now });
   });
 }

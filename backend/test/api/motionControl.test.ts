@@ -80,12 +80,12 @@ describe("motion control and other uploads", () => {
       video: [await upload("dance.mp4", "video/mp4", mp4(8.4))],
     });
     expect(res.status).toBe(202);
-    expect(res.body.creditCost).toBe(99);
+    expect(res.body.creditCost).toBe(45);
     const reserved = await testDb(T.creditAllocations).where({
       job_id: res.body.jobId,
       status: "reserved",
     });
-    expect(reserved.reduce((sum, row) => sum + row.amount, 0)).toBe(99);
+    expect(reserved.reduce((sum, row) => sum + row.amount, 0)).toBe(45);
   });
 
   it("reads a clip whose header sits at its end", async () => {
@@ -94,7 +94,7 @@ describe("motion control and other uploads", () => {
       image: [await character()],
       video: [await upload("end.mp4", "video/mp4", clip)],
     });
-    expect(res.body.creditCost).toBe(55);
+    expect(res.body.creditCost).toBe(25);
   });
 
   it("refuses a clip it can't read, or one over 30 seconds, reserving nothing", async () => {
@@ -137,7 +137,7 @@ describe("motion control and other uploads", () => {
       input: { image: [id], video: [id] },
       videoSeconds: 12,
     });
-    expect(res.body.creditsPerJob).toBe(132);
+    expect(res.body.creditsPerJob).toBe(60);
   });
 
   it("sends each field its own signed files: start and end frames", async () => {

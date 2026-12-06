@@ -171,4 +171,39 @@ describe("seedCatalog", () => {
       .pluck("name");
     expect(archived).toEqual(["pro_monthly", "pro_yearly", "starter_monthly"]);
   });
+
+  it("archives add-ons that are no longer in the catalog, but keeps custom ones", async () => {
+    await seedCatalog(testDb, NOW, TEST_CATALOG);
+    await testDb(T.addons).insert({
+      name: "custom_pack",
+      display: "Pack",
+      amount: "5.00",
+      duration_days: 30,
+      custom: true,
+    });
+    await seedCatalog(testDb, NOW, { ...TEST_CATALOG, addons: [] });
+    const archived = await testDb(T.addons)
+      .where("archived", true)
+      .orderBy("name")
+      .pluck("name");
+    expect(archived).toEqual(["credits_1000"]);
+  });
+
+  it("restores an archived add-on that is listed again", async () => {
+    await seedCatalog(testDb, NOW, { ...TEST_CATALOG, addons: [] });
+    await seedCatalog(testDb, NOW, TEST_CATALOG);
+    await seedCatalog(testDb, NOW, { ...TEST_CATALOG, addons: [] });
+    await seedCatalog(testDb, NOW, TEST_CATALOG);
+    expect(
+      await testDb(T.addons).where({ name: "credits_1000" }).first(),
+    ).toMatchObject({ archived: false });
+  });
+
+  it("lists no add-ons in the real catalog for now", async () => {
+    await seedCatalog(testDb, NOW, TEST_CATALOG);
+    await seedCatalog(testDb, NOW);
+    expect(
+      await testDb(T.addons).where({ archived: false }).pluck("name"),
+    ).toEqual([]);
+  });
 });

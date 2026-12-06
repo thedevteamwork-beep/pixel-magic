@@ -109,12 +109,12 @@ describe("Topaz upscale", () => {
   });
 
   it.each([
-    [{ width: 1024, height: 1024 }, 2, 5], // 4.2 MP
-    [{ width: 3000, height: 2000 }, 2, 5], // 24 MP: the base tier includes 24
-    [{ width: 2000, height: 2000 }, 3, 10], // 36 MP
-    [{ width: 3000, height: 2000 }, 3, 20], // 54 MP
-    [{ width: 3000, height: 2000 }, 4, 20], // 96 MP
-    [{ width: 6000, height: 4000 }, 4, 85], // 384 MP
+    [{ width: 1024, height: 1024 }, 2, 3], // 4.2 MP
+    [{ width: 3000, height: 2000 }, 2, 3], // 24 MP: the base tier includes 24
+    [{ width: 2000, height: 2000 }, 3, 5], // 36 MP
+    [{ width: 3000, height: 2000 }, 3, 9], // 54 MP
+    [{ width: 3000, height: 2000 }, 4, 9], // 96 MP
+    [{ width: 6000, height: 4000 }, 4, 40], // 384 MP
   ])(
     "prices %o at %i× by the result's megapixels",
     (size, factor, expected) => {
@@ -202,7 +202,7 @@ describe("Recraft and Ideogram upscale", () => {
 
   it("prices each at a flat rate, whatever the options", () => {
     expect(credits(recraftCrispUpscale, {})).toBe(1);
-    expect(credits(recraftCreativeUpscale, {})).toBe(13);
-    expect(credits(ideogramUpscale, { detail: 100, resemblance: 1 })).toBe(3);
+    expect(credits(recraftCreativeUpscale, {})).toBe(7);
+    expect(credits(ideogramUpscale, { detail: 100, resemblance: 1 })).toBe(2);
   });
 });

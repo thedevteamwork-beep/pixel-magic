@@ -114,7 +114,7 @@ describe("reference to video", () => {
     });
   });
 
-  it("prices Kling O3 per second by resolution and sound, as Pixelbin does", () => {
+  it("prices Kling O3 per second by resolution and sound", () => {
     const price = (options: Record<string, unknown>) => {
       const facts = klingO3Ref.billingInputs({
         options: klingO3Ref.options.parse(options),
@@ -125,10 +125,10 @@ describe("reference to video", () => {
         facts,
       ).total;
     };
-    expect(price({ resolution: "1080p", duration: "5" })).toBe(40);
-    expect(price({ resolution: "1080p", duration: "5", audio: true })).toBe(50);
-    expect(price({ resolution: "720p", duration: "10" })).toBe(60);
-    expect(price({ resolution: "2160p", duration: "3" })).toBe(90);
+    expect(price({ resolution: "1080p", duration: "5" })).toBe(20);
+    expect(price({ resolution: "1080p", duration: "5", audio: true })).toBe(25);
+    expect(price({ resolution: "720p", duration: "10" })).toBe(30);
+    expect(price({ resolution: "2160p", duration: "3" })).toBe(36);
   });
 });
 
@@ -169,6 +169,6 @@ describe("motion control", () => {
     });
     expect(
       priceTier(DEFAULT_TIERED_CREDIT_MAPPING.kling3MC_generate!, facts).total,
-    ).toBe(99);
+    ).toBe(45);
   });
 });

@@ -1,0 +1,266 @@
+.checkout {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 20px 0 var(--section-space);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+
+.heading {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: var(--fs-md);
+  transition: color 0.2s;
+}
+
+.back:hover {
+  color: var(--foreground);
+}
+
+/* Two-column grid: payment form left, order summary right. */
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  align-items: start;
+  gap: 24px;
+  margin-top: 18px;
+}
+
+/* Payment form */
+
+.pay {
+  min-height: 460px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.formLoading {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.frame[data-ready="false"] {
+  display: none;
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 72px 16px;
+  color: var(--subtle);
+  font-size: var(--fs-base);
+  text-align: center;
+}
+
+.problemActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Order summary */
+
+.summary {
+  position: sticky;
+  top: calc(var(--header-height) + 16px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.summaryHeader {
+  padding: 24px 22px 18px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 10%, var(--surface)) 0%, var(--surface) 100%);
+}
+
+.planRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.planName {
+  font-family: var(--font-display), sans-serif;
+  font-size: var(--fs-3xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.creditsBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: var(--primary-foreground);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  background: var(--primary);
+}
+
+.planDescription {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: var(--fs-md);
+}
+
+/* Pricing rows */
+
+.totals {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 22px;
+  font-size: var(--fs-base);
+}
+
+.totals div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.totals dt {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.totals dd {
+  font-weight: 600;
+}
+
+.discountRow dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.discountBadge {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 4px;
+  color: var(--primary-foreground);
+  font-size: var(--fs-2xs);
+  font-weight: 700;
+  background: var(--primary);
+}
+
+.discountValue {
+  color: var(--primary);
+}
+
+.discountCode {
+  margin-top: -6px;
+  padding: 0 22px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.due {
+  margin-top: 4px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border-strong);
+}
+
+.due dt {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.due dd {
+  font-family: var(--font-display), sans-serif;
+  font-size: var(--fs-2xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.dueCycle {
+  margin-top: -6px;
+  padding: 0 22px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: right;
+}
+
+.totals .totalsLoading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Savings banner */
+
+.savingsBanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 22px 4px;
+  padding: 10px 14px;
+  border-radius: var(--radius-card);
+  color: var(--primary);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+}
+
+.savingsIcon {
+  flex-shrink: 0;
+  font-size: var(--fs-base);
+}
+
+/* Renewal note */
+
+.renews {
+  padding: 8px 22px 20px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back {
+    transition: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .summary {
+    position: static;
+    order: -1;
+  }
+
+  .pay {
+    padding: 12px;
+  }
+}

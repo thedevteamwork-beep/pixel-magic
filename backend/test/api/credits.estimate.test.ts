@@ -28,8 +28,8 @@ describe("POST /v1/credits/estimate", () => {
       model: "kling21_generate",
       count: 1,
       tier: "Basic",
-      creditsPerJob: 200,
-      totalCredits: 200,
+      creditsPerJob: 80,
+      totalCredits: 80,
       images: 1,
       baseCredits: 0,
       breakdown: [
@@ -37,8 +37,8 @@ describe("POST /v1/credits/estimate", () => {
           unit: "duration",
           label: "seconds",
           quantity: 10,
-          rate: 20,
-          credits: 200,
+          rate: 8,
+          credits: 80,
         },
       ],
     });
@@ -54,8 +54,8 @@ describe("POST /v1/credits/estimate", () => {
         count: 3,
       });
     expect(res.body).toMatchObject({
-      creditsPerJob: 100,
-      totalCredits: 300,
+      creditsPerJob: 40,
+      totalCredits: 120,
       count: 3,
     });
   });
@@ -395,7 +395,7 @@ describe("POST /v1/credits/estimate", () => {
     const byKey = Object.fromEntries(
       res.body.map((m: { key: string }) => [m.key, m]),
     );
-    expect(byKey.kling21_generate.credits).toEqual({ min: 100, max: 200 });
+    expect(byKey.kling21_generate.credits).toEqual({ min: 40, max: 80 });
     expect(byKey["fluxSchnell_generate"].credits).toEqual({ min: 1, max: 4 });
     expect(byKey.kling21_generate.creditCost).toBeUndefined();
   });

@@ -1,7 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
 import type { Account, Plan } from "@/lib/api/billingTypes";
-import { useAuthDialog } from "@/lib/auth/useAuthDialog";
 import { formatMoney } from "@/lib/billing/money";
 import { monthlyAmount, type PlanExample } from "@/lib/billing/pricing";
 import { Button } from "@/ui/Button";
@@ -25,6 +25,12 @@ type PlanCardProps = {
   featured: boolean;
   /** Free users "Get" a plan; paid users "Switch to" one. */
   onFreePlan: boolean;
+  /** Start this plan's checkout without a click: the user picked it before signing in. */
+  autoStart: boolean;
+  /** Called once an `autoStart` has begun, so it runs once. */
+  onAutoStarted: () => void;
+  /** Signed out: ask them to sign in, then carry on with this plan. */
+  onSignIn: () => void;
   /** Called after a change that needs no checkout. */
   onDone: (message: string) => void;
 };
@@ -33,9 +39,26 @@ function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("en-US", { dateStyle: "medium" });
 }
 
-export function PlanCard({ plan, plans, account, signedIn, examples, featured, onFreePlan, onDone }: PlanCardProps) {
-  const openAuth = useAuthDialog();
-  const { preview, pending, error, loadPreview, confirm, back } = usePlanChange(plan.name, onDone);
+export function PlanCard({
+  plan,
+  plans,
+  account,
+  signedIn,
+  examples,
+  featured,
+  onFreePlan,
+  autoStart,
+  onAutoStarted,
+  onSignIn,
+  onDone,
+}: PlanCardProps) {
+  const { preview, pending, opening, error, start, confirm, back } = usePlanChange(plan.name, onDone);
+
+  useEffect(() => {
+    if (!autoStart) return;
+    onAutoStarted();
+    void start();
+  }, [autoStart, onAutoStarted, start]);
 
   const subscription = account?.subscription ?? null;
   const isCurrent = subscription?.plan === plan.name;
@@ -59,13 +82,7 @@ export function PlanCard({ plan, plans, account, signedIn, examples, featured, o
 
       <div className={styles.action}>
         {!signedIn ? (
-          <Button
-            fullWidth
-            variant={variant}
-            onClick={() =>
-              openAuth({ reason: `Create an account or log in to choose ${plan.display}.`, next: "/pricing" })
-            }
-          >
+          <Button fullWidth variant={variant} onClick={onSignIn}>
             Get {plan.display}
           </Button>
         ) : isCurrent ? (
@@ -82,8 +99,14 @@ export function PlanCard({ plan, plans, account, signedIn, examples, featured, o
           </>
         ) : (
           !preview && (
-            <Button fullWidth variant={variant} onClick={() => void loadPreview()} disabled={pending}>
-              {onFreePlan ? `Get ${plan.display}` : `Switch to ${plan.display}`}
+            <Button
+              fullWidth
+              variant={variant}
+              onClick={() => void start()}
+              disabled={pending || opening}
+              aria-busy={opening}
+            >
+              {opening ? "Opening checkout…" : onFreePlan ? `Get ${plan.display}` : `Switch to ${plan.display}`}
             </Button>
           )
         )}

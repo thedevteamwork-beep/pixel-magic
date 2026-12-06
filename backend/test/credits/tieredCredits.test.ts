@@ -41,18 +41,18 @@ type Loose = Record<string, any>;
 const defaults = () => structuredClone(DEFAULT_TIERED_CREDIT_MAPPING) as Loose;
 
 describe("priceTier", () => {
-  it("uses the default tier's meter: kling21 5 s → 100, 10 s → 200 (Pixelbin's 20 a second)", () => {
+  it("uses the default tier's meter: kling21 5 s → 40, 10 s → 80 (8 a second)", () => {
     const entry = DEFAULT_TIERED_CREDIT_MAPPING.kling21_generate!;
     const five = priceTier(entry, { duration: 5, image: false });
     expect(five).toEqual({
       tier: "Basic",
-      total: 100,
+      total: 40,
       baseCredits: 0,
       breakdown: [
-        { unit: "duration", quantity: 5, units: 5, rate: 20, credits: 100 },
+        { unit: "duration", quantity: 5, units: 5, rate: 8, credits: 40 },
       ],
     });
-    expect(priceTier(entry, { duration: 10, image: false }).total).toBe(200);
+    expect(priceTier(entry, { duration: 10, image: false }).total).toBe(80);
   });
 
   it("picks the first matching conditional tier by ascending priority", () => {
