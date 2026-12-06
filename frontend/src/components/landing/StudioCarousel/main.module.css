@@ -74,7 +74,7 @@
 }
 
 .card:hover .artwork {
-  transform: scale(1.045);
+  transform: scale(1.02);
 }
 
 /* Darkens the left so the headline reads on any picture. */
@@ -94,8 +94,8 @@
 
 .headline {
   position: absolute;
-  bottom: 22px;
-  left: 26px;
+  bottom: 20px;
+  left: 24px;
   z-index: 2;
   color: var(--on-media);
   font-family: var(--font-display), sans-serif;
@@ -119,7 +119,7 @@
   display: inline-flex;
   position: absolute;
   top: 16px;
-  left: 18px;
+  left: 16px;
   z-index: 2;
   align-items: center;
   height: 26px;
@@ -127,16 +127,15 @@
   border-radius: 999px;
   color: var(--on-media);
   font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   background: color-mix(in srgb, var(--background) 50%, transparent);
   backdrop-filter: blur(10px);
 }
 
 .badge[data-tone="new"] {
-  color: var(--primary-foreground);
-  background: var(--primary);
+  color: var(--on-media);
+  background: color-mix(in srgb, var(--background) 50%, transparent);
 }
 
 .go {
@@ -166,12 +165,11 @@
 
 .title {
   display: block;
-  margin: 18px 0 4px;
+  margin: 16px 0 4px;
   font-family: var(--font-display), sans-serif;
   font-size: clamp(16px, 1.3vw, 19px);
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: -0.01em;
-  text-transform: uppercase;
   transition: color 0.25s;
 }
 
@@ -204,13 +202,11 @@
   cursor: pointer;
   transition:
     opacity 0.25s,
-    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
     background 0.2s;
 }
 
 .arrow:hover {
   background: color-mix(in srgb, var(--background) 40%, transparent);
-  transform: scale(1.08);
 }
 
 .arrow[data-hidden="true"] {
@@ -241,7 +237,7 @@
     transform: none;
   }
   .title {
-    margin-top: 14px;
+    margin-top: 12px;
   }
   .description {
     font-size: var(--fs-md);

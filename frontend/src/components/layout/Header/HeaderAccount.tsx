@@ -7,6 +7,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 import type { NavLink } from "@/components/layout/constants";
 import { api } from "@/lib/api/client";
 import type { Me } from "@/lib/api/types";
+import { useAuthDialog } from "@/lib/auth/useAuthDialog";
 import { onCreditsChanged } from "@/lib/balance";
 import { isSupabaseEnabled } from "@/lib/env";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -35,6 +36,7 @@ export function HeaderAccount({ links, signedInLinks, children }: HeaderAccountP
   const creditsRequest = useRef<AbortController | null>(null);
   const pathname = usePathname();
   const router = useRouter();
+  const openAuth = useAuthDialog();
   const userId = user?.id;
 
   useLayoutEffect(() => {
@@ -142,7 +144,7 @@ export function HeaderAccount({ links, signedInLinks, children }: HeaderAccountP
     <>
       <nav ref={navigationRef} className={styles.navigation} aria-label="Main navigation">
         <ul ref={navigationListRef}>
-          {(user ? signedInLinks : links).map((link) => (
+          {links.map((link) => (
             <li key={link.href}>
               <Link href={link.href} aria-current={isActiveLink(pathname, link.href) ? "page" : undefined}>
                 {link.label}
@@ -153,8 +155,23 @@ export function HeaderAccount({ links, signedInLinks, children }: HeaderAccountP
       </nav>
       {children}
       <div className={styles.actions}>
+        {user ? (
+          signedInLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className={link.href === "/pricing" ? styles.pricingChip : styles.actionLink}
+              aria-current={isActiveLink(pathname, link.href) ? "page" : undefined}
+            >
+              {link.label}
+            </Link>
+          ))
+        ) : (
+          <Link href="/pricing" className={styles.pricingChip}>
+            Pricing
+          </Link>
+        )}
         {user && (
-          // Always shown once signed in, so the header doesn't shift when the balance arrives.
           <Link
             href="/account"
             className={styles.credits}
@@ -219,14 +236,9 @@ export function HeaderAccount({ links, signedInLinks, children }: HeaderAccountP
             </div>
           </details>
         ) : (
-          <>
-            <Link href="/sign-in" className={styles.login}>
-              Log in
-            </Link>
-            <Link href="/sign-up" className={styles.signup}>
-              Sign up
-            </Link>
-          </>
+          <button type="button" className={styles.signup} onClick={() => openAuth({ mode: "sign-in" })}>
+            Sign in
+          </button>
         )}
       </div>
     </>

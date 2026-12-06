@@ -51,7 +51,7 @@
   --font-display: var(--font-space-grotesk);
   --page-max-width: 1580px;
   --page-gutter: clamp(16px, 2.65vw, 42px);
-  --header-height: 56px;
+  --header-height: 76px;
   --radius-sm: 8px;
   --radius-card: 12px;
   --radius-panel: 20px;

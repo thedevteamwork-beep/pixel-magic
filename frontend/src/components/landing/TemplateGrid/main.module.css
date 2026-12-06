@@ -125,7 +125,7 @@
 
 .card:hover .media,
 .card:focus-visible .media {
-  transform: scale(1.035);
+  transform: scale(1.02);
 }
 
 .shade {

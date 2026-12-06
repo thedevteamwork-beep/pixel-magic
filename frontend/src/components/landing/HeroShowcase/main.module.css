@@ -94,7 +94,7 @@
   position: relative;
   flex-direction: column;
   height: 100%;
-  padding: 40px 44px 34px;
+  padding: 40px 44px 32px;
 }
 
 .topline {
@@ -107,23 +107,17 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.signature svg {
-  color: var(--primary);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  letter-spacing: 0.02em;
 }
 
 .edition {
-  padding: 6px 11px;
+  padding: 6px 12px;
   border-radius: 999px;
-  font-size: var(--fs-2xs);
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.02em;
   background: color-mix(in srgb, var(--on-media) 12%, transparent);
   backdrop-filter: blur(8px);
 }
@@ -165,7 +159,7 @@
 .description {
   min-height: 3em;
   max-width: 440px;
-  margin: 0 0 26px;
+  margin: 0 0 24px;
   color: color-mix(in srgb, var(--on-media) 80%, transparent);
   font-size: var(--fs-lg);
 }
@@ -180,7 +174,7 @@
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  margin-top: 34px;
+  margin-top: 32px;
 }
 
 .chapters {
@@ -253,7 +247,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 18px;
+  padding: 16px;
 }
 
 .reelScenes button {

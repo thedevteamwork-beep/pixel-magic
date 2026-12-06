@@ -1,8 +1,9 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
 import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { heroChapters, heroCopy, reelScenes } from "@/components/landing/constants";
+import { useAuthDialog } from "@/lib/auth/useAuthDialog";
+import { useSignedIn } from "@/lib/auth/useSignedIn";
 import { useAutoAdvance } from "@/lib/landing/useAutoAdvance";
 import { ActionPill } from "../ActionPill";
 import { useLandingMotion, useTemplateFilters } from "../LandingProvider";
@@ -21,6 +22,8 @@ export function HeroShowcase() {
   const [reelIndex, setReelIndex] = useState(0);
   const { motionEnabled } = useLandingMotion();
   const { setFilters } = useTemplateFilters();
+  const signedIn = useSignedIn();
+  const openAuth = useAuthDialog();
   const chapters = useAutoAdvance(heroChapters.length, heroCopy.chapterMs, motionEnabled && !reelOpen);
   const chapter = heroChapters[chapters.index];
 
@@ -67,10 +70,7 @@ export function HeroShowcase() {
 
         <div className={styles.inner}>
           <div className={styles.topline}>
-            <span className={styles.signature}>
-              <Sparkles size={13} aria-hidden="true" />
-              {heroCopy.signature}
-            </span>
+            <span className={styles.signature}>{heroCopy.signature}</span>
             <span className={styles.edition}>{heroCopy.edition}</span>
           </div>
 
@@ -86,7 +86,16 @@ export function HeroShowcase() {
           <p className={styles.description}>{chapter.description}</p>
 
           <div className={styles.actions}>
-            <ActionPill href="#templates" onClick={() => setFilters(chapter.filters)}>
+            {signedIn === false && (
+              <ActionPill onClick={() => openAuth({ mode: "sign-up", reason: "Sign up to get 20% off your first month" })}>
+                Sign up — 20% off
+              </ActionPill>
+            )}
+            <ActionPill
+              href="#templates"
+              variant={signedIn === false ? "glass" : "primary"}
+              onClick={() => setFilters(chapter.filters)}
+            >
               Explore the collection
             </ActionPill>
             <ActionPill variant="glass" onClick={openReel}>
