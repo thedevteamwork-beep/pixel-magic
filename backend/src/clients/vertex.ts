@@ -210,7 +210,6 @@ export function createVertexClient(
           imageConfig: {
             ...(input.aspectRatio ? { aspectRatio: input.aspectRatio } : {}),
             ...(input.imageSize ? { imageSize: input.imageSize } : {}),
-            outputMimeType: "image/png",
           },
         },
         ...(input.persistOutput
