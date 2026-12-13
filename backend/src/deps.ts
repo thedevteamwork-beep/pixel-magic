@@ -6,6 +6,7 @@ import {
   type BytePlusClient,
 } from "./clients/byteplus.js";
 import { createFalClient, type FalClient } from "./clients/fal.js";
+import { createVertexClient, type VertexClient } from "./clients/vertex.js";
 import {
   createFalKeySource,
   type FalPublicKeys,
@@ -35,6 +36,7 @@ export type Deps = {
   paddle: PaddleClient;
   storage: StorageClient;
   fal: FalClient;
+  vertex?: VertexClient;
   byteplus: BytePlusClient;
   /** Null when GEMINI_API_KEY is not set. */
   gemini: GeminiClient | null;
@@ -62,6 +64,10 @@ export function createDeps(config: Config): Deps {
     paddle: createPaddleClient(config),
     storage: createSupabaseStorage(config),
     fal: createFalClient(config),
+    vertex:
+      config.GCP_PROJECT_ID && config.VERTEX_OUTPUT_BUCKET
+        ? createVertexClient(config)
+        : undefined,
     byteplus: createBytePlusClient(config),
     gemini: createGeminiClient(config),
     falKeys: createFalKeySource(config.FAL_JWKS_URL, systemClock),

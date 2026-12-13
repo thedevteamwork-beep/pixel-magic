@@ -48,6 +48,7 @@ async function linkViaJobId(
   try {
     await model.checkPredictionStatus({
       fal: deps.fal,
+      vertex: deps.vertex,
       byteplus: deps.byteplus,
       requestId,
       hasImage: job.upload_ids.length > 0,

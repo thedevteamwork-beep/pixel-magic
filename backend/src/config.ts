@@ -90,6 +90,8 @@ const baseSchema = z.object({
   TASKS_QUEUE_FINALIZATION: z.string().min(1).default("finalization"),
   GCP_PROJECT_ID: optionalString(),
   GCP_REGION: optionalString(),
+  /** Private GCS bucket used for Vertex video generation results. */
+  VERTEX_OUTPUT_BUCKET: optionalString(),
   TASKS_SERVICE_ACCOUNT: optionalString(),
   MAX_ACTIVE_JOBS_PER_USER: int(4, 1),
   UPLOAD_MAX_BYTES: int(20971520, 1),

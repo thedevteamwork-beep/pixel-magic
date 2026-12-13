@@ -1,6 +1,7 @@
 import type { z } from "zod";
 import type { BytePlusClient } from "../clients/byteplus.js";
 import type { FalClient, FalResult, FalStatus } from "../clients/fal.js";
+import type { VertexClient } from "../clients/vertex.js";
 import type { SupportedUnit } from "../credits/units.js";
 
 import type { ImageSize } from "../lib/imageSize.js";
@@ -12,7 +13,7 @@ export type ModelKind = "image" | "video" | "upscale";
 export type BillingFacts = Record<string, string | number | boolean>;
 
 export type ParsedOutput = {
-  outputs: { url: string; mimeType: string }[];
+  outputs: { url?: string; bytes?: Buffer; mimeType: string }[];
   blockedCount: number;
 };
 
@@ -95,6 +96,7 @@ export type PredictionInput = Record<string, unknown>;
 /** Identifies a started prediction. `hasImage` is `job.upload_ids.length > 0`. */
 type PredictionRef = {
   fal: FalClient;
+  vertex?: VertexClient;
   byteplus: BytePlusClient;
   requestId: string;
   hasImage: boolean;
@@ -153,6 +155,7 @@ export type ModelDefinition<O extends z.ZodObject = z.ZodObject> = {
    */
   requestPrediction(p: {
     fal: FalClient;
+    vertex?: VertexClient;
     byteplus: BytePlusClient;
     input: PredictionInput;
     /** Where fal reports back, and where BytePlus does. */

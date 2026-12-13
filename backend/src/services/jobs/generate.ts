@@ -56,6 +56,7 @@ async function cancelQuietly(
   try {
     await model.cancelPrediction({
       fal: deps.fal,
+      vertex: deps.vertex,
       byteplus: deps.byteplus,
       requestId,
       hasImage,
@@ -194,6 +195,7 @@ export async function runGenerate(
     }
     ({ requestId, output } = await model.requestPrediction({
       fal: deps.fal,
+      vertex: deps.vertex,
       byteplus: deps.byteplus,
       input,
       webhook: falWebhookUrl(deps.config, jobId),

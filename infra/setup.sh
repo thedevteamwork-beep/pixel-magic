@@ -102,6 +102,7 @@ write_env_file() { # $1 = MODE (api|worker), prints the file path
     yaml_line TASKS_MODE cloud
     yaml_line GCP_PROJECT_ID "$GCP_PROJECT_ID"
     yaml_line GCP_REGION "$GCP_REGION"
+    yaml_line VERTEX_OUTPUT_BUCKET "${GCP_PROJECT_ID}-pixel-magic-video-output"
     yaml_line TASKS_SERVICE_ACCOUNT "$(sa_email tasks-sa)"
     yaml_line API_PUBLIC_URL "$API_URL"
     yaml_line WORKER_URL "$WORKER_URL"
@@ -145,7 +146,8 @@ check_gcloud() {
   gcloud services enable run.googleapis.com cloudbuild.googleapis.com \
     artifactregistry.googleapis.com cloudtasks.googleapis.com \
     cloudscheduler.googleapis.com secretmanager.googleapis.com \
-    iam.googleapis.com compute.googleapis.com --project "$GCP_PROJECT_ID"
+    iam.googleapis.com compute.googleapis.com aiplatform.googleapis.com \
+    storage.googleapis.com --project "$GCP_PROJECT_ID"
   # Cloud Run's deterministic URL format, known before the first deploy.
   API_URL="https://${API_SERVICE}-${PROJECT_NUMBER}.${GCP_REGION}.run.app"
   WORKER_URL="https://${WORKER_SERVICE}-${PROJECT_NUMBER}.${GCP_REGION}.run.app"
@@ -230,8 +232,17 @@ store_secret() { # $1 = Secret Manager name, $2 = value; new version only if cha
 
 create_accounts_and_secrets() {
   step "4. Service accounts, secrets and IAM"
-  local sa pair name var
+  local sa pair name var vertex_bucket="${GCP_PROJECT_ID}-pixel-magic-video-output"
   for sa in api-sa worker-sa tasks-sa scheduler-sa; do create_service_account "$sa"; done
+  quiet gcloud storage buckets describe "gs://$vertex_bucket" ||
+    gcloud storage buckets create "gs://$vertex_bucket" --location "$GCP_REGION"
+  retry gcloud storage buckets add-iam-policy-binding "gs://$vertex_bucket" \
+    --member "serviceAccount:$(sa_email worker-sa)" --role roles/storage.objectAdmin >/dev/null
+  for sa in api-sa worker-sa; do
+    retry gcloud projects add-iam-policy-binding "$GCP_PROJECT_ID" \
+      --member "serviceAccount:$(sa_email "$sa")" --role roles/aiplatform.user \
+      --condition=None >/dev/null
+  done
   for pair in "${SECRET_NAMES[@]}"; do
     name="${pair#*:}"
     var="${pair%%:*}"

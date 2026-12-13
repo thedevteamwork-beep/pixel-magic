@@ -150,6 +150,7 @@ export async function runReconcile(deps: Deps): Promise<ReconcileCounts> {
       try {
         status = await model.checkPredictionStatus({
           fal: deps.fal,
+          vertex: deps.vertex,
           byteplus: deps.byteplus,
           requestId: job.fal_request_id,
           hasImage,
@@ -176,6 +177,7 @@ export async function runReconcile(deps: Deps): Promise<ReconcileCounts> {
       try {
         await model.cancelPrediction({
           fal: deps.fal,
+          vertex: deps.vertex,
           byteplus: deps.byteplus,
           requestId: job.fal_request_id,
           hasImage,
@@ -212,6 +214,7 @@ export async function runReconcile(deps: Deps): Promise<ReconcileCounts> {
       try {
         status = await model.checkPredictionStatus({
           fal: deps.fal,
+          vertex: deps.vertex,
           byteplus: deps.byteplus,
           requestId: job.fal_request_id,
           hasImage: job.upload_ids.length > 0,

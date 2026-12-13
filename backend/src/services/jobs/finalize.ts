@@ -122,6 +122,7 @@ async function finalizeClaimed(deps: Deps, job: JobRow): Promise<200 | 503> {
 
   const prediction = {
     fal: deps.fal,
+    vertex: deps.vertex,
     byteplus: deps.byteplus,
     requestId,
     hasImage: job.upload_ids.length > 0,
@@ -163,7 +164,8 @@ async function finalizeClaimed(deps: Deps, job: JobRow): Promise<200 | 503> {
   }
   const bad = parsed.outputs.find(
     (o) =>
-      !o.url.startsWith("https://") || !Object.hasOwn(EXTENSIONS, o.mimeType),
+      (o.bytes === undefined && !o.url?.startsWith("https://")) ||
+      !Object.hasOwn(EXTENSIONS, o.mimeType),
   );
   if (bad) {
     return failFinalizing(
@@ -179,7 +181,9 @@ async function finalizeClaimed(deps: Deps, job: JobRow): Promise<200 | 503> {
   try {
     for (const [i, o] of parsed.outputs.entries()) {
       const path = `${job.user_id}/${jobId}/${i}.${extensionFor(o.mimeType)}`;
-      await deps.storage.copyFromUrl(bucket, path, o.url, o.mimeType);
+      if (o.bytes)
+        await deps.storage.putObject(bucket, path, o.bytes, o.mimeType);
+      else await deps.storage.copyFromUrl(bucket, path, o.url!, o.mimeType);
       outputs.push({ bucket, path, mimeType: o.mimeType });
     }
   } catch (err) {

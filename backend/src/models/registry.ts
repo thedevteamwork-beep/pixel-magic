@@ -57,6 +57,7 @@ import { seedancePro } from "./plugins/seedancePro/index.js";
 import { seedanceFast } from "./plugins/seedanceFast/index.js";
 import { seedance2Fast } from "./plugins/seedance2Fast/index.js";
 import { seedance25Flash } from "./plugins/seedance25Flash/index.js";
+import { geminiOmniFlash } from "./plugins/geminiOmniFlash/index.js";
 
 /** Every plugin and its operations, like jiraiya's `predictionBackends`. */
 const PLUGINS: Record<string, Record<string, ModelDefinition>> = {
@@ -113,6 +114,7 @@ const PLUGINS: Record<string, Record<string, ModelDefinition>> = {
   seedanceFast,
   seedance2Fast,
   seedance25Flash,
+  geminiOmniFlash,
   // Upscale
   topaz,
   seedvr,

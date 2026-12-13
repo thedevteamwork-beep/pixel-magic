@@ -117,6 +117,7 @@ A user needs an email to buy. Users without one get `422 VALIDATION_FAILED`.
 | `TASKS_QUEUE_FINALIZATION`                  | finalization          | finalization queue name                                       |
 | `GCP_PROJECT_ID`                            | unset                 | required when `TASKS_MODE=cloud`                              |
 | `GCP_REGION`                                | unset                 | required when `TASKS_MODE=cloud`                              |
+| `VERTEX_OUTPUT_BUCKET`                      | unset                 | GCS bucket for Vertex generated image and video output        |
 | `TASKS_SERVICE_ACCOUNT`                     | unset                 | required when `TASKS_MODE=cloud`                              |
 | `MAX_ACTIVE_JOBS_PER_USER`                  | 4                     | concurrent unfinished jobs per user                           |
 | `UPLOAD_MAX_BYTES`                          | 20971520              | max upload size in bytes                                      |
@@ -203,7 +204,7 @@ Public. Body (strict): `{ "plugin": "kling21", "operation": "generate", "input":
 
 Models are laid out like jiraiya's prediction plugins: `src/models/plugins/<plugin>/<operation>/` holds an operation's `schema.ts` (its `info` and `input` fields) and `index.ts`, and each plugin's `index.ts` lists its operations. `src/models/registry.ts` registers the plugins; at startup it checks every schema and that each operation's key is `<plugin>_<operation>` (for example `kling21_generate`). Jobs store that key as `model_key`, and `GET /v1/models` lists each model's `key`, `plugin`, `operation` and `input`.
 
-The Seedance (video) and Seedream (image) models run on BytePlus ModelArk and everything else on fal. See "BytePlus models" below for the former. Every fal model runs on fal's queue, so an operation's `index.ts` is one `defineFalModel({...})` call (`src/models/falModel.ts`) that declares only what differs per model:
+The Seedance (video) and Seedream (image) models run on BytePlus ModelArk. Veo 3.1, Veo 3.1 Fast and Gemini Omni use Vertex AI first and fall back to fal on an explicit Vertex quota rejection. Other models run on fal. See "BytePlus models" below for BytePlus; `src/models/vertexVeoModel.ts` and `src/models/vertexOmniModel.ts` define the Vertex video paths. Fal models use `defineFalModel({...})` in `src/models/falModel.ts`:
 
 - `endpoint`: the fal endpoint, or a function of the input when it differs (an edit endpoint when there are references, a Pro tier for 1080p). A function needs `app`, the fal app (`owner/name`): fal tracks a request by its app, so status, result and cancel use it.
 - `payload`: the fal request body built from the job's input. The image field holds signed URLs: one URL when it takes one image, the full list when it takes several.
@@ -212,10 +213,10 @@ The Seedance (video) and Seedream (image) models run on BytePlus ModelArk and ev
 
 ### Models
 
-| Kind  | Models (plugin)                                                                                                                                                                                                                                                                                           |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Image | FLUX Schnell (`fluxSchnell`), Flux.2 Pro (`flux2Pro`), Nano Banana Pro (`nanoBananaPro`), Nano Banana 2 (`nanoBanana2`), GPT Image 2 (`gpt2`), Seedream 5.0 Pro (`seedream5Pro`), Qwen Image 3 (`qwen3`), Grok Imagine Image 2.0 (`grokImagineImage`), Krea V2 (`krea2`)                                  |
-| Video | Kling 2.1 Master (`kling21`), Kling 2.5 Turbo (`kling25`), Kling 3.0 (`klingv3`), Seedance 2.0 (`seedance2`), Seedance 2.5 (`seedance25`), Veo 3.1 Fast (`veo31Fast`), Hailuo 2.3 (`hailuo23`), Wan 2.5 (`wan25`), Wan 2.6 (`wan26`), Sora 2 (`sora2`), LTX-2 Fast (`ltx2Fast`), PixVerse 6 (`pixverse6`) |
+| Kind  | Models (plugin)                                                                                                                                                                                                                                                                                                                                                     |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Image | FLUX Schnell (`fluxSchnell`), Flux.2 Pro (`flux2Pro`), Nano Banana Pro (`nanoBananaPro`), Nano Banana 2 (`nanoBanana2`), GPT Image 2 (`gpt2`), Seedream 5.0 Pro (`seedream5Pro`), Qwen Image 3 (`qwen3`), Grok Imagine Image 2.0 (`grokImagineImage`), Krea V2 (`krea2`)                                                                                            |
+| Video | Kling 2.1 Master (`kling21`), Kling 2.5 Turbo (`kling25`), Kling 3.0 (`klingv3`), Seedance 2.0 (`seedance2`), Seedance 2.5 (`seedance25`), Veo 3.1 (`veo31`), Veo 3.1 Fast (`veo31Fast`), Gemini Omni Flash (`geminiOmniFlash`), Hailuo 2.3 (`hailuo23`), Wan 2.5 (`wan25`), Wan 2.6 (`wan26`), Sora 2 (`sora2`), LTX-2 Fast (`ltx2Fast`), PixVerse 6 (`pixverse6`) |
 
 Video models take one start frame. Pixelbin's end frames, reference images, and reference video or audio inputs are not ported, because a model takes one upload field.
 

@@ -33,6 +33,7 @@ export async function checkSubmittedJob(
   try {
     const status = await model.checkPredictionStatus({
       fal: deps.fal,
+      vertex: deps.vertex,
       byteplus: deps.byteplus,
       requestId: job.fal_request_id,
       hasImage: job.upload_ids.length > 0,

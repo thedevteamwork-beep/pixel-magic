@@ -1008,6 +1008,43 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       },
     ],
   },
+  geminiOmniFlash_generate: {
+    tiers: [
+      {
+        name: "4K",
+        priority: 1,
+        meters: [{ metric: "duration", unitSize: 1, rate: 20, round: "ceil" }],
+        conditions: {
+          all: [{ fact: "output_resolution", operator: "equal", value: "4k" }],
+        },
+      },
+      {
+        name: "1080p",
+        priority: 2,
+        meters: [{ metric: "duration", unitSize: 1, rate: 10, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1080p" },
+          ],
+        },
+      },
+      {
+        name: "720p",
+        priority: 3,
+        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "720p" },
+          ],
+        },
+      },
+      {
+        name: "360p",
+        isDefault: true,
+        meters: [{ metric: "duration", unitSize: 1, rate: 2, round: "ceil" }],
+      },
+    ],
+  },
   hailuo23_generate: {
     // fal charges a flat price per generation, whatever the length.
     tiers: [{ name: "Basic", isDefault: true, credits: 14 }],
