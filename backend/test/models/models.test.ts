@@ -6,6 +6,7 @@ import {
   listModels,
 } from "../../src/models/registry.js";
 import { FakeFal } from "../fakes/fal.js";
+import { bytePlusStubs } from "../helpers/prediction.js";
 import { OutputInvalidError } from "../../src/models/types.js";
 
 function fixture(name: string): unknown {
@@ -134,6 +135,7 @@ describe("model registry", () => {
       fal,
       input: { prompt: "a cat", ...flux.options.parse({}) },
       webhook: "https://hook/x",
+      ...bytePlusStubs(),
     });
     expect(fal.calls).toEqual([
       {
@@ -176,6 +178,7 @@ describe("model registry", () => {
         image: "https://x/y.png",
       },
       webhook: "https://hook/x",
+      ...bytePlusStubs(),
     });
     expect(fal.calls[0]?.args).toEqual([
       "fal-ai/kling-video/v2.1/master/image-to-video",
@@ -190,6 +193,7 @@ describe("model registry", () => {
       fal,
       input: { prompt: "pan", ...kling.options.parse({}) },
       webhook: "https://hook/x",
+      ...bytePlusStubs(),
     });
     expect(fal.calls[0]?.args).toEqual([
       "fal-ai/kling-video/v2.1/master/text-to-video",
@@ -212,10 +216,12 @@ describe("model registry", () => {
           ...(hasImage ? { image: "https://x/y.png" } : {}),
         },
         webhook: "https://hook/x",
+        ...bytePlusStubs(),
       });
-      await kling.checkPredictionStatus({ fal, requestId, hasImage });
-      await kling.getPredictionResult({ fal, requestId, hasImage });
-      await kling.cancelPrediction({ fal, requestId, hasImage });
+      const ref = { fal, requestId, hasImage, ...bytePlusStubs() };
+      await kling.checkPredictionStatus(ref);
+      await kling.getPredictionResult(ref);
+      await kling.cancelPrediction(ref);
       expect(fal.calls.map((c) => c.method)).toEqual([
         "submit",
         "status",

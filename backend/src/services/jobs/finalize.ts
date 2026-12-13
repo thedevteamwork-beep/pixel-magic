@@ -116,14 +116,16 @@ async function finalizeClaimed(deps: Deps, job: JobRow): Promise<200 | 503> {
       deps,
       jobId,
       "OUTPUT_INVALID",
-      "Job has no fal request id",
+      "Job has no provider request id",
     );
   }
 
   const prediction = {
     fal: deps.fal,
+    byteplus: deps.byteplus,
     requestId,
     hasImage: job.upload_ids.length > 0,
+    output: job.provider_output,
   };
   let data: unknown;
   try {

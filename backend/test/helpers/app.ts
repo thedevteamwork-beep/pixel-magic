@@ -6,6 +6,7 @@ import { createLogger } from "../../src/logger.js";
 import { listModels } from "../../src/models/registry.js";
 import { loadCreditMapping } from "../../src/services/credits/estimate.js";
 import { FakePaddle } from "../fakes/paddle.js";
+import { FakeBytePlus } from "../fakes/byteplus.js";
 import { FakeFal } from "../fakes/fal.js";
 import { FakeGemini } from "../fakes/gemini.js";
 import { FakeQueue } from "../fakes/tasks.js";
@@ -43,6 +44,7 @@ export function makeDeps(overrides: Partial<Deps> = {}): {
   paddle: FakePaddle;
   storage: FakeStorage;
   fal: FakeFal;
+  byteplus: FakeBytePlus;
   queue: FakeQueue;
   web: FakeWeb;
   clock: TestClock;
@@ -52,6 +54,7 @@ export function makeDeps(overrides: Partial<Deps> = {}): {
   const paddle = new FakePaddle();
   const storage = new FakeStorage();
   const fal = new FakeFal();
+  const byteplus = new FakeBytePlus();
   const queue = new FakeQueue();
   const clock = new TestClock();
   const config: Config = {
@@ -74,6 +77,11 @@ export function makeDeps(overrides: Partial<Deps> = {}): {
     RENEWAL_GRACE_MINUTES: 60,
     SUPABASE_SECRET_KEY: "test-supabase-secret",
     FAL_KEY: "test-fal-key",
+    BYTEPLUS_ARK_API_KEY: "test-byteplus-key",
+    BYTEPLUS_VIDEO_URL:
+      "https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks",
+    BYTEPLUS_IMAGE_URL:
+      "https://ark.ap-southeast.bytepluses.com/api/v3/images/generations",
     MARKETING_PROMPT_MODEL: "gemini-3.1-flash-lite",
     MARKETING_PROMPTS_PER_HOUR: 120,
     MARKETING_IMPORTS_PER_HOUR: 30,
@@ -100,6 +108,7 @@ export function makeDeps(overrides: Partial<Deps> = {}): {
     paddle,
     storage,
     fal,
+    byteplus,
     gemini: new FakeGemini(),
     queue,
     web: new FakeWeb(),
@@ -118,6 +127,7 @@ export function makeDeps(overrides: Partial<Deps> = {}): {
     paddle,
     storage: deps.storage as FakeStorage,
     fal: deps.fal as FakeFal,
+    byteplus: deps.byteplus as FakeBytePlus,
     queue: deps.queue as FakeQueue,
     web: deps.web as FakeWeb,
     clock,

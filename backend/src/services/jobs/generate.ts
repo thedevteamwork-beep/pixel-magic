@@ -1,4 +1,5 @@
 import type { Config } from "../../config.js";
+import { bytePlusWebhookUrl } from "../../clients/byteplusWebhook.js";
 import { FalError } from "../../clients/fal.js";
 import type { Deps } from "../../deps.js";
 import {
@@ -53,9 +54,15 @@ async function cancelQuietly(
   requestId: string,
 ): Promise<void> {
   try {
-    await model.cancelPrediction({ fal: deps.fal, requestId, hasImage });
+    await model.cancelPrediction({
+      fal: deps.fal,
+      byteplus: deps.byteplus,
+      requestId,
+      hasImage,
+      output: null,
+    });
   } catch (err) {
-    deps.logger.warn("Couldn't cancel the fal request", {
+    deps.logger.warn("Couldn't cancel the provider request", {
       jobId,
       requestId,
       err,
@@ -68,6 +75,7 @@ async function saveRequestId(
   deps: Deps,
   jobId: string,
   requestId: string,
+  output: unknown,
 ): Promise<{ saved: JobRow | null } | { threw: unknown }> {
   let lastErr: unknown;
   for (let i = 1; i <= SAVE_REQUEST_ID_ATTEMPTS; i++) {
@@ -80,6 +88,7 @@ async function saveRequestId(
         {
           status: "submitted",
           fal_request_id: requestId,
+          ...(output === undefined ? {} : { provider_output: output }),
           submitted_at: now,
           lease_expires_at: null,
         },
@@ -92,6 +101,18 @@ async function saveRequestId(
     }
   }
   return { threw: lastErr };
+}
+
+/**
+ * A provider that answers at once never calls back, so finalize is queued here.
+ * If this fails, the poll of `GET /v1/jobs/:id` or the reconciler queues it.
+ */
+async function enqueueFinalize(deps: Deps, jobId: string): Promise<void> {
+  try {
+    await deps.queue.enqueue("finalize", jobId, "0");
+  } catch (err) {
+    deps.logger.warn("Couldn't queue finalize after submit", { jobId, err });
+  }
 }
 
 export async function runGenerate(
@@ -142,6 +163,7 @@ export async function runGenerate(
 
   const hasImage = job.upload_ids.length > 0;
   let requestId: string;
+  let output: unknown;
   try {
     const uploads = await getUserUploads(deps.db, job.user_id, job.upload_ids);
     const byId = new Map(uploads.map((u) => [u.id, u]));
@@ -170,10 +192,12 @@ export async function runGenerate(
       });
       return 503;
     }
-    ({ requestId } = await model.requestPrediction({
+    ({ requestId, output } = await model.requestPrediction({
       fal: deps.fal,
+      byteplus: deps.byteplus,
       input,
       webhook: falWebhookUrl(deps.config, jobId),
+      bytePlusWebhook: bytePlusWebhookUrl(deps.config, jobId),
     }));
   } catch (err) {
     if (err instanceof FalError && !err.retryable) {
@@ -213,7 +237,7 @@ export async function runGenerate(
     return 503;
   }
 
-  const result = await saveRequestId(deps, jobId, requestId);
+  const result = await saveRequestId(deps, jobId, requestId, output);
   if ("threw" in result) {
     try {
       const now = await getJob(deps.db, jobId);
@@ -242,6 +266,7 @@ export async function runGenerate(
       to: "submitted",
       attempts: job.attempts,
     });
+    if (output !== undefined) await enqueueFinalize(deps, jobId);
     return 200;
   }
 

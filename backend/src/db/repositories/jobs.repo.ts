@@ -159,6 +159,9 @@ export async function transitionJob(
   if (patch.outputs !== undefined && patch.outputs !== null) {
     values.outputs = JSON.stringify(patch.outputs);
   }
+  if (patch.provider_output !== undefined && patch.provider_output !== null) {
+    values.provider_output = JSON.stringify(patch.provider_output);
+  }
   const rows: JobRow[] = await db(T.jobs)
     .where("id", id)
     .whereIn("status", from)

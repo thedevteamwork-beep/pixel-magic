@@ -150,8 +150,10 @@ export async function runReconcile(deps: Deps): Promise<ReconcileCounts> {
       try {
         status = await model.checkPredictionStatus({
           fal: deps.fal,
+          byteplus: deps.byteplus,
           requestId: job.fal_request_id,
           hasImage,
+          output: job.provider_output,
         });
       } catch (err) {
         if (err instanceof FalError) {
@@ -174,8 +176,10 @@ export async function runReconcile(deps: Deps): Promise<ReconcileCounts> {
       try {
         await model.cancelPrediction({
           fal: deps.fal,
+          byteplus: deps.byteplus,
           requestId: job.fal_request_id,
           hasImage,
+          output: job.provider_output,
         });
       } catch (err) {
         logger.warn("Reconcile fal cancel failed", {
@@ -208,8 +212,10 @@ export async function runReconcile(deps: Deps): Promise<ReconcileCounts> {
       try {
         status = await model.checkPredictionStatus({
           fal: deps.fal,
+          byteplus: deps.byteplus,
           requestId: job.fal_request_id,
           hasImage: job.upload_ids.length > 0,
+          output: job.provider_output,
         });
       } catch (err) {
         if (err instanceof FalError) {

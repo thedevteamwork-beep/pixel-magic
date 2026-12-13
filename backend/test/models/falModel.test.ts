@@ -5,6 +5,7 @@ import {
   type ModelSchema,
 } from "../../src/models/types.js";
 import { FakeFal } from "../fakes/fal.js";
+import { bytePlusStubs } from "../helpers/prediction.js";
 
 const schema: ModelSchema = {
   info: {
@@ -73,10 +74,12 @@ describe("defineFalModel", () => {
       fal,
       input: { prompt: "a", images: ["https://x/1.png", "https://x/2.png"] },
       webhook: "https://hook",
+      ...bytePlusStubs(),
     });
-    await edit.checkPredictionStatus({ fal, requestId, hasImage: true });
-    await edit.getPredictionResult({ fal, requestId, hasImage: true });
-    await edit.cancelPrediction({ fal, requestId, hasImage: true });
+    const ref = { fal, requestId, hasImage: true, ...bytePlusStubs() };
+    await edit.checkPredictionStatus(ref);
+    await edit.getPredictionResult(ref);
+    await edit.cancelPrediction(ref);
     expect(fal.calls.map((call) => [call.method, call.args[0]])).toEqual([
       ["submit", "owner/demo/edit"],
       ["status", "owner/demo"],

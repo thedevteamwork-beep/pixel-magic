@@ -33,8 +33,10 @@ export async function checkSubmittedJob(
   try {
     const status = await model.checkPredictionStatus({
       fal: deps.fal,
+      byteplus: deps.byteplus,
       requestId: job.fal_request_id,
       hasImage: job.upload_ids.length > 0,
+      output: job.provider_output,
     });
     if (status === "COMPLETED") {
       await deps.queue.enqueue("finalize", job.id, "0");

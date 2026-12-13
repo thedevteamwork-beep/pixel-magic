@@ -1,42 +1,21 @@
-import { defineFalModel, imageUrls } from "../../../falModel.js";
+import { defineBytePlusVideoModel } from "../../../bytePlusModel.js";
+import { seedanceContent } from "../../../bytePlusContent.js";
 import { schema } from "./schema.js";
 
-// Ported from Pixelbin's seedance2Fast plugin (its fal path; Pixelbin tries BytePlus first and falls back to fal).
-const APP = "bytedance/seedance-2.0";
-const BASE = `${APP}/fast`;
-
-const mode = (input: Record<string, unknown>) =>
-  imageUrls(input.reference_images).length
-    ? "reference-to-video"
-    : input.image
-      ? "image-to-video"
-      : "text-to-video";
-
-export const seedance2FastGenerate = defineFalModel({
+// Runs on BytePlus (dreamina-seedance-2-0-fast). Sound is off unless asked for.
+export const seedance2FastGenerate = defineBytePlusVideoModel({
   plugin: "seedance2Fast",
   operation: "generate",
   schema,
-  // References make it reference-to-video; a start frame, image-to-video.
-  endpoint: (input) => `${BASE}/${mode(input)}`,
-  app: APP,
-  payload: (input) => {
-    const references = imageUrls(input.reference_images);
-    const base = {
-      prompt: input.prompt,
-      resolution: input.resolution,
-      aspect_ratio: input.aspect_ratio,
-      duration: input.duration,
-      generate_audio: input.audio,
-    };
-    if (references.length) return { ...base, image_urls: references };
-    if (!input.image) return base;
-    return {
-      ...base,
-      image_url: input.image,
-      ...(input.end_image ? { end_image_url: input.end_image } : {}),
-    };
-  },
-  output: "video",
+  payload: (input) => ({
+    model: "dreamina-seedance-2-0-fast-260128",
+    content: seedanceContent(input, { references: true, endFrame: true }),
+    resolution: input.resolution,
+    ratio: input.aspect_ratio,
+    duration: Number(input.duration),
+    generate_audio: input.audio ?? false,
+    watermark: false,
+  }),
   // Billed like seedance2. There is no reference-video input here, so `video` is always false.
   billing: ({ options, uploadCount }) => ({
     ...options,

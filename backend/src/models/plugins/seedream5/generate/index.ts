@@ -1,57 +1,71 @@
-import { defineFalModel, imageUrls } from "../../../falModel.js";
+import { BytePlusError } from "../../../../clients/byteplus.js";
+import { imageUrls } from "../../../falModel.js";
+import { defineBytePlusImageModel } from "../../../bytePlusModel.js";
 import { schema } from "./schema.js";
 
-// Ported from Pixelbin's seedream5 plugin (Seedream 5.0 Lite) (its fal path; Pixelbin tries BytePlus first and falls back to fal).
-const BASE = "fal-ai/bytedance/seedream/v5/lite";
+// Runs on BytePlus. Ported from Pixelbin's seedream5 plugin.
+const MODEL = "seedream-5-0-lite-260128";
 
 // The long side of each output resolution.
 const LONG_SIDE: Record<string, number> = { "2K": 2560, "4K": 4096 };
+const MIN_PIXELS = 2560 * 1440;
+const MAX_PIXELS = 4096 * 4096;
+const MAX_DIMENSION = 4096;
+const MAX_ASPECT_RATIO = 16;
 
-/** fal's own auto size for "auto", else the width and height for the ratio. */
+/** BytePlus's own "2K"/"4K" for "auto", else "WxH" for the ratio. */
 export function seedream5ImageSize(
   aspectRatio: string,
   outputResolution: string,
-): string | { width: number; height: number } {
-  if (aspectRatio === "auto")
-    return outputResolution === "4K" ? "auto_4K" : "auto_2K";
+): string {
+  if (aspectRatio === "auto") return outputResolution === "4K" ? "4K" : "2K";
   const [w, h] = aspectRatio.split(":").map(Number);
   const ratio = w! / h!;
-  // 21:9 at 2K is under fal's minimum pixel count, so it takes the 4K size.
+  // 21:9 at 2K is under the minimum pixel count, so it takes the 4K size.
   const resolution =
     outputResolution === "2K" && aspectRatio === "21:9"
       ? "4K"
       : outputResolution;
   const longSide = LONG_SIDE[resolution]!;
-  return ratio >= 1
-    ? { width: longSide, height: Math.round(longSide / ratio) }
-    : { width: Math.round(longSide * ratio), height: longSide };
+  const width = ratio >= 1 ? longSide : Math.round(longSide * ratio);
+  const height = ratio >= 1 ? Math.round(longSide / ratio) : longSide;
+  if (
+    width > MAX_DIMENSION ||
+    height > MAX_DIMENSION ||
+    width / height > MAX_ASPECT_RATIO ||
+    height / width > MAX_ASPECT_RATIO ||
+    width * height < MIN_PIXELS ||
+    width * height > MAX_PIXELS
+  ) {
+    throw new BytePlusError(
+      `Image size ${width}x${height} is not supported`,
+      false,
+    );
+  }
+  return `${width}x${height}`;
 }
 
-export const seedream5Generate = defineFalModel({
+export const seedream5Generate = defineBytePlusImageModel({
   plugin: "seedream5",
   operation: "generate",
   schema,
-  // References make it an edit.
-  endpoint: (input) =>
-    `${BASE}/${imageUrls(input.images).length ? "edit" : "text-to-image"}`,
-  app: "fal-ai/bytedance",
   payload: (input) => {
     const images = imageUrls(input.images);
     return {
+      model: MODEL,
       prompt: input.prompt,
-      image_size: seedream5ImageSize(
+      ...(images.length ? { image: images } : {}),
+      size: seedream5ImageSize(
         input.aspect_ratio as string,
         input.output_resolution as string,
       ),
-      num_images: input.num_images,
-      max_images: 1,
-      // On, unlike Pixelbin: the safety checker is never turned off here (see fluxSchnell).
-      enable_safety_checker: true,
-      ...(images.length ? { image_urls: images } : {}),
+      response_format: "url",
+      sequential_image_generation: "disabled",
+      watermark: false,
     };
   },
-  output: "images",
-  // The mapping prices one image; each extra image costs the same again.
-  pricePerImage: { countField: "num_images" },
+  // The mapping prices one image; one request is made, and paid for, per image.
+  countField: "num_images",
+  mimeType: () => "image/jpeg",
   // Priced on output_resolution, an option; the default facts include it.
 });

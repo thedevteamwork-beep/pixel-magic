@@ -36,7 +36,7 @@ export const headerContent: { links: NavLink[] } = {
     { label: "Image", href: "/image?model=gpt2_generate" },
     { label: "Video", href: "/video" },
     { label: "Influencer", href: "/influencer" },
-    { label: "Marketing", href: "/#marketing" },
+    { label: "Marketing", href: "/marketing" },
     { label: "Upscale", href: "/upscale" },
   ],
 };

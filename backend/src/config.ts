@@ -63,6 +63,14 @@ const baseSchema = z.object({
   RENEWAL_GRACE_MINUTES: int(60, 0),
   SUPABASE_SECRET_KEY: z.string().min(1),
   FAL_KEY: z.string().min(1),
+  /** BytePlus ModelArk key: runs the Seedance and Seedream models. */
+  BYTEPLUS_ARK_API_KEY: z.string().min(1),
+  BYTEPLUS_VIDEO_URL: baseUrl().default(
+    "https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks",
+  ),
+  BYTEPLUS_IMAGE_URL: baseUrl().default(
+    "https://ark.ap-southeast.bytepluses.com/api/v3/images/generations",
+  ),
   /** Optional: without it the marketing studio is unavailable. */
   GEMINI_API_KEY: optionalString(),
   MARKETING_PROMPT_MODEL: z.string().min(1).default("gemini-3.1-flash-lite"),

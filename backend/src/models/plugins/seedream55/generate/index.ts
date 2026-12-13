@@ -1,9 +1,10 @@
-import { defineFalModel, imageUrls } from "../../../falModel.js";
+import { BytePlusError } from "../../../../clients/byteplus.js";
+import { imageUrls } from "../../../falModel.js";
+import { defineBytePlusImageModel } from "../../../bytePlusModel.js";
 import { schema } from "./schema.js";
 
-// Ported from Pixelbin's seedream55 plugin (its fal path; Pixelbin tries BytePlus first and falls back to fal).
-// Seedream 5.5 lives under the bare `bytedance` namespace, not `fal-ai/bytedance`.
-const BASE = "bytedance/seedream/v5.5";
+// Runs on BytePlus. Ported from Pixelbin's seedream55 plugin.
+const MODEL = "dola-seedream-5-5-261028";
 
 // The long side of each output resolution.
 const LONG_SIDE: Record<string, number> = {
@@ -11,15 +12,16 @@ const LONG_SIDE: Record<string, number> = {
   "1.5K": 1536,
   "2K": 2048,
 };
-// fal's smallest output, in pixels.
 const MIN_PIXELS = 1280 * 720;
+const MAX_PIXELS = 2048 * 2048 * 1.1025;
+const MAX_ASPECT_RATIO = 16;
 
-/** fal's own auto size for "auto", else the width and height for the ratio. */
+/** BytePlus's own "1K"/"1.5K"/"2K" for "auto", else "WxH" for the ratio. */
 export function seedream55ImageSize(
   aspectRatio: string,
   outputResolution: string,
-): string | { width: number; height: number } {
-  if (aspectRatio === "auto") return `auto_${outputResolution}`;
+): string {
+  if (aspectRatio === "auto") return outputResolution;
   const [w, h] = aspectRatio.split(":").map(Number);
   const ratio = w! / h!;
   // A wide or tall ratio at a small resolution would fall under the minimum, so its long side grows to reach it.
@@ -28,38 +30,51 @@ export function seedream55ImageSize(
   );
   const longSide = Math.max(LONG_SIDE[outputResolution]!, minimumLongSide);
   // Rounded up, so the size never lands just under the minimum.
-  return ratio >= 1
-    ? { width: Math.ceil(longSide), height: Math.ceil(longSide / ratio) }
-    : { width: Math.ceil(longSide * ratio), height: Math.ceil(longSide) };
+  const width = ratio >= 1 ? Math.ceil(longSide) : Math.ceil(longSide * ratio);
+  const height = ratio >= 1 ? Math.ceil(longSide / ratio) : Math.ceil(longSide);
+  if (
+    width / height > MAX_ASPECT_RATIO ||
+    height / width > MAX_ASPECT_RATIO ||
+    width * height < MIN_PIXELS ||
+    width * height > MAX_PIXELS
+  ) {
+    throw new BytePlusError(
+      `Image size ${width}x${height} is not supported`,
+      false,
+    );
+  }
+  return `${width}x${height}`;
 }
 
-export const seedream55Generate = defineFalModel({
+export const seedream55Generate = defineBytePlusImageModel({
   plugin: "seedream55",
   operation: "generate",
   schema,
-  // References make it an edit.
-  endpoint: (input) =>
-    `${BASE}/${imageUrls(input.images).length ? "edit" : "text-to-image"}`,
-  app: "bytedance/seedream",
   payload: (input) => {
     const images = imageUrls(input.images);
+    if (input.background === "transparent" && input.output_format !== "png") {
+      throw new BytePlusError(
+        "Transparent backgrounds require PNG output",
+        false,
+      );
+    }
     return {
+      model: MODEL,
       prompt: input.prompt,
-      image_size: seedream55ImageSize(
+      ...(images.length ? { image: images } : {}),
+      size: seedream55ImageSize(
         input.aspect_ratio as string,
         input.output_resolution as string,
       ),
       background: input.background,
       output_format: input.output_format,
-      num_images: input.num_images,
-      max_images: 1,
-      // On, unlike Pixelbin: the safety checker is never turned off here (see fluxSchnell).
-      enable_safety_checker: true,
-      ...(images.length ? { image_urls: images } : {}),
+      response_format: "url",
+      watermark: false,
     };
   },
-  output: "images",
-  // The mapping prices one image; each extra image costs the same again.
-  pricePerImage: { countField: "num_images" },
+  // The mapping prices one image; one request is made, and paid for, per image.
+  countField: "num_images",
+  mimeType: (input) =>
+    input.output_format === "jpeg" ? "image/jpeg" : "image/png",
   // Priced on output_resolution, an option; the default facts include it.
 });

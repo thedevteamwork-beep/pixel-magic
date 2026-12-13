@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import type { BytePlusClient } from "../clients/byteplus.js";
 import type { FalClient, FalResult, FalStatus } from "../clients/fal.js";
 import type { SupportedUnit } from "../credits/units.js";
 
@@ -92,7 +93,14 @@ export type ModelSchema = {
 export type PredictionInput = Record<string, unknown>;
 
 /** Identifies a started prediction. `hasImage` is `job.upload_ids.length > 0`. */
-type PredictionRef = { fal: FalClient; requestId: string; hasImage: boolean };
+type PredictionRef = {
+  fal: FalClient;
+  byteplus: BytePlusClient;
+  requestId: string;
+  hasImage: boolean;
+  /** `job.provider_output`: the finished answer of a model whose provider replies at once. */
+  output: unknown;
+};
 
 export type ModelDefinition<O extends z.ZodObject = z.ZodObject> = {
   /** The plugin and operation in `POST /v1/jobs/:plugin/:operation`, as in jiraiya. */
@@ -145,9 +153,12 @@ export type ModelDefinition<O extends z.ZodObject = z.ZodObject> = {
    */
   requestPrediction(p: {
     fal: FalClient;
+    byteplus: BytePlusClient;
     input: PredictionInput;
+    /** Where fal reports back, and where BytePlus does. */
     webhook: string;
-  }): Promise<{ requestId: string }>;
+    bytePlusWebhook: string;
+  }): Promise<{ requestId: string; output?: unknown }>;
   checkPredictionStatus(p: PredictionRef): Promise<FalStatus>;
   getPredictionResult(p: PredictionRef): Promise<FalResult>;
   cancelPrediction(p: PredictionRef): Promise<void>;

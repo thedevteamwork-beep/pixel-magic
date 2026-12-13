@@ -5,10 +5,9 @@ import { kling25Generate as kling25 } from "../../src/models/plugins/kling25/gen
 import { kling3MCGenerate as kling3MC } from "../../src/models/plugins/kling3MC/generate/index.js";
 import { klingO3RefGenerate as klingO3Ref } from "../../src/models/plugins/klingO3Ref/generate/index.js";
 import { klingv3Generate as klingv3 } from "../../src/models/plugins/klingv3/generate/index.js";
-import { seedance2Generate as seedance2 } from "../../src/models/plugins/seedance2/generate/index.js";
-import { seedance25Generate as seedance25 } from "../../src/models/plugins/seedance25/generate/index.js";
 import { veo31FastGenerate as veo31Fast } from "../../src/models/plugins/veo31Fast/generate/index.js";
 import type { ModelDefinition } from "../../src/models/types.js";
+import { FakeBytePlus } from "../fakes/byteplus.js";
 import { FakeFal } from "../fakes/fal.js";
 
 const START = "https://x/start.png";
@@ -23,8 +22,10 @@ async function submitted(
   const fal = new FakeFal();
   await model.requestPrediction({
     fal,
+    byteplus: new FakeBytePlus(),
     input: { ...model.options.parse({}), ...input },
     webhook: "https://hook",
+    bytePlusWebhook: "https://bytehook",
   });
   return {
     endpoint: fal.calls[0]!.args[0] as string,
@@ -34,8 +35,6 @@ async function submitted(
 
 describe("end frames", () => {
   it.each([
-    [seedance25, "end_image_url"],
-    [seedance2, "end_image_url"],
     [kling25, "tail_image_url"],
     [klingv3, "end_image_url"],
   ] as const)(
@@ -79,18 +78,6 @@ describe("end frames", () => {
 });
 
 describe("reference to video", () => {
-  it("sends Seedance 2.5's references to reference-to-video", async () => {
-    expect(
-      await submitted(seedance25, {
-        prompt: "@Image1 walks",
-        reference_images: REFS,
-      }),
-    ).toMatchObject({
-      endpoint: "bytedance/seedance-2.5/reference-to-video",
-      payload: { image_urls: REFS, aspect_ratio: "16:9" },
-    });
-  });
-
   it("needs at least one reference for Kling O3, picks the tier from the resolution", async () => {
     expect(
       klingO3Ref.input.safeParse({ prompt: "x", reference_images: [] }).success,

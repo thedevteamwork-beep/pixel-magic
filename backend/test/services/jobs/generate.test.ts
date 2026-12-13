@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { jobBody } from "../../helpers/jobs.js";
+import { bytePlusWebhookUrl } from "../../../src/clients/byteplusWebhook.js";
 import { FalError } from "../../../src/clients/fal.js";
 import { getJob } from "../../../src/db/repositories/jobs.repo.js";
 import { T } from "../../../src/db/tables.js";
@@ -180,6 +181,79 @@ describe("runGenerate", () => {
     expect(payload.image_urls).toHaveLength(2);
     expect(payload.image_urls[0]).toContain(uploads[0]!.path);
     expect(payload.image_urls[1]).toContain(uploads[1]!.path);
+  });
+
+  it("creates a BytePlus task, saves its id and passes the callback URL", async () => {
+    const { job } = await createJob(
+      h.deps,
+      userId,
+      jobBody("seedance2_generate", {
+        prompt: "waves",
+        uploadIds: [],
+        options: {},
+      }),
+      "k-seedance",
+    );
+    expect(await runGenerate(h.deps, job.jobId)).toBe(200);
+    expect(h.fal.calls).toEqual([]);
+    expect(h.byteplus.calls.map((c) => c.method)).toEqual(["createTask"]);
+    expect(h.byteplus.calls[0]?.args[0]).toMatchObject({
+      callback_url: bytePlusWebhookUrl(h.deps.config, job.jobId),
+    });
+    expect(await getJob(testDb, job.jobId)).toMatchObject({
+      status: "submitted",
+      fal_request_id: "task_1",
+      provider_output: null,
+      lease_expires_at: null,
+    });
+    expect(h.queue.tasks.some((t) => t.kind === "finalize")).toBe(false);
+  });
+
+  it("saves a synchronous provider's answer on the job and queues finalize", async () => {
+    const { job } = await createJob(
+      h.deps,
+      userId,
+      jobBody("seedream55_generate", {
+        prompt: "a cat",
+        uploadIds: [],
+        options: {},
+      }),
+      "k-seedream",
+    );
+    h.byteplus.imageUrls = ["https://cdn.test/a.png"];
+    expect(await runGenerate(h.deps, job.jobId)).toBe(200);
+    expect(h.fal.calls).toEqual([]);
+    expect(h.byteplus.calls.map((c) => c.method)).toEqual(["generateImages"]);
+    const row = await getJob(testDb, job.jobId);
+    expect(row).toMatchObject({
+      status: "submitted",
+      lease_expires_at: null,
+      provider_output: {
+        images: [
+          { url: "https://cdn.test/a.png", mimeType: expect.any(String) },
+        ],
+      },
+    });
+    expect(row?.fal_request_id).toMatch(/^byteplus-image-/);
+    expect(h.queue.tasks).toContainEqual(
+      expect.objectContaining({ kind: "finalize", jobId: job.jobId }),
+    );
+  });
+
+  it("still succeeds when finalize can't be queued after a synchronous answer", async () => {
+    const { job } = await createJob(
+      h.deps,
+      userId,
+      jobBody("seedream55_generate", {
+        prompt: "a cat",
+        uploadIds: [],
+        options: {},
+      }),
+      "k-seedream-q",
+    );
+    h.queue.failNext();
+    expect(await runGenerate(h.deps, job.jobId)).toBe(200);
+    expect((await getJob(testDb, job.jobId))?.status).toBe("submitted");
   });
 
   it("ignores a second delivery once submitted", async () => {

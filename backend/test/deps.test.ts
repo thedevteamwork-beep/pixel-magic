@@ -12,6 +12,7 @@ const env = {
   PADDLE_WEBHOOK_SECRET: "s",
   SUPABASE_SECRET_KEY: "s",
   FAL_KEY: "f",
+  BYTEPLUS_ARK_API_KEY: "b",
   API_PUBLIC_URL: "https://api.test",
   WORKER_URL: "https://worker.test",
 };

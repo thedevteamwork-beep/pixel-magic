@@ -1,6 +1,10 @@
 import { createRemoteJWKSet, type JWTVerifyGetKey } from "jose";
 import type { Knex } from "knex";
 import type winston from "winston";
+import {
+  createBytePlusClient,
+  type BytePlusClient,
+} from "./clients/byteplus.js";
 import { createFalClient, type FalClient } from "./clients/fal.js";
 import {
   createFalKeySource,
@@ -31,6 +35,7 @@ export type Deps = {
   paddle: PaddleClient;
   storage: StorageClient;
   fal: FalClient;
+  byteplus: BytePlusClient;
   /** Null when GEMINI_API_KEY is not set. */
   gemini: GeminiClient | null;
   falKeys: FalPublicKeys;
@@ -57,6 +62,7 @@ export function createDeps(config: Config): Deps {
     paddle: createPaddleClient(config),
     storage: createSupabaseStorage(config),
     fal: createFalClient(config),
+    byteplus: createBytePlusClient(config),
     gemini: createGeminiClient(config),
     falKeys: createFalKeySource(config.FAL_JWKS_URL, systemClock),
     queue: createTaskQueue(config, logger),

@@ -29,7 +29,7 @@ npm test                # vitest
 npm run lint && npm run typecheck
 ```
 
-Tests never touch the network (fal, Storage and the queue are faked). They use `TEST_DATABASE_URL` (default `postgres://postgres:postgres@localhost:54329/pixel_magic_test`). Each run drops and recreates that database and migrates it from scratch, so its name must end in `_test`. They never call Paddle; it is faked.
+Tests never touch the network (fal, BytePlus, Storage and the queue are faked). They use `TEST_DATABASE_URL` (default `postgres://postgres:postgres@localhost:54329/pixel_magic_test`). Each run drops and recreates that database and migrates it from scratch, so its name must end in `_test`. They never call Paddle; it is faked.
 
 ## Project layout
 
@@ -69,6 +69,7 @@ Route files only parse and validate; the logic is in `src/services/`.
 | api    | `GET /v1/jobs/:id`                                 | status, plus signed output URLs once completed (auth)                                                                                                                                                                                                                                                                                                                                                         |
 | api    | `POST /webhooks/paddle`                            | signed Paddle events                                                                                                                                                                                                                                                                                                                                                                                          |
 | api    | `POST /webhooks/fal`                               | signed fal events (`?jobId=` links a request, see below)                                                                                                                                                                                                                                                                                                                                                      |
+| api    | `POST /webhooks/byteplus`                          | BytePlus task callbacks (`?jobId=&token=`, token is an HMAC of the job id; see below)                                                                                                                                                                                                                                                                                                                         |
 | worker | `GET /_healthz`, `GET /_readyz`                    |                                                                                                                                                                                                                                                                                                                                                                                                               |
 | worker | `POST /tasks/billing-sweep`                        | hourly sweep (see Cloud Scheduler)                                                                                                                                                                                                                                                                                                                                                                            |
 | worker | `POST /tasks/reconcile`                            | recovers stuck jobs (every 5 minutes)                                                                                                                                                                                                                                                                                                                                                                         |
@@ -78,48 +79,50 @@ A user needs an email to buy. Users without one get `422 VALIDATION_FAILED`.
 
 ## Environment
 
-| Key                              | Default               | Purpose                                                       |
-| -------------------------------- | --------------------- | ------------------------------------------------------------- |
-| `MODE`                           | required              | `api` or `worker`                                             |
-| `PORT`                           | 8080                  | HTTP port                                                     |
-| `NODE_ENV`                       | development           | `development`, `test` or `production`                         |
-| `LOG_LEVEL`                      | info                  | winston log level                                             |
-| `DATABASE_URL`                   | required              | app connection string                                         |
-| `DATABASE_MIGRATION_URL`         | `DATABASE_URL`        | connection used by `npm run migrate`                          |
-| `DB_POOL_MAX`                    | 5                     | max DB pool size                                              |
-| `SUPABASE_URL`                   | required              | JWKS is read from `<url>/auth/v1/.well-known/jwks.json`       |
-| `CORS_ORIGINS`                   | empty                 | comma-separated allowed origins                               |
-| `PADDLE_API_KEY`                 | required              | Paddle API key                                                |
-| `PADDLE_WEBHOOK_SECRET`          | required              | notification destination secret (`pdl_ntfset_...`)            |
-| `PADDLE_ENV`                     | sandbox               | `sandbox` or `production`                                     |
-| `FREE_PLAN_NAME`                 | free                  | name of the Free plan row                                     |
-| `CARRYOVER_VALIDITY_DAYS`        | 30                    | how long carried-over credits stay valid                      |
-| `PLAN_CHANGE_LOCK_MINUTES`       | 60                    | no plan changes this close to renewal                         |
-| `CHECKOUT_REUSE_MINUTES`         | 30                    | a draft checkout younger than this is reused                  |
-| `RENEWAL_GRACE_MINUTES`          | 60                    | grace after a period ends before its credits stop             |
-| `SUPABASE_SECRET_KEY`            | required              | service key for Storage (server only)                         |
-| `FAL_KEY`                        | required              | fal.ai API key                                                |
-| `GEMINI_API_KEY`                 | unset                 | Gemini API key; without it the marketing studio is off        |
-| `MARKETING_PROMPT_MODEL`         | gemini-3.1-flash-lite | Gemini model that writes video-ad prompts                     |
-| `MARKETING_PROMPTS_PER_HOUR`     | 120                   | prompt writes per user per hour                               |
-| `MARKETING_IMPORTS_PER_HOUR`     | 30                    | product page imports per user per hour                        |
-| `API_PUBLIC_URL`                 | required              | public URL of the API (fal webhook target)                    |
-| `WORKER_URL`                     | required              | URL the task queue calls for worker routes                    |
-| `STORAGE_BUCKET_INPUTS`          | inputs                | Storage bucket for uploads                                    |
-| `STORAGE_BUCKET_OUTPUTS`         | outputs               | Storage bucket for generated files                            |
-| `FAL_JWKS_URL`                   | fal public JWKS       | verifies fal webhook signatures                               |
-| `FAL_WEBHOOK_USER_ID`            | optional              | set in production to our fal user id                          |
-| `TASKS_MODE`                     | http                  | `http` (local) or `cloud` (Cloud Tasks); `cloud` on Cloud Run |
-| `TASKS_QUEUE_GENERATION`         | generation            | generation queue name                                         |
-| `TASKS_QUEUE_FINALIZATION`       | finalization          | finalization queue name                                       |
-| `GCP_PROJECT_ID`                 | unset                 | required when `TASKS_MODE=cloud`                              |
-| `GCP_REGION`                     | unset                 | required when `TASKS_MODE=cloud`                              |
-| `TASKS_SERVICE_ACCOUNT`          | unset                 | required when `TASKS_MODE=cloud`                              |
-| `MAX_ACTIVE_JOBS_PER_USER`       | 4                     | concurrent unfinished jobs per user                           |
-| `UPLOAD_MAX_BYTES`               | 20971520              | max upload size in bytes                                      |
-| `UPLOAD_MIME_TYPES`              | png,jpeg,webp         | comma-separated allowed upload MIME types (not empty)         |
-| `PROJECT_UPLOAD_URL_TTL_SECONDS` | 86400                 | seconds a style reference's image link lasts (24 h)           |
-| `TIERED_CREDIT_MAPPING`          | built-in              | JSON credit prices per model, replaces the default (below)    |
+| Key                                         | Default               | Purpose                                                       |
+| ------------------------------------------- | --------------------- | ------------------------------------------------------------- |
+| `MODE`                                      | required              | `api` or `worker`                                             |
+| `PORT`                                      | 8080                  | HTTP port                                                     |
+| `NODE_ENV`                                  | development           | `development`, `test` or `production`                         |
+| `LOG_LEVEL`                                 | info                  | winston log level                                             |
+| `DATABASE_URL`                              | required              | app connection string                                         |
+| `DATABASE_MIGRATION_URL`                    | `DATABASE_URL`        | connection used by `npm run migrate`                          |
+| `DB_POOL_MAX`                               | 5                     | max DB pool size                                              |
+| `SUPABASE_URL`                              | required              | JWKS is read from `<url>/auth/v1/.well-known/jwks.json`       |
+| `CORS_ORIGINS`                              | empty                 | comma-separated allowed origins                               |
+| `PADDLE_API_KEY`                            | required              | Paddle API key                                                |
+| `PADDLE_WEBHOOK_SECRET`                     | required              | notification destination secret (`pdl_ntfset_...`)            |
+| `PADDLE_ENV`                                | sandbox               | `sandbox` or `production`                                     |
+| `FREE_PLAN_NAME`                            | free                  | name of the Free plan row                                     |
+| `CARRYOVER_VALIDITY_DAYS`                   | 30                    | how long carried-over credits stay valid                      |
+| `PLAN_CHANGE_LOCK_MINUTES`                  | 60                    | no plan changes this close to renewal                         |
+| `CHECKOUT_REUSE_MINUTES`                    | 30                    | a draft checkout younger than this is reused                  |
+| `RENEWAL_GRACE_MINUTES`                     | 60                    | grace after a period ends before its credits stop             |
+| `SUPABASE_SECRET_KEY`                       | required              | service key for Storage (server only)                         |
+| `FAL_KEY`                                   | required              | fal.ai API key                                                |
+| `BYTEPLUS_ARK_API_KEY`                      | required              | BytePlus ModelArk key (Seedance and Seedream models)          |
+| `BYTEPLUS_VIDEO_URL` / `BYTEPLUS_IMAGE_URL` | ModelArk defaults     | override the ModelArk task and image endpoints                |
+| `GEMINI_API_KEY`                            | unset                 | Gemini API key; without it the marketing studio is off        |
+| `MARKETING_PROMPT_MODEL`                    | gemini-3.1-flash-lite | Gemini model that writes video-ad prompts                     |
+| `MARKETING_PROMPTS_PER_HOUR`                | 120                   | prompt writes per user per hour                               |
+| `MARKETING_IMPORTS_PER_HOUR`                | 30                    | product page imports per user per hour                        |
+| `API_PUBLIC_URL`                            | required              | public URL of the API (fal webhook target)                    |
+| `WORKER_URL`                                | required              | URL the task queue calls for worker routes                    |
+| `STORAGE_BUCKET_INPUTS`                     | inputs                | Storage bucket for uploads                                    |
+| `STORAGE_BUCKET_OUTPUTS`                    | outputs               | Storage bucket for generated files                            |
+| `FAL_JWKS_URL`                              | fal public JWKS       | verifies fal webhook signatures                               |
+| `FAL_WEBHOOK_USER_ID`                       | optional              | set in production to our fal user id                          |
+| `TASKS_MODE`                                | http                  | `http` (local) or `cloud` (Cloud Tasks); `cloud` on Cloud Run |
+| `TASKS_QUEUE_GENERATION`                    | generation            | generation queue name                                         |
+| `TASKS_QUEUE_FINALIZATION`                  | finalization          | finalization queue name                                       |
+| `GCP_PROJECT_ID`                            | unset                 | required when `TASKS_MODE=cloud`                              |
+| `GCP_REGION`                                | unset                 | required when `TASKS_MODE=cloud`                              |
+| `TASKS_SERVICE_ACCOUNT`                     | unset                 | required when `TASKS_MODE=cloud`                              |
+| `MAX_ACTIVE_JOBS_PER_USER`                  | 4                     | concurrent unfinished jobs per user                           |
+| `UPLOAD_MAX_BYTES`                          | 20971520              | max upload size in bytes                                      |
+| `UPLOAD_MIME_TYPES`                         | png,jpeg,webp         | comma-separated allowed upload MIME types (not empty)         |
+| `PROJECT_UPLOAD_URL_TTL_SECONDS`            | 86400                 | seconds a style reference's image link lasts (24 h)           |
+| `TIERED_CREDIT_MAPPING`                     | built-in              | JSON credit prices per model, replaces the default (below)    |
 
 An optional key set to an empty value (`KEY=`) counts as unset. One trailing slash on `API_PUBLIC_URL` and `WORKER_URL` is dropped. On Cloud Run (where `K_SERVICE` is set) the app refuses to start with `TASKS_MODE=http`: the local queue's fire-and-forget POSTs have no retries or auth.
 
@@ -200,7 +203,7 @@ Public. Body (strict): `{ "plugin": "kling21", "operation": "generate", "input":
 
 Models are laid out like jiraiya's prediction plugins: `src/models/plugins/<plugin>/<operation>/` holds an operation's `schema.ts` (its `info` and `input` fields) and `index.ts`, and each plugin's `index.ts` lists its operations. `src/models/registry.ts` registers the plugins; at startup it checks every schema and that each operation's key is `<plugin>_<operation>` (for example `kling21_generate`). Jobs store that key as `model_key`, and `GET /v1/models` lists each model's `key`, `plugin`, `operation` and `input`.
 
-Every model runs on fal's queue, so an operation's `index.ts` is one `defineFalModel({...})` call (`src/models/falModel.ts`) that declares only what differs per model:
+The Seedance (video) and Seedream (image) models run on BytePlus ModelArk and everything else on fal. See "BytePlus models" below for the former. Every fal model runs on fal's queue, so an operation's `index.ts` is one `defineFalModel({...})` call (`src/models/falModel.ts`) that declares only what differs per model:
 
 - `endpoint`: the fal endpoint, or a function of the input when it differs (an edit endpoint when there are references, a Pro tier for 1080p). A function needs `app`, the fal app (`owner/name`): fal tracks a request by its app, so status, result and cancel use it.
 - `payload`: the fal request body built from the job's input. The image field holds signed URLs: one URL when it takes one image, the full list when it takes several.
@@ -279,6 +282,16 @@ fal webhooks carry `?jobId=<id>` in the URL. The normal path matches the request
 1. Storage: create two private buckets, `inputs` and `outputs` (the names are `STORAGE_BUCKET_INPUTS` and `STORAGE_BUCKET_OUTPUTS`).
 2. `inputs`: set `file_size_limit` to 20 MB (20971520) and `allowed_mime_types` to `image/png,image/jpeg,image/webp`.
 3. `SUPABASE_SECRET_KEY`: Project Settings > API Keys, the secret key (`sb_secret_...`). Server only; never ship it to a client.
+
+## BytePlus models
+
+Seedance and Seedream run directly on BytePlus ModelArk (cheaper than fal) through `defineBytePlusVideoModel` and `defineBytePlusImageModel` (`src/models/bytePlusModel.ts`, client in `src/clients/byteplus.ts`). There is no fal fallback: a rejected request fails the job and releases its credits.
+
+- **Seedance (video)** is a task. `createTask` returns a task id, saved in `jobs.fal_request_id` (the column holds whichever provider's request or task id). Status and result read that task, so finalize, the poll in `GET /v1/jobs/:id` and the reconciler work as for fal.
+- **Seedream (image)** replies synchronously with the finished image URLs, so there is nothing to poll. `requestPrediction` returns them as `output`, generate saves them in `jobs.provider_output` and queues finalize itself, and finalize reads that column instead of asking a provider. A job asking for several images makes one request per image.
+- **Callbacks:** `POST /webhooks/byteplus?jobId=&token=`. BytePlus does not sign callbacks, so the token is an HMAC of the job id under `BYTEPLUS_ARK_API_KEY`. The body is ignored: the callback only queues finalize, which asks BytePlus for the task's real state. It answers 503 while the job is still `submitting` (task id not saved yet) so BytePlus calls again; polling and the reconciler cover a callback that never comes.
+- **No double generation:** a create call has no idempotency key and BytePlus may have accepted a request whose answer we never saw. Only 429 (nothing started) and 401/403 (a bad or rotated key, as with fal) are retried; a timeout, a 5xx or any other error fails the job. Status, result and cancel calls are safe to repeat and retry on 429 and 5xx.
+- `BYTEPLUS_ARK_API_KEY` is required at startup; `infra/setup.sh` stores it as the `pm-byteplus-ark-api-key` secret.
 
 ## fal setup
 

@@ -6,6 +6,7 @@ import { sora2Generate } from "../../src/models/plugins/sora2/generate/index.js"
 import { wan25Generate } from "../../src/models/plugins/wan25/generate/index.js";
 import { wan26Generate } from "../../src/models/plugins/wan26/generate/index.js";
 import { FakeFal } from "../fakes/fal.js";
+import { bytePlusStubs } from "../helpers/prediction.js";
 
 const HOOK = "https://hook/x";
 const IMAGE = "https://x/start.png";
@@ -20,6 +21,7 @@ async function submit(
     fal,
     input: { prompt: "a cat", ...model.options.parse({}), ...extra },
     webhook: HOOK,
+    ...bytePlusStubs(),
   });
   expect(fal.calls).toHaveLength(1);
   expect(fal.calls[0]!.method).toBe("submit");
@@ -78,8 +80,18 @@ describe("wan25", () => {
 
   it("status, result and cancel use the app", async () => {
     const fal = new FakeFal();
-    await model.checkPredictionStatus({ fal, requestId: "r", hasImage: true });
-    await model.cancelPrediction({ fal, requestId: "r", hasImage: false });
+    await model.checkPredictionStatus({
+      fal,
+      requestId: "r",
+      hasImage: true,
+      ...bytePlusStubs(),
+    });
+    await model.cancelPrediction({
+      fal,
+      requestId: "r",
+      hasImage: false,
+      ...bytePlusStubs(),
+    });
     expect(fal.calls.map((c) => c.args[0])).toEqual([
       "fal-ai/wan-25-preview",
       "fal-ai/wan-25-preview",
@@ -277,7 +289,12 @@ describe("pixverse6", () => {
 
   it("status uses the app", async () => {
     const fal = new FakeFal();
-    await model.checkPredictionStatus({ fal, requestId: "r", hasImage: true });
+    await model.checkPredictionStatus({
+      fal,
+      requestId: "r",
+      hasImage: true,
+      ...bytePlusStubs(),
+    });
     expect(fal.calls[0]!.args).toEqual(["fal-ai/pixverse", "r"]);
   });
 

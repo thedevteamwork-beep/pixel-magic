@@ -31,6 +31,7 @@ services:
       PADDLE_WEBHOOK_SECRET: dummy-paddle-webhook-secret
       SUPABASE_SECRET_KEY: dummy-supabase-secret-key
       FAL_KEY: dummy-fal-key
+      BYTEPLUS_ARK_API_KEY: dummy-byteplus-key
       API_PUBLIC_URL: http://localhost:8080
       WORKER_URL: http://worker:8081
       TASKS_MODE: http

@@ -9,6 +9,7 @@ import { seedvrUpscale } from "../../src/models/plugins/seedvr/upscale/index.js"
 import { topazUpscale } from "../../src/models/plugins/topaz/upscale/index.js";
 import type { ModelDefinition } from "../../src/models/types.js";
 import { FakeFal } from "../fakes/fal.js";
+import { bytePlusStubs } from "../helpers/prediction.js";
 
 const WEBHOOK = "https://hook/x";
 const IMAGE = "https://signed/photo.png";
@@ -28,6 +29,7 @@ async function submit(
       image: IMAGE,
     },
     webhook: WEBHOOK,
+    ...bytePlusStubs(),
   });
   const [endpoint, payload, webhook] = fal.calls[0]!.args;
   expect(webhook).toBe(WEBHOOK);
@@ -73,6 +75,7 @@ describe("upscale models: shared behaviour", () => {
         fal,
         requestId: "r1",
         hasImage: true,
+        ...bytePlusStubs(),
       });
       expect(fal.calls[0]!.args).toEqual([app, "r1"]);
     },

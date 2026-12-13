@@ -48,8 +48,10 @@ async function linkViaJobId(
   try {
     await model.checkPredictionStatus({
       fal: deps.fal,
+      byteplus: deps.byteplus,
       requestId,
       hasImage: job.upload_ids.length > 0,
+      output: null,
     });
   } catch (err) {
     // 401/403 mean our own key is bad: never link, let fal retry.

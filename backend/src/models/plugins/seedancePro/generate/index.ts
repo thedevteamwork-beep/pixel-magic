@@ -1,27 +1,20 @@
-import { defineFalModel } from "../../../falModel.js";
+import { defineBytePlusVideoModel } from "../../../bytePlusModel.js";
+import { seedanceContent } from "../../../bytePlusContent.js";
 import { schema } from "./schema.js";
 
-// Ported from Pixelbin's seedancePro plugin (its fal path; Pixelbin tries BytePlus first and falls back to fal).
-const BASE = "fal-ai/bytedance/seedance/v1/pro";
-
-export const seedanceProGenerate = defineFalModel({
+// Runs on BytePlus (seedance-1-0-pro).
+export const seedanceProGenerate = defineBytePlusVideoModel({
   plugin: "seedancePro",
   operation: "generate",
   schema,
-  endpoint: (input) =>
-    `${BASE}/${input.image ? "image-to-video" : "text-to-video"}`,
-  app: "fal-ai/bytedance",
   payload: (input) => ({
-    prompt: input.prompt,
+    model: "seedance-1-0-pro-250528",
+    content: seedanceContent(input, { references: false, endFrame: true }),
     resolution: input.resolution,
-    aspect_ratio: input.aspect_ratio,
-    duration: input.duration,
-    ...(input.image ? { image_url: input.image } : {}),
-    ...(input.image && input.end_image
-      ? { end_image_url: input.end_image }
-      : {}),
+    ratio: input.aspect_ratio,
+    duration: Number(input.duration),
+    watermark: false,
   }),
-  output: "video",
   // As Pixelbin bills it: per second, by resolution.
   billing: ({ options, uploadCount }) => ({
     ...options,

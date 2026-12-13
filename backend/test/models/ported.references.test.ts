@@ -2,13 +2,19 @@ import { describe, expect, it } from "vitest";
 import { kling25Generate as kling25 } from "../../src/models/plugins/kling25/generate/index.js";
 import { nanoBananaProGenerate as nanoBananaPro } from "../../src/models/plugins/nanoBananaPro/generate/index.js";
 import { FakeFal } from "../fakes/fal.js";
+import { bytePlusStubs } from "../helpers/prediction.js";
 
 async function submitted(
   model: typeof kling25,
   input: Record<string, unknown>,
 ) {
   const fal = new FakeFal();
-  await model.requestPrediction({ fal, input, webhook: "https://hook" });
+  await model.requestPrediction({
+    fal,
+    input,
+    webhook: "https://hook",
+    ...bytePlusStubs(),
+  });
   return { endpoint: fal.calls[0]!.args[0], payload: fal.calls[0]!.args[1] };
 }
 

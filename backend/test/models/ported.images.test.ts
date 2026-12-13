@@ -14,8 +14,8 @@ import { grokImagineImageGenerate } from "../../src/models/plugins/grokImagineIm
 import { krea2Generate } from "../../src/models/plugins/krea2/generate/index.js";
 import { nanoBanana2Generate } from "../../src/models/plugins/nanoBanana2/generate/index.js";
 import { qwen3Generate } from "../../src/models/plugins/qwen3/generate/index.js";
-import { seedream5ProGenerate } from "../../src/models/plugins/seedream5Pro/generate/index.js";
 import { FakeFal } from "../fakes/fal.js";
+import { bytePlusStubs } from "../helpers/prediction.js";
 
 const WEBHOOK = "https://hook/x";
 const SIGNED = ["https://signed/a.png", "https://signed/b.png"];
@@ -35,6 +35,7 @@ async function submit(
       ...(images ? { images } : {}),
     },
     webhook: WEBHOOK,
+    ...bytePlusStubs(),
   });
   expect(fal.calls).toHaveLength(1);
   expect(fal.calls[0]!.method).toBe("submit");
@@ -70,7 +71,6 @@ function enumOf(model: ModelDefinition, name: string): string[] {
 const MODELS: [ModelDefinition, string][] = [
   [nanoBanana2Generate, "fal-ai/nano-banana-2"],
   [gpt2Generate, "openai/gpt-image-2"],
-  [seedream5ProGenerate, "bytedance/seedream"],
   [flux2ProGenerate, "fal-ai/flux-2-pro"],
   [qwen3Generate, "alibaba/qwen-image-3"],
   [grokImagineImageGenerate, "xai/grok-imagine-image"],
@@ -80,12 +80,14 @@ const MODELS: [ModelDefinition, string][] = [
 describe("ported image models: shared behaviour", () => {
   it.each(MODELS)("%s tracks requests by its fal app", async (model, app) => {
     const fal = new FakeFal();
-    await model.checkPredictionStatus({
+    const ref = {
       fal,
       requestId: "r1",
       hasImage: false,
-    });
-    await model.cancelPrediction({ fal, requestId: "r1", hasImage: false });
+      ...bytePlusStubs(),
+    };
+    await model.checkPredictionStatus(ref);
+    await model.cancelPrediction(ref);
     expect(fal.calls.map((c) => c.args)).toEqual([
       [app, "r1"],
       [app, "r1"],
@@ -222,53 +224,6 @@ describe("gpt2", () => {
         images: 3,
       },
       tier: "4K Medium",
-    });
-  });
-});
-
-describe("seedream5Pro", () => {
-  const model = seedream5ProGenerate;
-
-  it("generates from the prompt alone, letting fal size an auto ratio", async () => {
-    expect(await submit(model)).toEqual({
-      endpoint: "bytedance/seedream/v5/pro/text-to-image",
-      payload: {
-        prompt: "a cat",
-        image_size: "auto_2K",
-        num_images: 1,
-        enable_safety_checker: true,
-      },
-    });
-  });
-
-  it("edits with references, sizing a fixed ratio by its pixel budget", async () => {
-    expect(
-      await submit(model, {
-        images: SIGNED,
-        aspect_ratio: "16:9",
-        output_resolution: "1K",
-      }),
-    ).toEqual({
-      endpoint: "bytedance/seedream/v5/pro/edit",
-      payload: {
-        prompt: "a cat",
-        image_size: { width: 1366, height: 768 },
-        num_images: 1,
-        enable_safety_checker: true,
-        image_urls: SIGNED,
-      },
-    });
-  });
-
-  it("bills on output_resolution", () => {
-    expect(bill(model, { output_resolution: "1K" }, 0)).toEqual({
-      facts: {
-        num_images: 1,
-        aspect_ratio: "auto",
-        output_resolution: "1K",
-        image: false,
-      },
-      tier: "1K",
     });
   });
 });
@@ -490,7 +445,6 @@ describe("image count", () => {
   const counted: ModelDefinition[] = [
     nanoBanana2Generate,
     gpt2Generate,
-    seedream5ProGenerate,
     qwen3Generate,
     grokImagineImageGenerate,
   ];

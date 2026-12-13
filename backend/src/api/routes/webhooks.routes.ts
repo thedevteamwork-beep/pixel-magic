@@ -1,5 +1,6 @@
 import express, { Router } from "express";
 import type { Deps } from "../../deps.js";
+import { handleBytePlusCallback } from "../../services/jobs/byteplusWebhook.js";
 import { handleFalWebhook } from "../../services/jobs/falWebhook.js";
 import { handlePaddleWebhook } from "../../services/billing/paddleWebhook.js";
 
@@ -35,6 +36,18 @@ export function webhooksRoutes(deps: Deps): Router {
           signature: req.header("X-Fal-Webhook-Signature"),
         },
         jobId,
+      );
+      res.status(status).end();
+    },
+  );
+  router.post(
+    "/webhooks/byteplus",
+    express.json({ limit: "1mb" }),
+    async (req, res) => {
+      const status = await handleBytePlusCallback(
+        deps,
+        typeof req.query.jobId === "string" ? req.query.jobId : undefined,
+        typeof req.query.token === "string" ? req.query.token : undefined,
       );
       res.status(status).end();
     },

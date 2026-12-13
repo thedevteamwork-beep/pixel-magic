@@ -10,6 +10,7 @@ const base = {
   PADDLE_WEBHOOK_SECRET: "s",
   SUPABASE_SECRET_KEY: "s",
   FAL_KEY: "f",
+  BYTEPLUS_ARK_API_KEY: "b",
   API_PUBLIC_URL: "https://api.test",
   WORKER_URL: "https://worker.test",
 };
@@ -78,6 +79,19 @@ describe("loadConfig", () => {
       MARKETING_PROMPTS_PER_HOUR: 120,
       MARKETING_IMPORTS_PER_HOUR: 30,
     });
+  });
+  it("requires BYTEPLUS_ARK_API_KEY", () =>
+    expect(() =>
+      loadConfig({ ...base, BYTEPLUS_ARK_API_KEY: undefined }),
+    ).toThrow(/BYTEPLUS_ARK_API_KEY/));
+  it("defaults the BytePlus URLs", () => {
+    const c = loadConfig(base);
+    expect(c.BYTEPLUS_VIDEO_URL).toBe(
+      "https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks",
+    );
+    expect(c.BYTEPLUS_IMAGE_URL).toBe(
+      "https://ark.ap-southeast.bytepluses.com/api/v3/images/generations",
+    );
   });
   it("requires FAL_KEY", () =>
     expect(() => loadConfig({ ...base, FAL_KEY: undefined })).toThrow(

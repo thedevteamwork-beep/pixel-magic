@@ -112,6 +112,93 @@ describe("runFinalize", () => {
     expect(await allocationStatuses(id)).toEqual(["captured"]);
   });
 
+  it("finalizes a job from the answer stored on it without asking any provider", async () => {
+    const { job } = await createJob(
+      h.deps,
+      userId,
+      jobBody("seedream55_generate", {
+        prompt: "a cat",
+        uploadIds: [],
+        options: {},
+      }),
+      "k-sync",
+    );
+    h.byteplus.imageUrls = ["https://cdn.test/a.png"];
+    expect(await runGenerate(h.deps, job.jobId)).toBe(200);
+    const id = job.jobId;
+    expect((await getJob(testDb, id))?.provider_output).not.toBeNull();
+
+    expect(await runFinalize(h.deps, id)).toBe(200);
+    expect(h.storage.copies).toEqual([
+      {
+        bucket: "outputs",
+        path: expect.stringMatching(new RegExp(`^${userId}/${id}/0\\.`)),
+        sourceUrl: "https://cdn.test/a.png",
+        mimeType: expect.any(String),
+      },
+    ]);
+    expect(await getJob(testDb, id)).toMatchObject({
+      status: "completed",
+      lease_expires_at: null,
+    });
+    expect(await allocationStatuses(id)).toEqual(["captured"]);
+    // generateImages was the only provider call: no status, result or fal call.
+    expect(h.byteplus.calls.map((c) => c.method)).toEqual(["generateImages"]);
+    expect(h.fal.calls).toEqual([]);
+  });
+
+  it("finalizes a Seedance task through BytePlus's task status and result", async () => {
+    const { job } = await createJob(
+      h.deps,
+      userId,
+      jobBody("seedance2_generate", {
+        prompt: "waves",
+        uploadIds: [],
+        options: {},
+      }),
+      "k-task",
+    );
+    expect(await runGenerate(h.deps, job.jobId)).toBe(200);
+    h.byteplus.statuses.set("task_1", "COMPLETED");
+    h.byteplus.results.set("task_1", {
+      ok: true,
+      data: {
+        status: "succeeded",
+        content: { video_url: "https://cdn.test/v.mp4" },
+      },
+    });
+    expect(await runFinalize(h.deps, job.jobId)).toBe(200);
+    expect(h.storage.copies).toMatchObject([
+      { sourceUrl: "https://cdn.test/v.mp4", mimeType: "video/mp4" },
+    ]);
+    expect(await getJob(testDb, job.jobId)).toMatchObject({
+      status: "completed",
+    });
+    expect(h.fal.calls).toEqual([]);
+  });
+
+  it("fails a Seedance job with GENERATION_FAILED when the task failed", async () => {
+    const { job } = await createJob(
+      h.deps,
+      userId,
+      jobBody("seedance2_generate", {
+        prompt: "waves",
+        uploadIds: [],
+        options: {},
+      }),
+      "k-task-failed",
+    );
+    expect(await runGenerate(h.deps, job.jobId)).toBe(200);
+    h.byteplus.statuses.set("task_1", "COMPLETED");
+    h.byteplus.results.set("task_1", { ok: false, message: "content blocked" });
+    expect(await runFinalize(h.deps, job.jobId)).toBe(200);
+    expect(await getJob(testDb, job.jobId)).toMatchObject({
+      status: "failed",
+      error_code: "GENERATION_FAILED",
+    });
+    expect(await allocationStatuses(job.jobId)).toEqual(["released"]);
+  });
+
   it("claims with a 15 minute lease", async () => {
     const id = await submittedJob();
     h.fal.results.set("req_1", fluxResult());

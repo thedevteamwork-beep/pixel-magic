@@ -2,7 +2,7 @@
 
 ## Layering
 
-`routes` (HTTP, validation, auth) call `services` (business rules, transactions), which call `db/repositories` (SQL) and `clients` (Paddle, fal, Storage, Cloud Tasks). Dependencies are passed in through `Deps` (`src/deps.ts`). Routes may call a repository directly for a simple read (for example the catalog, `GET /v1/billing/invoices`, the active subscription for a response); anything with a business rule, a write or a Paddle call goes through a service. Routes never call Paddle or write SQL; repositories contain no business rules; clients know nothing about the DB.
+`routes` (HTTP, validation, auth) call `services` (business rules, transactions), which call `db/repositories` (SQL) and `clients` (Paddle, fal, BytePlus, Storage, Cloud Tasks). Dependencies are passed in through `Deps` (`src/deps.ts`). Routes may call a repository directly for a simple read (for example the catalog, `GET /v1/billing/invoices`, the active subscription for a response); anything with a business rule, a write or a Paddle call goes through a service. Routes never call Paddle or write SQL; repositories contain no business rules; clients know nothing about the DB.
 
 ## SQL only in repositories
 
@@ -26,7 +26,7 @@ Throw `AppError(status, code, message)` from `src/lib/errors.ts`. Codes: `UNAUTH
 
 - Status changes only through the compare-and-set functions in `jobs.repo` (`claimJob`, `transitionJob`, `linkFalRequest`) and `failJob` (`services/jobs/jobs.ts`, built on `transitionJob`); each names the states it may move from. Never write `status` any other way.
 - Credits follow the job: reserved at creation, captured on `completed`, released on `failed`. Fail a job only through `failJob` (it releases credits once).
-- After an error, fail the job or send it back to the previous state with the lease cleared. One deliberate exception: when saving the fal request id keeps failing, generate cancels that request and leaves the job `submitting` under its lease (Decision 6); the lease runs out and the task retry or the reconciler takes it over.
+- After an error, fail the job or send it back to the previous state with the lease cleared. One deliberate exception: when saving the provider request id keeps failing, generate cancels that request (a no-op for Seedream, whose answer is already made) and leaves the job `submitting` under its lease (Decision 6); the lease runs out and the task retry or the reconciler takes it over.
 - Every active state is bounded: generate fails a job after 5 attempts (`SUBMIT_FAILED`), and the reconciler fails `submitted` and `finalizing` jobs that outlive their limits (`TIMED_OUT`).
 - Lock order: for an existing job, lock/update the job row first and touch credits (which lock the profile) second. Never take the profile lock and then update an existing job row.
 - Lock order with projects: profile, then project. Deleting a project unlinks its jobs before it touches the project row, and never takes the profile lock.
@@ -35,7 +35,9 @@ Throw `AppError(status, code, message)` from `src/lib/errors.ts`. Codes: `UNAUTH
 
 ## One id everywhere
 
-The job id is the only id we invent. It is the payload of every task (`{jobId}`), part of the deterministic Cloud Tasks name (hash of kind, job id and a suffix; the suffix changes only for reconciler re-queues), part of the output Storage path (`<userId>/<jobId>/<index>.<ext>`), the `?jobId=` on the fal webhook URL, and the `job_id` of credit reservations. fal's request id is stored once on the job (`fal_request_id`) and looked up from there; never derive state from anything else.
+The job id is the only id we invent. It is the payload of every task (`{jobId}`), part of the deterministic Cloud Tasks name (hash of kind, job id and a suffix; the suffix changes only for reconciler re-queues), part of the output Storage path (`<userId>/<jobId>/<index>.<ext>`), the `?jobId=` on the fal and BytePlus webhook URLs (the BytePlus one also carries an HMAC `token` of the job id, since BytePlus does not sign callbacks), and the `job_id` of credit reservations. The provider's request id (fal's, or the BytePlus task id) is stored once on the job (`fal_request_id`) and looked up from there; never derive state from anything else. The one exception is Seedream, which replies with the finished images at once: they are kept in `jobs.provider_output` and finalize reads them from there.
+
+BytePlus create calls (`createTask`, `generateImages`) are never retried except on 429/401/403, so a job is never generated and billed twice. There is no fal fallback.
 
 ## Projects
 

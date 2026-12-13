@@ -201,7 +201,10 @@ export interface JobRow {
   idempotency_key: string;
   request_hash: string;
   project_id: string | null;
+  /** The provider's request or task id (fal or BytePlus). */
   fal_request_id: string | null;
+  /** A synchronous provider's finished answer, kept for finalize. */
+  provider_output: unknown;
   lease_expires_at: Date | null;
   attempts: number;
   outputs: JobOutput[] | null;
