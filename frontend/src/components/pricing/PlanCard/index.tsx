@@ -76,11 +76,9 @@ export function PlanCard({
       <p className={styles.price}>
         {compareAt && <span className={styles.compareAt}>{formatMoney(compareAt, plan.currency)}</span>}
         <span className={styles.amount}>{formatMoney(monthlyAmount(plan), plan.currency)}</span>
-        <span className={styles.per}>/month</span>
+        <span className={styles.per}>{plan.interval === "yearly" ? "/mo, billed yearly" : "/month"}</span>
       </p>
-      <p className={styles.billed}>
-        {plan.interval === "yearly" ? `${formatMoney(plan.amount, plan.currency)} billed yearly` : "Billed monthly"}
-      </p>
+      {plan.interval === "monthly" && <p className={styles.billed}>Billed monthly</p>}
 
       <div className={styles.action}>
         {!signedIn ? (
