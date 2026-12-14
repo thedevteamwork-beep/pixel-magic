@@ -5,7 +5,6 @@ import { kling25Generate as kling25 } from "../../src/models/plugins/kling25/gen
 import { kling3MCGenerate as kling3MC } from "../../src/models/plugins/kling3MC/generate/index.js";
 import { klingO3RefGenerate as klingO3Ref } from "../../src/models/plugins/klingO3Ref/generate/index.js";
 import { klingv3Generate as klingv3 } from "../../src/models/plugins/klingv3/generate/index.js";
-import { veo31FastGenerate as veo31Fast } from "../../src/models/plugins/veo31Fast/generate/index.js";
 import type { ModelDefinition } from "../../src/models/types.js";
 import { FakeBytePlus } from "../fakes/byteplus.js";
 import { FakeFal } from "../fakes/fal.js";
@@ -51,22 +50,6 @@ describe("end frames", () => {
       );
     },
   );
-
-  it("switches Veo to first-last-frame with both frames", async () => {
-    expect(
-      await submitted(veo31Fast, {
-        prompt: "a wave",
-        image: START,
-        end_image: END,
-      }),
-    ).toMatchObject({
-      endpoint: "fal-ai/veo3.1/fast/first-last-frame-to-video",
-      payload: { first_frame_url: START, last_frame_url: END },
-    });
-    expect(
-      (await submitted(veo31Fast, { prompt: "a wave", image: START })).endpoint,
-    ).toBe("fal-ai/veo3.1/fast/image-to-video");
-  });
 
   it("ignores an end frame without a start frame", async () => {
     const { payload } = await submitted(klingv3, {

@@ -1,40 +1,15 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { BytePlusError } from "../clients/byteplus.js";
-import type { ImageSize } from "../lib/imageSize.js";
-import {
-  inputValidator,
-  optionsValidator,
-  uploadRules,
-} from "./schemaGenerator.js";
+import { modelBase, type ModelBaseConfig } from "./modelBase.js";
 import {
   OutputInvalidError,
-  type BillingFacts,
   type ModelDefinition,
-  type ModelSchema,
   type ParsedOutput,
   type PredictionInput,
 } from "./types.js";
 
-type Billing = (p: {
-  options: Record<string, unknown>;
-  uploadCount: number;
-  imageSize?: ImageSize;
-  videoSeconds?: number;
-}) => BillingFacts;
-
-type Shared = {
-  /** The plugin and operation in `POST /v1/jobs/:plugin/:operation`. */
-  plugin: string;
-  operation: string;
-  schema: ModelSchema;
-  /** The facts the credit mapping prices on. Defaults to the options plus `image`. */
-  billing?: Billing;
-  /** Past this, a job fails even if BytePlus is still working. */
-  timeoutMinutes?: number;
-};
-
-export type BytePlusVideoConfig = Shared & {
+export type BytePlusVideoConfig = Omit<ModelBaseConfig, "pricePerImage"> & {
   /**
    * The BytePlus task body from the job's validated input: `model`, `content`,
    * `resolution`, `ratio`, `duration`, `generate_audio`. The callback URL is
@@ -43,7 +18,7 @@ export type BytePlusVideoConfig = Shared & {
   payload: (input: PredictionInput) => Record<string, unknown>;
 };
 
-export type BytePlusImageConfig = Shared & {
+export type BytePlusImageConfig = Omit<ModelBaseConfig, "pricePerImage"> & {
   /** The BytePlus image request body for one image. */
   payload: (input: PredictionInput) => Record<string, unknown>;
   /** The option holding how many images the job asks for; one request is made per image. */
@@ -80,48 +55,13 @@ function parseImages(key: string, data: unknown): ParsedOutput {
   return { outputs: parsed.data.images, blockedCount: 0 };
 }
 
-/** Everything a BytePlus model shares; each kind adds how it starts and how it is read back. */
-function base(config: Shared, output: "video" | "images") {
-  const { schema } = config;
-  const billing: Billing =
-    config.billing ??
-    (({ options, uploadCount }) => ({ ...options, image: uploadCount > 0 }));
-  return {
-    plugin: config.plugin,
-    operation: config.operation,
-    key: schema.info.name,
-    kind: schema.info.kind,
-    displayName: schema.info.displayName,
-    schema,
-    input: inputValidator(schema),
-    uploads: uploadRules(schema),
-    options: optionsValidator(schema),
-    billingInputs: ({
-      options,
-      uploadCount,
-      imageSize,
-      videoSeconds,
-    }: Parameters<ModelDefinition["billingInputs"]>[0]) =>
-      billing({
-        options: options as Record<string, unknown>,
-        uploadCount,
-        imageSize,
-        videoSeconds,
-      }),
-    pricedByImageSize: false,
-    pricedByVideoLength: false,
-    timeoutMinutes: config.timeoutMinutes ?? (output === "video" ? 60 : 10),
-  };
-}
-
 /** A Seedance model: BytePlus runs a task, and we poll it or its callback tells us. */
 export function defineBytePlusVideoModel(
   config: BytePlusVideoConfig,
 ): ModelDefinition {
   const { schema } = config;
   return {
-    ...base(config, "video"),
-    priceMultiplier: () => 1,
+    ...modelBase(config, 60),
     requestPrediction: ({ byteplus, input, bytePlusWebhook }) =>
       byteplus.createTask({
         ...config.payload(input),
@@ -147,12 +87,10 @@ export function defineBytePlusImageModel(
 ): ModelDefinition {
   const { schema, countField } = config;
   return {
-    ...base(config, "images"),
-    priceMultiplier: (facts) => {
-      if (!countField) return 1;
-      const count = Number(facts[countField]);
-      return Number.isInteger(count) && count > 0 ? count : 1;
-    },
+    ...modelBase(
+      { ...config, pricePerImage: countField ? { countField } : undefined },
+      10,
+    ),
     requestPrediction: async ({ byteplus, input }) => {
       const count = countField ? Number(input[countField]) || 1 : 1;
       const body = config.payload(input);

@@ -1,21 +1,15 @@
-import { defineVertexVeoModel } from "../../../vertexVeoModel.js";
+import {
+  checkVeoReferences,
+  defineVertexVideoModel,
+} from "../../../vertexVideoModel.js";
 import { schema } from "./schema.js";
 
-// Vertex first, with Fal as a quota fallback.
-const BASE = "fal-ai/veo3.1";
-
-export const veo31Generate = defineVertexVeoModel({
+export const veo31Generate = defineVertexVideoModel({
   plugin: "veo31",
   operation: "generate",
   schema,
+  checkInput: checkVeoReferences,
   modelId: "veo-3.1-generate-001",
-  falApp: BASE,
-  falEndpoint: (input) =>
-    input.image && input.end_image
-      ? `${BASE}/first-last-frame-to-video`
-      : input.image
-        ? `${BASE}/image-to-video`
-        : BASE,
   // The same facts as veo31Fast: audio, the resolution and the length in seconds.
   billing: ({ options, uploadCount }) => ({
     ...options,

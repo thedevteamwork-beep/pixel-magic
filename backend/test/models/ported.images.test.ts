@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_TIERED_CREDIT_MAPPING } from "../../src/credits/defaultTieredCreditMapping.js";
 import { priceTier } from "../../src/credits/tieredCredits.js";
 import type { ModelDefinition } from "../../src/models/types.js";
@@ -15,6 +15,7 @@ import { krea2Generate } from "../../src/models/plugins/krea2/generate/index.js"
 import { nanoBanana2Generate } from "../../src/models/plugins/nanoBanana2/generate/index.js";
 import { qwen3Generate } from "../../src/models/plugins/qwen3/generate/index.js";
 import { FakeFal } from "../fakes/fal.js";
+import { FakeVertex, imageBytesFor } from "../fakes/vertex.js";
 import { bytePlusStubs } from "../helpers/prediction.js";
 
 const WEBHOOK = "https://hook/x";
@@ -69,7 +70,6 @@ function enumOf(model: ModelDefinition, name: string): string[] {
 }
 
 const MODELS: [ModelDefinition, string][] = [
-  [nanoBanana2Generate, "fal-ai/nano-banana-2"],
   [gpt2Generate, "openai/gpt-image-2"],
   [flux2ProGenerate, "fal-ai/flux-2-pro"],
   [qwen3Generate, "alibaba/qwen-image-3"],
@@ -107,38 +107,165 @@ describe("ported image models: shared behaviour", () => {
   });
 });
 
-describe("nanoBanana2", () => {
+describe("nanoBanana2 (on Vertex)", () => {
   const model = nanoBanana2Generate;
 
-  it("generates from the prompt alone", async () => {
-    expect(await submit(model)).toEqual({
-      endpoint: "fal-ai/nano-banana-2",
-      payload: {
-        num_images: 1,
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function request(extra: Record<string, unknown> = {}) {
+    const vertex = new FakeVertex();
+    const fal = new FakeFal();
+    const { images, ...options } = extra;
+    const result = await model.requestPrediction({
+      fal,
+      vertex,
+      input: {
         prompt: "a cat",
-        resolution: "1K",
-        aspect_ratio: "16:9",
+        ...model.options.parse(options),
+        ...(images ? { images } : {}),
       },
+      webhook: WEBHOOK,
+      ...bytePlusStubs(),
+    });
+    return { vertex, fal, result };
+  }
+
+  it("generates from the prompt alone, and never calls fal", async () => {
+    const { vertex, fal, result } = await request();
+    expect(vertex.imageRequests).toEqual([
+      {
+        model: "gemini-3.1-flash-image",
+        prompt: "a cat",
+        images: [],
+        aspectRatio: "16:9",
+        imageSize: "1K",
+        count: 1,
+        outputUriPrefix: "gs://bucket/pixel-magic/abc/",
+        persistOutput: true,
+      },
+    ]);
+    expect(fal.calls).toEqual([]);
+    expect(result.requestId).toMatch(/^vertex:image:/);
+    expect(result.output).toEqual({
+      images: [
+        { gcsUri: "gs://bucket/pixel-magic/abc/0.png", mimeType: "image/png" },
+      ],
     });
   });
 
-  it("edits with references", async () => {
-    expect(
-      await submit(model, {
-        images: SIGNED,
-        aspect_ratio: "1:4",
-        output_resolution: "0.5K",
+  it("sends every reference image, in order, as base64", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async (url: string) =>
+          new Response(Buffer.from(url), {
+            headers: { "content-type": "image/jpeg" },
+          }),
+      ),
+    );
+    const { vertex } = await request({
+      images: SIGNED,
+      aspect_ratio: "1:4",
+      output_resolution: "0.5K",
+    });
+    expect(vertex.imageRequests[0]).toMatchObject({
+      aspectRatio: "1:4",
+      imageSize: "0.5K",
+      images: SIGNED.map((url) => ({
+        mimeType: "image/jpeg",
+        data: imageBytesFor(url),
+      })),
+    });
+  });
+
+  it("asks Vertex for the chosen number of images", async () => {
+    const { vertex } = await request({ num_images: 3 });
+    expect(vertex.imageRequests[0]!.count).toBe(3);
+  });
+
+  it("rejects more references than Vertex takes, without calling it", async () => {
+    const vertex = new FakeVertex();
+    await expect(
+      model.requestPrediction({
+        fal: new FakeFal(),
+        vertex,
+        input: {
+          prompt: "a cat",
+          ...model.options.parse({}),
+          images: Array.from(
+            { length: 15 },
+            (_, i) => `https://signed/${i}.png`,
+          ),
+        },
+        webhook: WEBHOOK,
+        ...bytePlusStubs(),
       }),
-    ).toEqual({
-      endpoint: "fal-ai/nano-banana-2/edit",
-      payload: {
-        num_images: 1,
-        prompt: "a cat",
-        resolution: "0.5K",
-        aspect_ratio: "1:4",
-        image_urls: SIGNED,
+    ).rejects.toMatchObject({ retryable: false });
+    expect(vertex.imageRequests).toEqual([]);
+  });
+
+  it("fails when Vertex is not configured, instead of using fal", async () => {
+    await expect(
+      model.requestPrediction({
+        fal: new FakeFal(),
+        input: { prompt: "a cat", ...model.options.parse({}) },
+        webhook: WEBHOOK,
+        ...bytePlusStubs(),
+      }),
+    ).rejects.toMatchObject({ retryable: false });
+  });
+
+  it("is done as soon as the images are kept on the job", async () => {
+    const ref = { fal: new FakeFal(), hasImage: false, ...bytePlusStubs() };
+    const output = {
+      images: [{ gcsUri: "gs://b/0.png", mimeType: "image/png" }],
+    };
+    expect(
+      await model.checkPredictionStatus({
+        ...ref,
+        requestId: "vertex:image:1",
+        output,
+      }),
+    ).toBe("COMPLETED");
+    expect(
+      await model.checkPredictionStatus({
+        ...ref,
+        requestId: "vertex:image:1",
+        output: null,
+      }),
+    ).toBe("IN_PROGRESS");
+    await expect(
+      model.checkPredictionStatus({
+        ...ref,
+        requestId: "req_from_fal",
+        output,
+      }),
+    ).rejects.toMatchObject({ retryable: false });
+  });
+
+  it("downloads the images from Cloud Storage and parses them as bytes", async () => {
+    const vertex = new FakeVertex();
+    const result = await model.getPredictionResult({
+      fal: new FakeFal(),
+      vertex,
+      requestId: "vertex:image:1",
+      hasImage: false,
+      ...bytePlusStubs(),
+      output: {
+        images: [{ gcsUri: "gs://b/0.png", mimeType: "image/png" }],
       },
     });
+    expect(result.ok).toBe(true);
+    expect(vertex.downloaded).toEqual(["gs://b/0.png"]);
+    expect(model.parseOutput((result as { data: unknown }).data)).toEqual({
+      outputs: [
+        { bytes: Buffer.from("bytes of gs://b/0.png"), mimeType: "image/png" },
+      ],
+      blockedCount: 0,
+    });
+    expect(() =>
+      model.parseOutput({ images: [{ url: "https://fal/x.png" }] }),
+    ).toThrow("Vertex image output is invalid");
   });
 
   it("bills on output_resolution", () => {
@@ -443,11 +570,12 @@ describe("krea2", () => {
 describe("image count", () => {
   // Every model fal lets ask for several images; FLUX.2 Pro and Krea 2 make one.
   const counted: ModelDefinition[] = [
-    nanoBanana2Generate,
     gpt2Generate,
     qwen3Generate,
     grokImagineImageGenerate,
   ];
+  // Nano Banana 2 runs on Vertex but is priced per image all the same.
+  const charged: ModelDefinition[] = [nanoBanana2Generate, ...counted];
 
   it.each(counted)(
     "%s sends the chosen count to fal, 1 to 4",
@@ -460,7 +588,7 @@ describe("image count", () => {
     },
   );
 
-  it.each(counted)("%s charges the price of one image for each", (model) => {
+  it.each(charged)("%s charges the price of one image for each", (model) => {
     const facts = (count: number) =>
       model.billingInputs({
         options: model.options.parse({ num_images: count }),

@@ -73,6 +73,8 @@ export function estimateCredits(
   images: number;
 } {
   const input = model.input.parse(rawInput);
+  const problem = model.checkInput?.(input);
+  if (problem) throw new AppError(422, "VALIDATION_FAILED", problem);
   const { imageSize, videoSeconds } = measures;
   if (model.pricedByImageSize && !imageSize) {
     throw new AppError(

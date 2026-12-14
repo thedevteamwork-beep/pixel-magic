@@ -1,5 +1,8 @@
 import type { ModelSchema } from "../../../types.js";
-import { endImageField } from "../../../videoInputs.js";
+import {
+  endImageField,
+  veoReferenceImagesField,
+} from "../../../videoInputs.js";
 
 // Ported from Pixelbin's veo31Fast_generate transformation schema.
 // end_image switches to fal's first-last-frame-to-video endpoint.
@@ -8,7 +11,7 @@ export const schema: ModelSchema = {
     name: "veo31Fast_generate",
     displayName: "Google Veo 3.1 Fast",
     kind: "video",
-    category: ["image-to-video", "text-to-video"],
+    category: ["image-to-video", "text-to-video", "reference-to-video"],
     description:
       "Generate videos from a first and last framed using Google's Veo 3.1 Fast.",
     bannerImage:
@@ -42,6 +45,7 @@ export const schema: ModelSchema = {
       ],
     },
     end_image: endImageField(),
+    reference_images: veoReferenceImagesField(),
     audio: {
       type: "boolean",
       description: "Whether to generate audio for the video or not.",

@@ -48,6 +48,18 @@ export function referenceImagesField(
   };
 }
 
+/** Veo takes up to three JPEG or PNG images of one subject; it makes an 8 second video from them. */
+export function veoReferenceImagesField(): UploadFieldSchema {
+  return {
+    type: "image",
+    description:
+      "Up to 3 images of one person, character or product to keep in the video. Needs an 8 second video and no start or end frame.",
+    required: false,
+    maxItems: 3,
+    supportedContentTypes: ["image/jpeg", "image/png"],
+  };
+}
+
 export function motionClipField(): UploadFieldSchema {
   return {
     type: "video",

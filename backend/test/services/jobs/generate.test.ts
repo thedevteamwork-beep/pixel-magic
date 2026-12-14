@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import request from "supertest";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { jobBody } from "../../helpers/jobs.js";
 import { bytePlusWebhookUrl } from "../../../src/clients/byteplusWebhook.js";
 import { FalError } from "../../../src/clients/fal.js";
@@ -14,6 +14,7 @@ import {
 } from "../../../src/services/jobs/generate.js";
 import { createJob } from "../../../src/services/jobs/jobs.js";
 import { createWorkerApp } from "../../../src/worker/server.js";
+import { FakeVertex, imageBytesFor } from "../../fakes/vertex.js";
 import { makeDeps } from "../../helpers/app.js";
 import { seedTestCatalog } from "../../helpers/catalog.js";
 import { resetDb, testDb } from "../../helpers/db.js";
@@ -28,6 +29,7 @@ describe("runGenerate", () => {
     h = makeDeps();
     userId = await createFundedUser(h.deps, 100);
   });
+  afterEach(() => vi.unstubAllGlobals());
 
   async function fluxJob(key = "k1"): Promise<string> {
     const { job } = await createJob(
@@ -162,6 +164,19 @@ describe("runGenerate", () => {
       });
       uploads.push(up);
     }
+    // nanoBananaPro runs on Vertex: it reads each signed URL and sends the bytes.
+    const fetched: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        fetched.push(url);
+        return new Response(Buffer.from(url), {
+          headers: { "content-type": "image/png" },
+        });
+      }),
+    );
+    const vertex = new FakeVertex();
+    h.deps.vertex = vertex;
     const { job } = await createJob(
       h.deps,
       userId,
@@ -173,14 +188,27 @@ describe("runGenerate", () => {
       "k-multi",
     );
     expect(await runGenerate(h.deps, job.jobId)).toBe(200);
-    const [endpoint, payload] = h.fal.calls[0]!.args as [
-      string,
-      { image_urls: string[] },
-    ];
-    expect(endpoint).toBe("fal-ai/nano-banana-pro/edit");
-    expect(payload.image_urls).toHaveLength(2);
-    expect(payload.image_urls[0]).toContain(uploads[0]!.path);
-    expect(payload.image_urls[1]).toContain(uploads[1]!.path);
+    expect(h.fal.calls).toEqual([]);
+    expect(fetched).toHaveLength(2);
+    expect(fetched[0]).toContain(uploads[0]!.path);
+    expect(fetched[1]).toContain(uploads[1]!.path);
+    const [request] = vertex.imageRequests;
+    expect(request!.images.map((image) => image.data)).toEqual(
+      fetched.map(imageBytesFor),
+    );
+    // The images are kept on the job, which is submitted with finalize queued.
+    const saved = await getJob(testDb, job.jobId);
+    expect(saved).toMatchObject({ status: "submitted" });
+    expect(saved!.fal_request_id).toMatch(/^vertex:image:/);
+    expect(saved!.provider_output).toEqual({
+      images: [
+        { gcsUri: "gs://bucket/pixel-magic/abc/0.png", mimeType: "image/png" },
+      ],
+    });
+    expect(h.queue.tasks.at(-1)).toMatchObject({
+      kind: "finalize",
+      jobId: job.jobId,
+    });
   });
 
   it("creates a BytePlus task, saves its id and passes the callback URL", async () => {

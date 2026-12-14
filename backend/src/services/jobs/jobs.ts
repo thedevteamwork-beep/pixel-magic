@@ -95,6 +95,8 @@ export async function createJob(
   if (!model) throw new AppError(404, "NOT_FOUND", "Plugin not found");
   // Every field is checked against its rules in the operation's `schema.input`.
   const input = model.input.parse(body.input);
+  const problem = model.checkInput?.(input);
+  if (problem) throw new AppError(422, "VALIDATION_FAILED", problem);
   const uploadIds = uploadIdsIn(model.uploads, input);
 
   // The real file type is only known once the upload is confirmed in storage;

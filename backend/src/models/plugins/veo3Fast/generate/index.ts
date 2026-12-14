@@ -1,25 +1,12 @@
-import { defineFalModel } from "../../../falModel.js";
+import { defineVertexVideoModel } from "../../../vertexVideoModel.js";
 import { schema } from "./schema.js";
 
-// Ported from Pixelbin's veo3Fast plugin (its fal path; Pixelbin tries Vertex AI first and falls back to fal).
-const APP = "fal-ai/veo3/fast";
-
-export const veo3FastGenerate = defineFalModel({
+// Ported from Pixelbin's Veo 3 Fast implementation, on Vertex only.
+export const veo3FastGenerate = defineVertexVideoModel({
   plugin: "veo3Fast",
   operation: "generate",
   schema,
-  endpoint: (input) => (input.image ? `${APP}/image-to-video` : APP),
-  app: "fal-ai/veo3",
-  payload: (input) => ({
-    prompt: input.prompt,
-    // fal takes "4s"/"6s"/"8s"; Pixelbin's fallback sent the bare number, which fal rejects.
-    duration: `${String(input.duration)}s`,
-    aspect_ratio: input.aspect_ratio,
-    resolution: input.resolution,
-    generate_audio: input.audio,
-    ...(input.image ? { image_url: input.image } : {}),
-  }),
-  output: "video",
+  modelId: "veo-3.0-fast-generate-001",
   // As Pixelbin bills it: audio and the length in seconds.
   billing: ({ options, uploadCount }) => ({
     ...options,

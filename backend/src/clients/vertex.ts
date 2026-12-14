@@ -18,7 +18,11 @@ export type VertexVideoOperation = {
   name?: string;
   done?: boolean;
   error?: { message?: string };
-  response?: { videos?: { gcsUri?: string; mimeType?: string }[] };
+  response?: {
+    videos?: { gcsUri?: string; mimeType?: string }[];
+    raiMediaFilteredCount?: number;
+    raiMediaFilteredReasons?: string[];
+  };
 };
 export type VertexInteraction = {
   id?: string;
@@ -47,10 +51,14 @@ export interface VertexClient {
     prompt: string;
     image?: VertexImage;
     lastFrame?: VertexImage;
+    /** Up to 3 images of one subject (Veo 3.1). */
+    referenceImages?: VertexImage[];
     aspectRatio: string;
-    resolution: string;
+    /** Left out for Veo 2, which has no resolution option. */
+    resolution?: string;
     durationSeconds: number;
-    generateAudio: boolean;
+    /** Left out for Veo 2, which makes no audio. */
+    generateAudio?: boolean;
     outputGcsUri: string;
   }): Promise<VertexVideoOperation>;
   getVideoOperation(
@@ -258,14 +266,23 @@ export function createVertexClient(
           bytesBase64Encoded: input.lastFrame.data,
           mimeType: input.lastFrame.mimeType,
         };
+      if (input.referenceImages?.length)
+        instance.referenceImages = input.referenceImages.map((image) => ({
+          image: { bytesBase64Encoded: image.data, mimeType: image.mimeType },
+          referenceType: "asset",
+        }));
       return request<VertexVideoOperation>(url, {
         instances: [instance],
         parameters: {
           storageUri: input.outputGcsUri,
           aspectRatio: input.aspectRatio,
           durationSeconds: input.durationSeconds,
-          generateAudio: input.generateAudio,
-          resolution: input.resolution,
+          ...(input.generateAudio === undefined
+            ? {}
+            : { generateAudio: input.generateAudio }),
+          ...(input.resolution === undefined
+            ? {}
+            : { resolution: input.resolution }),
           personGeneration: "allow_adult",
           sampleCount: 1,
         },
@@ -345,6 +362,13 @@ export function vertexOperationResult(
     return {
       ok: false,
       message: operation.error.message ?? "Vertex video generation failed",
+    };
+  // As in Pixelbin: Vertex's safety filters drop the video and say why.
+  const filtered = operation.response?.raiMediaFilteredReasons;
+  if (filtered && filtered.length > 0)
+    return {
+      ok: false,
+      message: `Vertex filtered the video: ${filtered.join(", ")}`,
     };
   const uri = operation.response?.videos?.[0]?.gcsUri;
   return uri

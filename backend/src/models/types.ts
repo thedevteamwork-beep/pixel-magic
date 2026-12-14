@@ -115,6 +115,11 @@ export type ModelDefinition<O extends z.ZodObject = z.ZodObject> = {
   schema: ModelSchema;
   /** Checks a job's input against every field in `schema.input`. */
   input: z.ZodObject;
+  /**
+   * A rule that spans several fields, which `input` cannot state. Returns what
+   * is wrong in words the user can act on, or undefined when the input is fine.
+   */
+  checkInput?(input: Record<string, unknown>): string | undefined;
   /** Every upload field, in schema order: its name, kind, and how many uploads of which types it takes. */
   uploads: UploadRule[];
   /**

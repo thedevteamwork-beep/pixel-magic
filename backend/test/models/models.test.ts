@@ -77,6 +77,7 @@ describe("model registry", () => {
       "seedanceFast",
       "seedance2Fast",
       "seedance25Flash",
+      "geminiOmniFlash",
     ];
     const upscale = [
       "topaz",

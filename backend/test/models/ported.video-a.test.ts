@@ -119,45 +119,7 @@ describe("klingv3 (ported from Pixelbin)", () => {
   });
 });
 
-describe("veo31Fast (ported from Pixelbin's fal fallback)", () => {
-  const defaults = { prompt: "a fox", ...veo31Fast.options.parse({}) };
-
-  it("text-to-video, with the duration in fal's seconds form", async () => {
-    expect(await submitted(veo31Fast, defaults)).toEqual({
-      endpoint: "fal-ai/veo3.1/fast",
-      payload: {
-        prompt: "a fox",
-        duration: "4s",
-        aspect_ratio: "16:9",
-        resolution: "720p",
-        generate_audio: false,
-      },
-    });
-  });
-
-  it("image-to-video sends the start frame", async () => {
-    expect(
-      await submitted(veo31Fast, {
-        ...defaults,
-        duration: "8",
-        resolution: "1080p",
-        aspect_ratio: "9:16",
-        audio: true,
-        image: START,
-      }),
-    ).toEqual({
-      endpoint: "fal-ai/veo3.1/fast/image-to-video",
-      payload: {
-        prompt: "a fox",
-        duration: "8s",
-        aspect_ratio: "9:16",
-        resolution: "1080p",
-        generate_audio: true,
-        image_url: START,
-      },
-    });
-  });
-
+describe("veo31Fast (ported from Pixelbin)", () => {
   it("prices on audio, resolution and seconds", () => {
     expect(
       veo31Fast.billingInputs({
@@ -178,11 +140,15 @@ describe("veo31Fast (ported from Pixelbin's fal fallback)", () => {
     });
   });
 
-  it("uses the fal app for follow-ups and parses the video", async () => {
-    expect(await followUpApps(veo31Fast)).toEqual(
-      Array(3).fill("fal-ai/veo3.1"),
+  it("reads a finished video as bytes from Vertex", () => {
+    const bytes = Buffer.from("mp4");
+    expect(veo31Fast.parseOutput({ bytes, mimeType: "video/mp4" })).toEqual({
+      outputs: [{ bytes, mimeType: "video/mp4" }],
+      blockedCount: 0,
+    });
+    expect(() => veo31Fast.parseOutput(falVideo)).toThrow(
+      "veo31Fast_generate output invalid",
     );
-    expect(veo31Fast.parseOutput(falVideo)).toEqual(parsedVideo);
   });
 });
 

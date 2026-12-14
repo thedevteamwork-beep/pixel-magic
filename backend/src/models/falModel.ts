@@ -1,15 +1,8 @@
 import { z } from "zod";
-import {
-  inputValidator,
-  optionsValidator,
-  uploadRules,
-} from "./schemaGenerator.js";
-import type { ImageSize } from "../lib/imageSize.js";
+import { modelBase, type ModelBaseConfig } from "./modelBase.js";
 import {
   OutputInvalidError,
-  type BillingFacts,
   type ModelDefinition,
-  type ModelSchema,
   type ParsedOutput,
   type PredictionInput,
 } from "./types.js";
@@ -20,11 +13,7 @@ import {
  */
 export type FalEndpoint = string | ((input: PredictionInput) => string);
 
-export type FalModelConfig = {
-  /** The plugin and operation in `POST /v1/jobs/:plugin/:operation`. */
-  plugin: string;
-  operation: string;
-  schema: ModelSchema;
+export type FalModelConfig = ModelBaseConfig & {
   endpoint: FalEndpoint;
   /**
    * The fal app (`owner/name`, e.g. "fal-ai/kling-video"). fal tracks a
@@ -39,31 +28,6 @@ export type FalModelConfig = {
   payload: (input: PredictionInput) => Record<string, unknown>;
   /** How fal returns the result: a list of images, one image, or a video. */
   output: "images" | "image" | "video";
-  /**
-   * The facts the credit mapping prices on. Defaults to the options plus
-   * `image` (whether there are uploads). Add `images` or `duration` for the
-   * metered units, and rename facts the mapping names differently.
-   */
-  billing?: (p: {
-    options: Record<string, unknown>;
-    uploadCount: number;
-    /** The input image's size, for a model with `pricedByImageSize`. */
-    imageSize?: ImageSize;
-    /** The input clip's length in seconds, for a model with `pricedByVideoLength`. */
-    videoSeconds?: number;
-  }) => BillingFacts;
-  /** Priced by the input clip's length (see ModelDefinition). */
-  pricedByVideoLength?: boolean;
-  /** Priced by the input image's size (see ModelDefinition). */
-  pricedByImageSize?: boolean;
-  /**
-   * The mapping prices one image and a job asking for several pays for each:
-   * the option holding the count (e.g. "num_images"). Its value must be in the
-   * billing facts, which the default billing (the options) includes.
-   */
-  pricePerImage?: { countField: string };
-  /** Past this, a job fails even if fal is still working. */
-  timeoutMinutes?: number;
 };
 
 // What fal returns. Extra fields (seeds, timings, descriptions) are ignored.
@@ -139,43 +103,15 @@ export function defineFalModel(config: FalModelConfig): ModelDefinition {
     );
   const submitTo = (input: PredictionInput) =>
     typeof endpoint === "string" ? endpoint : endpoint(input);
-  const uploads = uploadRules(schema);
-  const billing =
-    config.billing ??
-    (({ options, uploadCount }) => ({ ...options, image: uploadCount > 0 }));
 
   return {
-    plugin: config.plugin,
-    operation: config.operation,
-    key: schema.info.name,
-    kind: schema.info.kind,
-    displayName: schema.info.displayName,
-    schema,
-    input: inputValidator(schema),
-    uploads,
-    options: optionsValidator(schema),
-    billingInputs: ({ options, uploadCount, imageSize, videoSeconds }) =>
-      billing({
-        options: options as Record<string, unknown>,
-        uploadCount,
-        imageSize,
-        videoSeconds,
-      }),
-    pricedByImageSize: config.pricedByImageSize ?? false,
-    pricedByVideoLength: config.pricedByVideoLength ?? false,
-    priceMultiplier: (facts) => {
-      if (!config.pricePerImage) return 1;
-      const count = Number(facts[config.pricePerImage.countField]);
-      return Number.isInteger(count) && count > 0 ? count : 1;
-    },
+    ...modelBase(config, DEFAULT_TIMEOUT_MINUTES[config.output]),
     requestPrediction: ({ fal, input, webhook }) =>
       fal.submit(submitTo(input), config.payload(input), webhook),
     checkPredictionStatus: ({ fal, requestId }) => fal.status(app, requestId),
     getPredictionResult: ({ fal, requestId }) => fal.result(app, requestId),
     cancelPrediction: ({ fal, requestId }) => fal.cancel(app, requestId),
     parseOutput: (data) => PARSERS[config.output](schema.info.name, data),
-    timeoutMinutes:
-      config.timeoutMinutes ?? DEFAULT_TIMEOUT_MINUTES[config.output],
   };
 }
 

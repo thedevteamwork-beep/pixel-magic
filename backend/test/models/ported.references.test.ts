@@ -1,7 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { kling25Generate as kling25 } from "../../src/models/plugins/kling25/generate/index.js";
 import { nanoBananaProGenerate as nanoBananaPro } from "../../src/models/plugins/nanoBananaPro/generate/index.js";
 import { FakeFal } from "../fakes/fal.js";
+import { FakeVertex, imageBytesFor } from "../fakes/vertex.js";
 import { bytePlusStubs } from "../helpers/prediction.js";
 
 async function submitted(
@@ -18,37 +19,60 @@ async function submitted(
   return { endpoint: fal.calls[0]!.args[0], payload: fal.calls[0]!.args[1] };
 }
 
-describe("nanoBananaPro (ported from Pixelbin)", () => {
+describe("nanoBananaPro (ported from Pixelbin, on Vertex)", () => {
   const defaults = { prompt: "a vase", ...nanoBananaPro.options.parse({}) };
 
-  it("generates from text, sending 1:1 for auto", async () => {
-    expect(await submitted(nanoBananaPro, defaults)).toEqual({
-      endpoint: "fal-ai/nano-banana-pro",
-      payload: {
-        num_images: 1,
-        prompt: "a vase",
-        resolution: "1K",
-        aspect_ratio: "1:1",
-      },
+  afterEach(() => vi.unstubAllGlobals());
+
+  async function requested(input: Record<string, unknown>) {
+    const vertex = new FakeVertex();
+    await nanoBananaPro.requestPrediction({
+      fal: new FakeFal(),
+      vertex,
+      input,
+      webhook: "https://hook",
+      ...bytePlusStubs(),
+    });
+    return vertex.imageRequests[0]!;
+  }
+
+  it("generates from text, leaving the ratio to Vertex for auto", async () => {
+    expect(await requested(defaults)).toEqual({
+      model: "gemini-3-pro-image",
+      prompt: "a vase",
+      images: [],
+      aspectRatio: undefined,
+      imageSize: "1K",
+      count: 1,
+      outputUriPrefix: "gs://bucket/pixel-magic/abc/",
+      persistOutput: true,
     });
   });
 
-  it("edits when there are references, sending every one", async () => {
-    const result = await submitted(nanoBananaPro, {
+  it("sends every reference, with the chosen ratio and resolution", async () => {
+    const urls = ["https://x/1.png", "https://x/2.png"];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async (url: string) =>
+          new Response(Buffer.from(url), {
+            headers: { "content-type": "image/png" },
+          }),
+      ),
+    );
+    const sent = await requested({
       ...defaults,
       aspect_ratio: "9:16",
       output_resolution: "4K",
-      images: ["https://x/1.png", "https://x/2.png"],
+      images: urls,
     });
-    expect(result).toEqual({
-      endpoint: "fal-ai/nano-banana-pro/edit",
-      payload: {
-        num_images: 1,
-        prompt: "a vase",
-        resolution: "4K",
-        aspect_ratio: "9:16",
-        image_urls: ["https://x/1.png", "https://x/2.png"],
-      },
+    expect(sent).toMatchObject({
+      aspectRatio: "9:16",
+      imageSize: "4K",
+      images: urls.map((url) => ({
+        mimeType: "image/png",
+        data: imageBytesFor(url),
+      })),
     });
   });
 
