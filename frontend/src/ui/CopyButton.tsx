@@ -8,13 +8,17 @@ type CopyButtonProps = {
   text: string;
   /** e.g. "Copy prompt". */
   label?: string;
+  /** Show only the icon; the label (and "Copied") become its accessible name. Style the button with `className`. */
+  iconOnly?: boolean;
+  /** Icon size in px. */
+  iconSize?: number;
   className?: string;
 };
 
 const COPIED_MS = 1_600;
 
 /** Copies `text` to the clipboard and confirms it for a moment. */
-export function CopyButton({ text, label = "Copy", className }: CopyButtonProps) {
+export function CopyButton({ text, label = "Copy", iconOnly = false, iconSize = 13, className }: CopyButtonProps) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => clearTimeout(timer.current ?? undefined), []);
@@ -30,6 +34,18 @@ export function CopyButton({ text, label = "Copy", className }: CopyButtonProps)
     timer.current = setTimeout(() => setState("idle"), COPIED_MS);
   }
 
+  const status = state === "copied" ? "Copied" : state === "failed" ? "Couldn’t copy" : label;
+  const icon =
+    state === "copied" ? <Check size={iconSize} aria-hidden="true" /> : <Copy size={iconSize} aria-hidden="true" />;
+
+  if (iconOnly) {
+    return (
+      <button type="button" onClick={copy} aria-label={status} title={status} className={className}>
+        {icon}
+      </button>
+    );
+  }
+
   return (
     <button
       type="button"
@@ -40,8 +56,8 @@ export function CopyButton({ text, label = "Copy", className }: CopyButtonProps)
         className,
       )}
     >
-      {state === "copied" ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
-      <span aria-live="polite">{state === "copied" ? "Copied" : state === "failed" ? "Couldn’t copy" : label}</span>
+      {icon}
+      <span aria-live="polite">{status}</span>
     </button>
   );
 }

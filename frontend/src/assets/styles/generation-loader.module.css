@@ -1,0 +1,102 @@
+/* The generation loader (ui/GenerationLoader): a dark tile with a faint pixel grid, a slow lime light sweep and a 3×3
+   pixel mark whose squares light up in a diagonal wave. Sized by its box, so it works in a grid tile or a large canvas. */
+
+.loader {
+  position: relative;
+  isolation: isolate;
+  container-type: size;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(
+    90% 75% at 50% 45%,
+    color-mix(in srgb, var(--primary) 9%, var(--surface-raised)),
+    var(--surface) 72%
+  );
+}
+
+/* The pixel grid, fading out towards the edges. */
+.loader::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--foreground) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 5%, transparent) 1px, transparent 1px);
+  background-position: center;
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse at center, black 20%, transparent 72%);
+}
+
+/* A soft band of light that crosses the tile. */
+.loader::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40% -60%;
+  background: linear-gradient(
+    100deg,
+    transparent 38%,
+    color-mix(in srgb, var(--primary) 9%, transparent) 50%,
+    transparent 62%
+  );
+  animation: sweep 2.8s ease-in-out infinite;
+}
+
+.pixels {
+  --pixel: clamp(7px, 3.6cqmin, 16px);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  grid-template-columns: repeat(3, var(--pixel));
+  gap: calc(var(--pixel) * 0.4);
+  translate: -50% -50%;
+}
+
+.pixels span {
+  width: var(--pixel);
+  height: var(--pixel);
+  border-radius: calc(var(--pixel) * 0.28);
+  background: color-mix(in srgb, var(--primary) 16%, transparent);
+  animation: glow 1.8s ease-in-out infinite;
+  animation-delay: calc(var(--wave) * 0.14s);
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(-35%);
+  }
+  to {
+    transform: translateX(35%);
+  }
+}
+
+@keyframes glow {
+  0%,
+  100% {
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
+    box-shadow: none;
+    scale: 0.8;
+  }
+  35% {
+    background: var(--primary);
+    box-shadow: 0 0 calc(var(--pixel) * 0.9) color-mix(in srgb, var(--primary) 55%, transparent);
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader::after {
+    animation: none;
+    opacity: 0;
+  }
+  .pixels span {
+    animation: none;
+  }
+  /* A still mark: the centre and the corners lit. */
+  .pixels span:nth-child(odd) {
+    background: var(--primary);
+  }
+}

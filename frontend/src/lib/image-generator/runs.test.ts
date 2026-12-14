@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/client";
 import type { ImageRun } from "@/types/image-generator";
-import { generationError, pruneRuns, runningCount, runsBeforeNew, stripRuns } from "./runs";
+import { generationError, pruneRuns, runningCount, runsBeforeNew } from "./runs";
 
 function run(id: string, status: ImageRun["status"], seen = false): ImageRun {
   return {
@@ -18,34 +18,6 @@ function run(id: string, status: ImageRun["status"], seen = false): ImageRun {
     seen,
   };
 }
-
-describe("stripRuns", () => {
-  it("is empty for a single run, so one generation at a time shows no strip", () => {
-    expect(stripRuns([run("a", "running")], "a")).toEqual([]);
-    expect(stripRuns([run("a", "done", true)], "a")).toEqual([]);
-  });
-
-  it("shows every run that still matters once there are two", () => {
-    const runs = [run("b", "running"), run("a", "running")];
-    expect(stripRuns(runs, "b").map((item) => item.id)).toEqual(["b", "a"]);
-  });
-
-  it("keeps a finished run the user hasn't seen", () => {
-    const runs = [run("b", "running"), run("a", "done")];
-    expect(stripRuns(runs, "b").map((item) => item.id)).toEqual(["b", "a"]);
-  });
-
-  it("drops a finished run once seen, unless it is on the canvas", () => {
-    const runs = [run("b", "running"), run("a", "done", true)];
-    expect(stripRuns(runs, "b")).toEqual([]);
-    expect(stripRuns(runs, "a").map((item) => item.id)).toEqual(["b", "a"]);
-  });
-
-  it("keeps failed runs until they are retried or dismissed", () => {
-    const runs = [run("b", "done", true), run("a", "failed")];
-    expect(stripRuns(runs, "b").map((item) => item.id)).toEqual(["b", "a"]);
-  });
-});
 
 describe("pruneRuns", () => {
   it("forgets seen results that aren't on the canvas", () => {

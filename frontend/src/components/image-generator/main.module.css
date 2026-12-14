@@ -2,12 +2,7 @@
   --image-panel-width: 320px;
   --image-dock-bottom: 24px;
   /* The viewport less the header, the composer and the canvas's own spacing (toolbar 44 + 14, paddings 22 + 8 + 16 + 24). */
-  /* The run cards under the canvas, when there are any (set by the studio). */
-  --image-runs-height: 0px;
-  --image-canvas-height: max(
-    260px,
-    calc(100dvh - var(--header-height) - var(--image-dock-height) - 128px - var(--image-runs-height))
-  );
+  --image-canvas-height: max(260px, calc(100dvh - var(--header-height) - var(--image-dock-height) - 128px));
   position: relative;
   isolation: isolate;
   display: grid;
@@ -55,12 +50,21 @@
   scroll-margin-top: calc(var(--header-height) + 16px);
 }
 
+/* Floats over the images at the bottom of the screen; only the composer itself takes clicks. */
 .composerBand {
+  position: sticky;
+  z-index: 20;
+  bottom: 0;
   flex-shrink: 0;
   width: 100%;
   max-width: 1104px;
   margin-inline: auto;
   padding: 16px 32px max(24px, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+
+.composerBand > * {
+  pointer-events: auto;
 }
 
 .composerBand[hidden] {
@@ -82,11 +86,50 @@
   border-radius: 16px;
   background: var(--surface-raised);
   box-shadow: 0 4px 20px color-mix(in srgb, var(--shadow-color) 10%, transparent);
-  transition: border-color 0.2s;
+  transition:
+    border-color 0.2s,
+    width 0.28s ease,
+    padding 0.28s ease;
 }
 
 .dock:focus-within {
   border-color: color-mix(in srgb, var(--primary) 40%, var(--border-strong));
+}
+
+/* Folded while the user scrolls down: just the prompt's first line and Generate. A click opens it again. */
+.dock[data-collapsed="true"] {
+  width: min(620px, 100%);
+  margin-inline: auto;
+  padding: 7px 7px 7px 14px;
+  overflow: hidden;
+  cursor: text;
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--shadow-color) 45%, transparent);
+}
+
+.dock[data-collapsed="true"] .dockForm {
+  grid-template-areas: "prompt generate";
+  column-gap: 10px;
+}
+
+.dock[data-collapsed="true"] .referenceRail,
+.dock[data-collapsed="true"] .activeGuidance,
+.dock[data-collapsed="true"] .dockToolbar,
+.dock[data-collapsed="true"] .clearPrompt,
+.dock[data-collapsed="true"] .generatePrice,
+.dock[data-collapsed="true"] .error {
+  display: none;
+}
+
+.dock[data-collapsed="true"] .promptField textarea {
+  max-height: 30px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.dock[data-collapsed="true"] .generate {
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 16px;
 }
 
 .dockForm {
@@ -484,7 +527,7 @@
   z-index: 60;
   left: 50%;
   /* Above the composer, and above the run cards when they show. */
-  bottom: calc(var(--image-dock-height) + var(--image-dock-bottom) + 16px + var(--image-runs-height));
+  bottom: calc(var(--image-dock-height) + var(--image-dock-bottom) + 16px);
   display: flex;
   align-items: center;
   gap: 15px;
@@ -737,10 +780,6 @@
 @media (prefers-reduced-motion: reduce) {
   .spinner {
     animation: none;
-  }
-
-  .runOpen {
-    transition: none;
   }
 }
 
@@ -1886,212 +1925,377 @@
   margin-top: 20px;
 }
 
-.canvasPending {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  /* The result stage's height, so the canvas doesn't jump when the images arrive. */
-  min-height: clamp(300px, var(--image-canvas-height, 600px), 760px);
-  gap: 0;
-  padding: 40px 24px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--primary) 5%, var(--surface)), var(--surface));
-  text-align: center;
+/* The canvas's grid of creations: full width with a side gutter, newest first, with the ones being made leading. */
+.mainColumn:has(.feedGrid) {
+  max-width: none;
 }
 
-/* The loader in the shape of the images on the way (--frame-ratio, e.g. "3 / 4"), as tall as the stage allows
-   and never wider than it, keeping the shape either way. */
-.canvasPendingFrame {
-  width: min(100%, min(52vh, 420px, var(--image-canvas-height, 600px) - 250px) * (var(--frame-ratio)));
-  aspect-ratio: var(--frame-ratio);
-  margin-bottom: 25px;
-  overflow: hidden;
-  border-radius: 12px;
+.creativeWorkspace:has(.feedGrid) .library,
+.creativeWorkspace:has(.feedGrid) .selectionBar {
+  max-width: none;
 }
 
-.canvasPending h3 {
-  margin: 0 0 14px;
-  color: var(--foreground);
-  font-family: var(--font-display), sans-serif;
-  font-size: 26px;
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  line-height: 1.2;
-}
-
-.canvasPending p {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
+.feedGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
   margin: 0;
-  color: var(--subtle);
-  font-size: 11px;
-  line-height: 1.7;
+  padding: 0;
+  list-style: none;
 }
 
-.canvasPending > span {
-  max-width: 340px;
-  margin-top: 10px;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.8;
-}
-
-.canvasFailed {
-  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
+.feedTile {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  aspect-ratio: 1;
   background: var(--surface);
 }
 
-.canvasFailed > svg {
-  margin-bottom: 18px;
-  color: var(--danger);
+.feedTile[data-menu-open="true"] {
+  z-index: 5;
 }
 
-.canvasFailedActions {
+.feedOpen {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: var(--surface-raised);
+  cursor: pointer;
+}
+
+.feedOpen:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.feedImage {
+  transition: transform 500ms ease;
+}
+
+.feedTile:hover .feedImage {
+  transform: scale(1.025);
+}
+
+/* Darkens the top and bottom edges under the buttons. */
+.feedShade {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--media-ink) 50%, transparent),
+    transparent 30%,
+    transparent 62%,
+    color-mix(in srgb, var(--media-ink) 62%, transparent)
+  );
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.feedTile[data-selected="true"]::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  border: 3px solid var(--primary);
+}
+
+.feedSelect,
+.feedSide,
+.feedSteps {
+  position: absolute;
+  z-index: 3;
+  opacity: 0;
+  transition:
+    opacity 0.18s,
+    translate 0.18s;
+}
+
+.feedTile:hover .feedShade,
+.feedTile:focus-within .feedShade,
+.feedTile[data-menu-open="true"] .feedShade,
+.feedTile:hover .feedSelect,
+.feedTile:focus-within .feedSelect,
+.feedGrid[data-selecting="true"] .feedSelect,
+.feedTile:hover .feedSide,
+.feedTile:focus-within .feedSide,
+.feedTile[data-menu-open="true"] .feedSide,
+.feedTile:hover .feedSteps,
+.feedTile:focus-within .feedSteps,
+.feedTile[data-menu-open="true"] .feedSteps {
+  opacity: 1;
+  translate: 0 0;
+}
+
+.feedSelect {
+  top: 12px;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  cursor: pointer;
+}
+
+.feedSelect input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.feedSelect span {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid color-mix(in srgb, var(--on-media) 85%, transparent);
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--media-ink) 25%, transparent);
+  color: var(--primary-foreground);
+}
+
+.feedTile[data-selected="true"] .feedSelect span {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.feedSelect:has(input:focus-visible) span {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* A favourite keeps a small heart while the buttons are hidden. */
+.feedFavoriteMark {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--media-ink) 55%, transparent);
+  color: var(--primary);
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.feedGrid:not([data-selecting="true"]) .feedTile:is(:hover, :focus-within, [data-menu-open="true"]) .feedFavoriteMark {
+  opacity: 0;
+}
+
+.feedSide {
+  top: 12px;
+  right: 12px;
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 22px;
+  flex-direction: column;
+  gap: 8px;
+  translate: 4px 0;
 }
 
-.canvasFailedActions button {
+.feedRound {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--media-ink) 62%, transparent);
+  color: var(--on-media);
+  backdrop-filter: blur(8px);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.feedRound:hover {
+  background: color-mix(in srgb, var(--media-ink) 88%, transparent);
+}
+
+.feedRound[data-active="true"] {
+  color: var(--primary);
+}
+
+.feedRound:focus-visible,
+.feedStep:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.feedSteps {
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 6px;
+  translate: 0 4px;
+}
+
+.feedStep {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 40px;
-  padding: 9px 16px;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--foreground);
+  height: 40px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--media-ink) 62%, transparent);
+  color: var(--on-media);
   font-size: var(--fs-sm);
   font-weight: 500;
+  backdrop-filter: blur(8px);
+  transition:
+    background 0.15s,
+    color 0.15s;
 }
 
-.canvasFailedActions button:first-child {
-  border-color: transparent;
+/* Labels only where the tile has room for them. */
+.feedStep span {
+  display: none;
+}
+
+.feedStep:hover {
   background: var(--primary);
   color: var(--primary-foreground);
 }
 
-.canvasFailedActions button:first-child:hover {
-  background: var(--primary-hover);
+.feedMenu {
+  position: absolute;
+  z-index: 4;
+  top: 12px;
+  right: 60px;
+  display: grid;
+  min-width: 210px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  box-shadow: 0 14px 36px color-mix(in srgb, var(--shadow-color) 50%, transparent);
 }
 
-/* ---------- Run cards: several generations at once ---------- */
-
-.runStrip {
-  display: flex;
-  gap: 10px;
-  margin: 12px 0 0;
-  padding: 0 0 4px;
-  overflow-x: auto;
-  list-style: none;
-  scrollbar-width: thin;
-}
-
-.runCard {
-  position: relative;
-  flex: none;
-  width: 200px;
-}
-
-.runOpen {
-  position: relative;
+.feedMenu button {
   display: flex;
   align-items: center;
   gap: 10px;
-  width: 100%;
-  height: 56px;
-  padding: 5px 10px 5px 5px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
+  min-height: 36px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--foreground);
+  font-size: var(--fs-md);
   text-align: left;
-  transition: border-color 0.15s ease;
+  white-space: nowrap;
 }
 
-.runOpen:hover {
-  border-color: var(--border-strong);
+.feedMenu button:hover,
+.feedMenu button:focus-visible {
+  outline: none;
+  background: var(--overlay-hover);
 }
 
-.runCard[aria-current="true"] .runOpen {
-  border-color: var(--primary);
-  box-shadow: inset 0 0 0 1px var(--primary);
-}
-
-.runThumb {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--surface-raised);
-  color: var(--primary);
-}
-
-.runCard[data-status="failed"] .runThumb {
+.feedMenu button[data-danger="true"] {
   color: var(--danger);
 }
 
-.runCopy {
+/* What is being made, under the loader. */
+.feedCaption {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
   display: grid;
-  min-width: 0;
-  gap: 2px;
+  gap: 3px;
+  padding: 14px 16px;
 }
 
-.runCopy strong {
-  overflow: hidden;
-  font-size: var(--fs-sm);
+.feedCaption strong {
+  color: var(--foreground);
+  font-size: var(--fs-md);
   font-weight: 500;
+}
+
+.feedCaption span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.runCopy small {
-  color: var(--muted);
-  font-size: var(--fs-xs);
+.feedFailed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 20px;
+  border: 1px solid color-mix(in srgb, var(--danger) 28%, var(--border));
+  background: var(--danger-surface);
+  text-align: center;
 }
 
-.runCard[data-status="failed"] .runCopy small {
+.feedFailed > svg {
   color: var(--danger);
 }
 
-.runNew {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--primary);
-}
-
-.runDismiss {
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  display: grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 1px solid var(--border-strong);
-  border-radius: 50%;
-  background: var(--surface-raised);
-  color: var(--muted);
-}
-
-.runDismiss:hover {
+.feedFailed strong {
   color: var(--foreground);
+  font-size: var(--fs-base);
+  font-weight: 500;
+}
+
+.feedFailed p {
+  display: -webkit-box;
+  max-width: 260px;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.feedFailed div {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.feedFailed button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  font-size: var(--fs-sm);
+}
+
+.feedFailed button:hover {
+  background: var(--overlay-hover);
+}
+
+.previewSteps {
+  margin-top: 18px;
 }
 
 .inspirationModal {
@@ -3023,7 +3227,7 @@
   color: var(--muted);
 }
 
-.previewDetails h3 {
+.previewDetails > h3 {
   margin: 0 0 12px;
   font-family: var(--font-display), sans-serif;
   font-size: 22px;
@@ -3255,13 +3459,6 @@
   .emptyHistory {
     min-height: 380px;
     padding: 50px 20px;
-  }
-  .canvasPending {
-    min-height: 330px;
-    padding: 30px 20px;
-  }
-  .canvasPending h3 {
-    font-size: 24px;
   }
   .tabs {
     gap: 20px;
@@ -3986,5 +4183,45 @@
   .skeletonGenerate {
     width: 100%;
     height: 48px;
+  }
+}
+
+/* The canvas's grid: more columns on wide screens, fewer on small ones; button labels on wide tiles. */
+@container (min-width: 1800px) {
+  .feedGrid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 1100px) {
+  .feedGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@container (max-width: 700px) {
+  .feedGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2px;
+  }
+}
+
+@container (min-width: 330px) {
+  .feedStep span {
+    display: inline;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock,
+  .feedImage,
+  .feedShade,
+  .feedSelect,
+  .feedSide,
+  .feedSteps {
+    transition: none;
+  }
+  .feedTile:hover .feedImage {
+    transform: none;
   }
 }

@@ -5,7 +5,6 @@ import {
   ArrowDownToLine,
   ArrowUpRight,
   Check,
-  CircleAlert,
   CheckCheck,
   CircleHelp,
   Heart,
@@ -13,7 +12,7 @@ import {
   LayoutGrid,
   List,
   LoaderCircle,
-  RotateCcw,
+  RefreshCw,
   Search,
   SearchX,
   SlidersHorizontal,
@@ -22,34 +21,18 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type MouseEvent,
-  type CSSProperties,
-} from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { imageInspirations, imageTemplateArtwork, REMOTE_IMAGE } from "./constants";
 import { downloadResult } from "@/lib/image-generator/download";
 import { parseImageGuidance } from "@/lib/image-generator/guidance";
 import { landingAssets } from "@/constants/landing-media";
-import type {
-  ImageResult,
-  ImageRun,
-  InspirationItem,
-  NextStep,
-  NextStepOption,
-  StudioModel,
-} from "@/types/image-generator";
+import type { ImageResult, ImageRun, InspirationItem, NextStep, NextStepOption } from "@/types/image-generator";
 import { Modal } from "@/ui/Modal";
 import { ImageWelcome } from "./ImageWelcome";
-import { ResultStage } from "./ResultStage";
-import { RunStrip } from "./RunStrip";
+import { CreationsGrid } from "./CreationsGrid";
 import { cssAspectRatio } from "@/helpers/studio";
 import type { TemplateItem } from "@/types/landing";
+import { ActionTiles } from "@/ui/ActionTiles";
 import { GenerationLoader } from "@/ui/GenerationLoader";
 import styles from "./main.module.css";
 
@@ -57,10 +40,6 @@ export type ImageResultsProps = {
   items: readonly ImageResult[];
   /** Every generation of this visit that still matters, newest first. */
   runs?: readonly ImageRun[];
-  /** The run cards under the canvas; empty when only one run matters. */
-  strip?: readonly ImageRun[];
-  /** The run on the canvas; with none, the canvas shows the newest image. */
-  viewingRunId?: string | null;
   onViewRun?: (id: string | null) => void;
   onRetryRun?: (id: string) => void;
   onDismissRun?: (id: string) => void;
@@ -73,12 +52,10 @@ export type ImageResultsProps = {
   onHelp?: () => void;
   creativeOpen?: boolean;
   creativeCount?: number;
-  /** The studio's models, for naming a result's model. */
-  models?: readonly StudioModel[];
   onReuse: (item: ImageResult) => void;
   /** Generates a result's prompt and settings again. */
   onRerun?: (item: ImageResult) => void;
-  /** What a result can become next, offered beside it on the canvas. */
+  /** What a result can become next, offered on its tile and in its details. */
   nextSteps?: readonly NextStepOption[];
   onNextStep?: (item: ImageResult, step: NextStep) => void;
   /** Absent when the selected model takes no reference images. */
@@ -224,56 +201,9 @@ function ResultCard({
   );
 }
 
-function CanvasPending({ run }: { run: ImageRun }) {
-  const images = Math.max(1, run.count);
-  const { modelName: model, ratio } = run;
-  return (
-    <div className={styles.canvasPending} role="status">
-      <div
-        className={styles.canvasPendingFrame}
-        style={{ "--frame-ratio": cssAspectRatio(ratio ?? "1:1") } as CSSProperties}
-      >
-        <GenerationLoader />
-      </div>
-      <h3>A new direction is taking shape.</h3>
-      <p>
-        <LoaderCircle size={13} className={styles.imageResultsSpinner} aria-hidden="true" />
-        Creating {images === 1 ? "your image" : `${images} images`}
-        {model ? ` with ${model}` : ""}.
-      </p>
-      <span>Usually ready in a few seconds, and saved to your History. You can start another one meanwhile.</span>
-    </div>
-  );
-}
-
-function CanvasFailed({ run, onRetry, onDismiss }: { run: ImageRun; onRetry?: () => void; onDismiss?: () => void }) {
-  return (
-    <div className={`${styles.canvasPending} ${styles.canvasFailed}`} role="alert">
-      <CircleAlert size={30} strokeWidth={1.5} aria-hidden="true" />
-      <h3>This one didn’t come through.</h3>
-      <p>“{run.prompt}”</p>
-      <span>{run.error ?? "Please try again."}</span>
-      <div className={styles.canvasFailedActions}>
-        {run.canRetry && onRetry && (
-          <button type="button" onClick={onRetry}>
-            <RotateCcw size={14} aria-hidden="true" /> Retry
-          </button>
-        )}
-        {onDismiss && (
-          <button type="button" onClick={onDismiss}>
-            <X size={14} aria-hidden="true" /> Dismiss
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export function ImageResults({
   items,
   runs = [],
-  strip = [],
-  viewingRunId = null,
   onViewRun = () => undefined,
   onRetryRun,
   onDismissRun,
@@ -286,7 +216,6 @@ export function ImageResults({
   onHelp,
   creativeOpen = false,
   creativeCount = 0,
-  models,
   onReuse,
   onRerun,
   nextSteps = [],
@@ -298,7 +227,6 @@ export function ImageResults({
   onSelectTemplate,
 }: ImageResultsProps) {
   const [localView, setLocalView] = useState<"canvas" | "history">("canvas");
-  const [activeId, setActiveId] = useState<string | null>(null);
   const [tab, setTab] = useState<LibraryTab>("all");
   const [query, setQuery] = useState("");
   const [layout, setLayout] = useState<Layout>("grid");
@@ -319,17 +247,8 @@ export function ImageResults({
   const preview = items.find((item) => item.id === previewId) ?? null;
   const running = runs.filter((run) => run.status === "running");
   const pending = running.length > 0;
-  const viewingRun = runs.find((run) => run.id === viewingRunId) ?? null;
-  const picked = items.find((item) => item.id === activeId);
-  // A finished run on the canvas shows its own images; otherwise the image picked, else the newest.
-  const active =
-    viewingRun?.status === "done"
-      ? picked?.jobId === viewingRun.jobId
-        ? picked
-        : (items.find((item) => item.jobId === viewingRun.jobId) ?? items[0] ?? null)
-      : (picked ?? items[0] ?? null);
-  // The canvas shows one generation; older ones are in History.
-  const variations = active ? items.filter((item) => item.jobId === active.jobId) : [];
+  // Generations still on the way, or that failed, lead the canvas's grid; finished ones are among the items.
+  const feedRuns = runs.filter((run) => run.status !== "done");
   const selected = items.filter((item) => selectedIds.has(item.id));
   const filtered = useMemo(
     () =>
@@ -348,7 +267,10 @@ export function ImageResults({
   const showCreativeCanvas = variant === "canvas" && currentView === "canvas";
   const emptyCanvasHistory = variant === "canvas" && currentView === "history" && items.length === 0 && !pending;
   const showLibraryControls = !showCreativeCanvas && !emptyCanvasHistory;
-  const allVisibleSelected = filtered.length > 0 && filtered.every((item) => selectedIds.has(item.id));
+  const showFeed = showCreativeCanvas && (items.length > 0 || feedRuns.length > 0);
+  // The canvas's grid shows every creation; History shows the filtered ones.
+  const selectable = showFeed ? items : filtered;
+  const allVisibleSelected = selectable.length > 0 && selectable.every((item) => selectedIds.has(item.id));
 
   // A request started elsewhere in the workspace should reveal its new results.
   // Keep the user's preferred grid/list layout when clearing library filters.
@@ -365,7 +287,6 @@ export function ImageResults({
     setPreviewId(null);
     setDownloadsOpen(false);
     setInspirationOpen(false);
-    setActiveId(null);
     setLocalView("canvas");
     onViewChange?.("canvas");
     /* eslint-enable react-hooks/set-state-in-effect */
@@ -394,7 +315,7 @@ export function ImageResults({
   function toggleVisible() {
     setSelectedIds((current) => {
       const next = new Set(current);
-      for (const item of filtered) {
+      for (const item of selectable) {
         if (allVisibleSelected) next.delete(item.id);
         else next.add(item.id);
       }
@@ -571,9 +492,9 @@ export function ImageResults({
         </>
       )}
 
-      {showLibraryControls && selecting && (
+      {(showLibraryControls || showFeed) && selecting && (
         <div className={styles.selectionBar}>
-          <button type="button" className={styles.selectAll} onClick={toggleVisible} disabled={!filtered.length}>
+          <button type="button" className={styles.selectAll} onClick={toggleVisible} disabled={!selectable.length}>
             <span aria-hidden="true">{allVisibleSelected && <Check size={11} />}</span>
             {allVisibleSelected ? "Deselect visible" : "Select visible"}
           </button>
@@ -592,6 +513,17 @@ export function ImageResults({
             >
               <Trash2 size={14} aria-hidden="true" /> Remove
             </button>
+            {showFeed && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelecting(false);
+                  setSelectedIds(new Set());
+                }}
+              >
+                <X size={14} aria-hidden="true" /> Cancel
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -605,44 +537,32 @@ export function ImageResults({
       >
         {showCreativeCanvas ? (
           <div className={styles.creativeCanvas}>
-            {viewingRun?.status === "running" ? (
-              <CanvasPending run={viewingRun} />
-            ) : viewingRun?.status === "failed" ? (
-              <CanvasFailed
-                run={viewingRun}
-                onRetry={onRetryRun && (() => onRetryRun(viewingRun.id))}
-                onDismiss={onDismissRun && (() => onDismissRun(viewingRun.id))}
-              />
-            ) : active ? (
-              <ResultStage
-                active={active}
-                variations={variations}
-                models={models}
-                nextSteps={nextSteps}
-                onSelect={setActiveId}
+            {showFeed ? (
+              <CreationsGrid
+                items={items}
+                runs={feedRuns}
+                selecting={selecting}
+                selectedIds={selectedIds}
+                onToggleSelect={(id) => {
+                  setSelecting(true);
+                  toggleSelected(id);
+                }}
+                onOpen={(item) => setPreviewId(item.id)}
                 onFavorite={onFavorite}
-                onRerun={onRerun}
                 onReuse={onReuse}
-                onNextStep={onNextStep}
+                onRerun={onRerun}
+                onReference={onReference}
                 onDelete={(id) => deleteItems([id])}
+                nextSteps={nextSteps}
+                onNextStep={onNextStep}
+                onRetryRun={onRetryRun}
+                onDismissRun={onDismissRun}
               />
             ) : (
               <ImageWelcome
                 modelName={selectedModelName}
                 onSelectTemplate={onSelectTemplate}
                 onExplore={() => setInspirationOpen(true)}
-              />
-            )}
-            {strip.length > 0 && (
-              <RunStrip
-                runs={strip}
-                viewingId={viewingRunId}
-                items={items}
-                onView={(id) => {
-                  setActiveId(null);
-                  onViewRun(id);
-                }}
-                onDismiss={(id) => onDismissRun?.(id)}
               />
             )}
           </div>
@@ -706,9 +626,7 @@ export function ImageResults({
                     selected={selectedIds.has(item.id)}
                     onSelect={() => toggleSelected(item.id)}
                     onPreview={() => {
-                      // The picked image becomes the canvas's, rather than a run's.
                       onViewRun(null);
-                      setActiveId(item.id);
                       setPreviewId(item.id);
                     }}
                     onFavorite={() => onFavorite(item.id)}
@@ -817,6 +735,17 @@ export function ImageResults({
                 >
                   <Undo2 size={15} aria-hidden="true" /> Reuse prompt
                 </button>
+                {onRerun && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onRerun(preview);
+                      setPreviewId(null);
+                    }}
+                  >
+                    <RefreshCw size={15} aria-hidden="true" /> Generate again
+                  </button>
+                )}
                 {onReference && (
                   <button
                     type="button"
@@ -835,6 +764,15 @@ export function ImageResults({
                   <Trash2 size={15} aria-hidden="true" /> Remove from history
                 </button>
               </div>
+              <ActionTiles
+                title="Continue with"
+                tiles={nextSteps}
+                onSelect={(step) => {
+                  setPreviewId(null);
+                  onNextStep(preview, step);
+                }}
+                className={styles.previewSteps}
+              />
             </div>
           </div>
         )}

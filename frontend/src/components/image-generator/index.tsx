@@ -34,7 +34,7 @@ import { resolveOptions, shapeOf, shapeOption } from "@/lib/image-generator/mode
 import { urlsAsFiles } from "@/lib/image-generator/templateFiles";
 import { landingAssets } from "@/constants/landing-media";
 import type { TemplateItem } from "@/types/landing";
-import { generationError, runningCount, stripRuns } from "@/lib/image-generator/runs";
+import { generationError, runningCount } from "@/lib/image-generator/runs";
 import type { ImageOptionValue, ImageResult, ImageSettings, NextStep, ReferenceImage } from "@/types/image-generator";
 import { Modal } from "@/ui/Modal";
 import { useLandingMotion } from "@/components/landing/LandingProvider";
@@ -124,6 +124,8 @@ export function ImageWorkspace({
   const [creativeOpen, setCreativeOpen] = useState(false);
   const [rerunRequest, setRerunRequest] = useState(0);
   const [compactPanel, setCompactPanel] = useState(false);
+  // The composer folds into a slim bar while the user scrolls down through their images; a click opens it again.
+  const [dockCollapsed, setDockCollapsed] = useState(false);
   const [guidance, setGuidance] = useState<CreativeGuidance>({ ...defaultCreativeGuidance });
   const [uploadError, setUploadError] = useState("");
   const panelUploadInput = useRef<HTMLInputElement>(null);
@@ -216,7 +218,6 @@ export function ImageWorkspace({
   }, [jobs.results, hidden, favorites]);
   const running = runningCount(jobs.runs);
   const atRunLimit = running >= MAX_IMAGE_RUNS;
-  const strip = workspaceView === "canvas" ? stripRuns(jobs.runs, jobs.viewing) : [];
 
   // An image sent here ("Edit" in another studio) waits for the models, then becomes a reference.
   const incoming = useRef<File | null>(null);
@@ -244,7 +245,30 @@ export function ImageWorkspace({
 
   useLayoutEffect(() => {
     fitPromptHeight(promptRef.current);
-  }, [settings.prompt, creativeOpen, compactPanel, workspaceView]);
+  }, [settings.prompt, creativeOpen, compactPanel, workspaceView, dockCollapsed]);
+
+  // Scrolling down folds the composer; scrolling up leaves it as it is. Never while the user is typing in it.
+  useEffect(() => {
+    if (workspaceView !== "canvas") return;
+    let anchor = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < anchor) anchor = y;
+      else if (y - anchor > 24 && y > 48 && document.activeElement !== promptRef.current) {
+        anchor = y;
+        setDockCollapsed(true);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [workspaceView]);
+
+  // A message about the prompt needs the whole composer.
+  useEffect(() => {
+    // Opening the composer is a response to an error set elsewhere in this component.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (error) setDockCollapsed(false);
+  }, [error]);
 
   useEffect(() => {
     let frame = 0;
@@ -535,6 +559,8 @@ export function ImageWorkspace({
     setError(null);
     setAnnouncement(`Creating with ${model.name}.`);
     jobs.generate({ model, prompt, options, files: references.map((item) => item.file) });
+    // The new generation's tiles lead the grid.
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: motionEnabled ? "smooth" : "instant" });
   }
 
   /** Loads a result's prompt, model and settings into the composer. */
@@ -701,7 +727,6 @@ export function ImageWorkspace({
       style={
         {
           "--image-dock-height": `${dockHeight}px`,
-          "--image-runs-height": strip.length ? "72px" : "0px",
         } as CSSProperties
       }
     >
@@ -715,13 +740,10 @@ export function ImageWorkspace({
             onViewChange={setWorkspaceView}
             items={items}
             runs={jobs.runs}
-            strip={strip}
-            viewingRunId={jobs.viewing}
             onViewRun={jobs.view}
             onRetryRun={jobs.retry}
             onDismissRun={jobs.dismiss}
             generationKey={generationKey}
-            models={models ?? undefined}
             onReuse={reuse}
             onRerun={atRunLimit ? undefined : rerun}
             nextSteps={nextSteps}
@@ -735,7 +757,14 @@ export function ImageWorkspace({
         </section>
 
         <div className={styles.composerBand} hidden={workspaceView === "history"}>
-          <section ref={dockRef} className={styles.dock} aria-label="Image prompt composer">
+          <section
+            ref={dockRef}
+            className={styles.dock}
+            aria-label="Image prompt composer"
+            data-collapsed={dockCollapsed}
+            onPointerDownCapture={() => setDockCollapsed(false)}
+            onFocusCapture={() => setDockCollapsed(false)}
+          >
             <form
               ref={formRef}
               onSubmit={generate}

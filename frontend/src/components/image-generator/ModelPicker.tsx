@@ -144,7 +144,7 @@ export function ModelPicker({ models, value, onChange, disabled = false, compact
           onKeyDown={onMenuKey}
         >
           <label className={styles.modelSearch}>
-            <Search size={15}aria-hidden="true" />
+            <Search size={15} aria-hidden="true" />
             <input
               ref={searchRef}
               type="search"
@@ -163,7 +163,7 @@ export function ModelPicker({ models, value, onChange, disabled = false, compact
           <div className={styles.modelList} role="listbox" aria-label="Image models">
             {filtered.length > 0 && (
               <p className={styles.modelHeading}>
-                <Sparkles size={12}aria-hidden="true" />
+                <Sparkles size={12} aria-hidden="true" />
                 {query ? "Results" : "Featured models"}
               </p>
             )}

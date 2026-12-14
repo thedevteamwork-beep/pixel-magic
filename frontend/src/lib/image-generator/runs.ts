@@ -20,15 +20,6 @@ export function runsBeforeNew(runs: readonly ImageRun[]): ImageRun[] {
   return runs.filter((run) => run.status !== "done");
 }
 
-/**
- * The cards under the canvas. They only appear when more than one run
- * matters, so generating one image after another looks just as it always has.
- */
-export function stripRuns(runs: readonly ImageRun[], viewingId: string | null): ImageRun[] {
-  const shown = pruneRuns(runs, viewingId);
-  return shown.length > 1 ? shown : [];
-}
-
 export function runningCount(runs: readonly ImageRun[]): number {
   return runs.filter((run) => run.status === "running").length;
 }

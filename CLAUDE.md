@@ -29,7 +29,7 @@ A simple screen the user understands beats a clever one they have to learn.
 
 ## Studio layout pattern
 
-Upscale uses this layout, and Video and Influencer already keep their settings on the left. The **Image studio keeps its own layout for now** (prompt bar at the bottom, result details on the right): don't move it to this pattern unless asked.
+Upscale uses this layout, and Video and Influencer already keep their settings on the left. The **Image studio keeps its own layout for now** (prompt bar pinned at the bottom that folds while scrolling down, creations as a full-width grid with actions on hover and details in a dialog): don't move it to this pattern unless asked.
 
 ```
 ┌ rail ┬─ settings panel (≈340–360px) ─┬───────────── canvas ──────────────┐
