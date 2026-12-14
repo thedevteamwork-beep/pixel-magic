@@ -6,6 +6,7 @@ import type {
   VideoModelPresentation,
   VideoResult,
   VideoSettings,
+  VideoShot,
 } from "@/types/video-generator";
 
 /** The backend's field names for the settings the studio shows. */
@@ -22,6 +23,12 @@ export const VIDEO_FIELDS = {
   references: "reference_images",
   /** The clip whose movement is copied (Motion Control). */
   clip: "video",
+  /** Multi-shot toggle. */
+  multiShot: "multi_shot",
+  /** JSON-encoded array of shots. */
+  multiPrompt: "multi_prompt",
+  /** Shot type for multi-shot (V3/O3 only). */
+  shotType: "shot_type",
 } as const;
 
 const DEFAULT_SPEED = 6;
@@ -98,13 +105,19 @@ export function toVideoModel(model: PublicModel, presentation?: VideoModelPresen
     maxReferences: references?.maxItems ?? 0,
     clipTypes: clip ? [...clip.supportedContentTypes] : [],
     audio: input[VIDEO_FIELDS.audio]?.type === "boolean",
+    multiShot: input[VIDEO_FIELDS.multiShot]?.type === "boolean" && VIDEO_FIELDS.multiPrompt in input,
+    maxShots: 6,
     speed: presentation?.speed ?? DEFAULT_SPEED,
     source: model,
   };
 }
 
 /** The job's settings, by the model's own field names: only what it declares. Duration is sent as the model names it. */
-export function jobValues(model: VideoModel, settings: VideoSettings): Record<string, string | boolean> {
+export function jobValues(
+  model: VideoModel,
+  settings: VideoSettings,
+  shots?: readonly VideoShot[],
+): Record<string, string | boolean> {
   const input = model.source.input;
   const values: Record<string, string | boolean> = {};
   if (input[VIDEO_FIELDS.duration]) values[VIDEO_FIELDS.duration] = String(settings.duration);
@@ -113,6 +126,17 @@ export function jobValues(model: VideoModel, settings: VideoSettings): Record<st
   if (input[VIDEO_FIELDS.aspectRatio] && model.aspectRatios.includes(settings.aspectRatio))
     values[VIDEO_FIELDS.aspectRatio] = settings.aspectRatio;
   if (input[VIDEO_FIELDS.audio]) values[VIDEO_FIELDS.audio] = settings.audio;
+
+  if (shots && shots.length >= 2 && model.multiShot) {
+    values[VIDEO_FIELDS.multiShot] = true;
+    const hasShotType = VIDEO_FIELDS.shotType in input;
+    const serialized = shots.map((s) => ({
+      prompt: s.prompt,
+      duration: hasShotType ? String(s.duration) : s.duration,
+    }));
+    values[VIDEO_FIELDS.multiPrompt] = JSON.stringify(serialized);
+    if (hasShotType) values[VIDEO_FIELDS.shotType] = "customize";
+  }
   return values;
 }
 

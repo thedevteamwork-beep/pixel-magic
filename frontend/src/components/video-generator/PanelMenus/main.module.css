@@ -9,12 +9,13 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  padding: 10px 12px;
+  padding: 8px 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-card);
   background: transparent;
-  color: var(--subtle);
+  color: var(--foreground);
   text-align: left;
+  transition: background 0.16s;
 }
 .modelOption:hover,
 .choice:hover,
@@ -22,22 +23,25 @@
 .choice:focus-visible {
   outline: none;
   background: var(--overlay-hover);
-  color: var(--foreground);
 }
 .modelOption[aria-selected="true"],
 .choice[aria-selected="true"] {
-  background: color-mix(in srgb, var(--primary) 9%, transparent);
-  color: var(--foreground);
+  background: var(--overlay-hover);
+}
+.modelOption:focus-visible,
+.choice:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
 }
 .optionCopy {
   display: grid;
   flex: 1;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
 }
 .optionCopy strong {
   color: var(--foreground);
-  font-size: 13px;
+  font-size: var(--fs-md);
   font-weight: 500;
 }
 .optionCopy small {
@@ -129,15 +133,12 @@ button.tile:hover .tileChevron {
   line-height: 1;
 }
 .glyphLarge {
-  width: 46px;
-  height: 46px;
+  width: 32px;
+  height: 32px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   background: var(--background);
-  font-size: 22px;
-}
-.modelOption[aria-selected="true"] .glyphLarge {
-  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+  font-size: 17px;
 }
 .tag {
   flex: none;
@@ -169,13 +170,16 @@ button.tile:hover .tileChevron {
 /* Model panel */
 .modelPanel {
   display: grid;
+  gap: 2px;
+  padding: 6px 6px 8px;
 }
 .search {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 10px;
-  margin: -6px -6px 6px;
-  padding: 14px 16px;
+  margin: -6px -6px 0;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--border);
   color: var(--muted);
 }
@@ -187,7 +191,7 @@ button.tile:hover .tileChevron {
   background: transparent;
   color: var(--foreground);
   font-family: inherit;
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 .search input::placeholder {
   color: var(--muted);
@@ -195,10 +199,11 @@ button.tile:hover .tileChevron {
 .group {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin: 8px 10px 6px;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--fs-sm);
 }
 .modelName {
   display: flex;
@@ -206,7 +211,7 @@ button.tile:hover .tileChevron {
   gap: 8px;
 }
 .modelName strong {
-  font-size: 14px;
+  font-size: var(--fs-md);
 }
 .chips {
   display: flex;

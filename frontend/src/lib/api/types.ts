@@ -39,6 +39,8 @@ export type PublicModel = {
   kind: ModelKind;
   category: string[];
   description: string;
+  /** The maker's logo, when the model schema has one. */
+  logo?: string;
   credits: { min: number; max: number };
   input: Record<string, FieldSchema>;
 };

@@ -234,19 +234,17 @@
   gap: 6px;
 }
 
-/* Tall and stacked, the label over the price, like the primary action it is. */
+/* One row: the label, with the price beside it once signed in. */
 .generate {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 132px;
-  min-height: 72px;
-  padding: 10px 20px;
+  gap: 12px;
+  min-width: 120px;
+  min-height: 44px;
+  padding: 8px 20px;
   border: 0;
-  border-radius: 14px;
-  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--shadow-color) 18%, transparent);
+  border-radius: 999px;
   background: var(--primary);
   color: var(--primary-foreground);
   font-family: inherit;
@@ -270,7 +268,7 @@
   align-items: center;
   gap: 7px;
   font-size: var(--fs-base);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .generatePrice {
@@ -668,8 +666,8 @@
     align-self: center;
   }
   .generate {
-    min-width: 116px;
-    min-height: 56px;
+    min-width: 104px;
+    min-height: 44px;
   }
   .dockToolbar {
     padding-top: 10px;
@@ -1455,6 +1453,23 @@
   line-height: 1;
 }
 
+.modelLogo,
+.modelTileLogo {
+  flex: none;
+  border-radius: 8px;
+  background: var(--foreground);
+}
+
+.modelLogo {
+  width: 35px;
+  height: 35px;
+}
+
+.modelLogo img,
+.modelTileLogo img {
+  padding: 22%;
+}
+
 .modelIdentity {
   display: grid;
   min-width: 0;
@@ -1503,6 +1518,12 @@
   font-size: 17px;
 }
 
+.compactModel .modelLogo {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+
 .compactModel .modelIdentity {
   display: block;
   min-width: 0;
@@ -1527,147 +1548,142 @@
   height: 12px;
 }
 
-.modelDialog {
-  max-width: 730px;
-}
-
-.modelDialogBody {
-  padding: 22px;
-}
-
-.search {
+.modelMenu {
+  position: fixed;
+  z-index: 50;
   display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100vw - 24px));
+  max-height: min(480px, 70dvh);
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  box-shadow: 0 18px 50px color-mix(in srgb, var(--shadow-color) 45%, transparent);
+}
+
+.modelSearch {
+  display: flex;
+  flex: none;
   align-items: center;
   gap: 10px;
-  min-height: 44px;
-  padding: 10px 13px;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--background);
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
   color: var(--muted);
 }
 
-.search:focus-within {
-  border-color: var(--primary);
-}
-
-.search input {
+.modelSearch input {
   width: 100%;
   min-width: 0;
   border: 0;
   outline: none;
   background: transparent;
   color: var(--foreground);
-  font-size: 12px;
+  font-size: var(--fs-md);
 }
 
-.search input::placeholder {
+.modelSearch input::placeholder {
   color: var(--muted);
 }
 
-.makers {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin: 15px 0 19px;
-}
-
-.makers button {
-  padding: 7px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  color: var(--muted);
-  background: transparent;
-  font-size: 10px;
-  white-space: nowrap;
-}
-
-.makers button:hover {
-  border-color: var(--border-strong);
-  color: var(--foreground);
-}
-
-.makers button[aria-pressed="true"] {
-  color: var(--primary);
-  border-color: color-mix(in srgb, var(--primary) 40%, transparent);
-  background: color-mix(in srgb, var(--primary) 7%, transparent);
-}
-
-.modelGrid {
+.modelList {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  align-content: start;
+  gap: 2px;
+  padding: 6px 6px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
-.modelCard {
-  min-width: 0;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  background: var(--background);
-  color: var(--foreground);
-  text-align: left;
-}
-
-.modelCard:hover:not(:disabled) {
-  border-color: var(--border-strong);
-  background: var(--surface-raised);
-}
-
-.modelCard[aria-pressed="true"] {
-  border-color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 4%, var(--background));
-}
-
-.modelCardTop {
+.modelHeading {
   display: flex;
   align-items: center;
-  gap: 9px;
-  min-height: 36px;
-  margin-bottom: 14px;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px 4px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.modelRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+  transition: background 0.16s;
+}
+
+.modelRow:hover,
+.modelRow:focus-visible,
+.modelRow[aria-selected="true"] {
+  background: var(--overlay-hover);
+}
+
+.modelRow:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.modelTile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  color: var(--primary);
+  font-size: 17px;
+  line-height: 1;
+}
+
+.modelTileLogo {
+  width: 32px;
+  height: 32px;
+}
+
+.modelRowText {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.modelRowName {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+.modelRowDescription {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
 }
 
 .modelTag {
+  padding: 2px 6px;
   border-radius: 4px;
-  padding: 4px 6px;
   color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 9%, transparent);
-  font-size: 8px;
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  font-size: var(--fs-2xs);
+  font-weight: 500;
 }
 
 .selectedCheck {
   flex: none;
-  margin-left: auto;
   color: var(--primary);
-}
-
-.modelCard > strong {
-  display: block;
-  font-family: var(--font-display), sans-serif;
-  font-size: 15px;
-  font-weight: 500;
-  letter-spacing: -0.025em;
-}
-
-.makerName {
-  display: block;
-  margin-top: 4px;
-  font-size: 10px;
-  color: var(--muted);
-}
-
-.modelCard p {
-  margin: 11px 0 0;
-  color: var(--subtle);
-  font-size: 11px;
-  line-height: 1.65;
-}
-
-.dialogNote {
-  margin: 18px 0 0;
-  color: var(--muted);
-  font-size: 10px;
-  line-height: 1.6;
 }
 
 .empty {
@@ -1682,20 +1698,8 @@
   cursor: default;
 }
 
-@media (max-width: 540px) {
-  .modelDialogBody {
-    padding: 15px;
-  }
-  .modelGrid {
-    grid-template-columns: 1fr;
-  }
-  .modelCard {
-    padding: 14px;
-  }
-}
-
 @media (max-width: 600px) {
-  .search input {
+  .modelSearch input {
     font-size: 16px;
   }
   .compactModel {

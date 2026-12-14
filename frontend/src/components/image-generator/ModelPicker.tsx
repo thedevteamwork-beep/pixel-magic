@@ -1,9 +1,9 @@
 "use client";
 
-import { Check, ChevronDown, ImagePlus, Search, Sparkles } from "lucide-react";
-import { useState } from "react";
+import { Check, ChevronDown, Search, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { StudioModel } from "@/types/image-generator";
-import { Modal } from "@/ui/Modal";
+import { Media } from "@/ui/Media";
 import styles from "./main.module.css";
 
 type ModelPickerProps = {
@@ -14,110 +14,187 @@ type ModelPickerProps = {
   compact?: boolean;
 };
 
-function creditLabel({ credits }: StudioModel) {
-  return credits.min === credits.max ? `${credits.min} credits` : `${credits.min}–${credits.max} credits`;
+/** The maker's logo on a light tile, or the model's glyph when it has no logo. */
+function ModelMark({ model, glyphClass, logoClass }: { model: StudioModel; glyphClass: string; logoClass: string }) {
+  if (!model.logo) {
+    return (
+      <span className={glyphClass} aria-hidden="true">
+        {model.symbol}
+      </span>
+    );
+  }
+  return (
+    <Media
+      plain
+      className={logoClass}
+      media={{ kind: "image", src: model.logo, alt: "" }}
+      sizes="40px"
+      imageProps={{ unoptimized: true, className: "object-contain" }}
+    />
+  );
 }
 
+const GAP = 8;
+const EDGE = 12;
+
+/** A chip showing the current model that opens a searchable list of every model above it. */
 export function ModelPicker({ models, value, onChange, disabled = false, compact = false }: ModelPickerProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [maker, setMaker] = useState("All models");
-  const modelMakers = ["All models", ...new Set(models.map((model) => model.maker))];
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const [left, setLeft] = useState(0);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const menuId = useId();
   const selected = models.find((model) => model.key === value) ?? models[0];
   const query = search.trim().toLowerCase();
-  const filtered = models.filter(
-    (model) =>
-      (maker === "All models" || model.maker === maker) &&
-      `${model.name} ${model.maker} ${model.description}`.toLowerCase().includes(query),
+  const filtered = models.filter((model) =>
+    `${model.name} ${model.maker} ${model.description}`.toLowerCase().includes(query),
   );
+
+  const close = useCallback((restoreFocus: boolean) => {
+    setOpen(false);
+    setSearch("");
+    if (restoreFocus) buttonRef.current?.focus();
+  }, []);
+
+  function toggle() {
+    if (open) return close(false);
+    setAnchor(buttonRef.current?.getBoundingClientRect() ?? null);
+    setOpen(true);
+  }
+
+  // Keep the menu on screen, then let them type straight away.
+  useLayoutEffect(() => {
+    if (!open || !anchor || !menuRef.current) return;
+    const width = menuRef.current.offsetWidth;
+    setLeft(Math.max(EDGE, Math.min(anchor.left, window.innerWidth - width - EDGE)));
+    searchRef.current?.focus({ preventScroll: true });
+    menuRef.current.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: "nearest" });
+  }, [open, anchor]);
+
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) close(false);
+    };
+    const away = (event: Event) => {
+      if (event.target instanceof Node && menuRef.current?.contains(event.target)) return;
+      close(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    window.addEventListener("resize", away);
+    window.addEventListener("scroll", away, true);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      window.removeEventListener("resize", away);
+      window.removeEventListener("scroll", away, true);
+    };
+  }, [open, close]);
+
+  function onMenuKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close(true);
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const items = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="option"]') ?? [])];
+    const current = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (event.key === "ArrowUp" && current <= 0) return searchRef.current?.focus();
+    items[Math.min(items.length - 1, current + (event.key === "ArrowDown" ? 1 : -1))]?.focus();
+  }
+
+  function choose(key: string) {
+    onChange(key);
+    close(true);
+  }
 
   return (
     <>
       <button
+        ref={buttonRef}
         type="button"
         className={`${styles.modelTrigger} ${compact ? styles.compactModel : ""}`}
         disabled={disabled}
-        onClick={() => setOpen(true)}
+        onClick={toggle}
         aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
         aria-label={`Change image model, ${selected.name}`}
       >
-        <span className={styles.modelSymbol} aria-hidden="true">
-          {selected.symbol}
-        </span>
+        <ModelMark model={selected} glyphClass={styles.modelSymbol} logoClass={styles.modelLogo} />
         <span className={styles.modelIdentity}>
           <strong>{selected.name}</strong>
           <small>{selected.maker}</small>
         </span>
         <ChevronDown size={15} aria-hidden="true" />
       </button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Choose your image model" className={styles.modelDialog}>
-        <div className={styles.modelDialogBody}>
-          <label className={styles.search}>
-            <Search size={16} aria-hidden="true" />
+      {open && anchor && (
+        <div
+          ref={menuRef}
+          id={menuId}
+          role="dialog"
+          aria-label="Choose your image model"
+          className={styles.modelMenu}
+          style={{ left, bottom: window.innerHeight - anchor.top + GAP }}
+          onKeyDown={onMenuKey}
+        >
+          <label className={styles.modelSearch}>
+            <Search size={15}aria-hidden="true" />
             <input
+              ref={searchRef}
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Find a model or creator"
+              placeholder="Search..."
               aria-label="Search image models"
               onKeyDown={(event) => {
-                if (event.key === "Enter") event.preventDefault();
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  if (filtered[0]) choose(filtered[0].key);
+                }
               }}
             />
           </label>
-          <div className={styles.makers} role="group" aria-label="Filter models by creator">
-            {modelMakers.map((name) => (
-              <button type="button" key={name} aria-pressed={maker === name} onClick={() => setMaker(name)}>
-                {name}
-              </button>
-            ))}
-          </div>
-          <div className={styles.modelGrid}>
+          <div className={styles.modelList} role="listbox" aria-label="Image models">
+            {filtered.length > 0 && (
+              <p className={styles.modelHeading}>
+                <Sparkles size={12}aria-hidden="true" />
+                {query ? "Results" : "Featured models"}
+              </p>
+            )}
             {filtered.map((model) => (
               <button
                 type="button"
-                className={styles.modelCard}
+                role="option"
                 key={model.key}
-                aria-pressed={value === model.key}
-                disabled={disabled}
-                onClick={() => {
-                  onChange(model.key);
-                  setOpen(false);
-                }}
+                className={styles.modelRow}
+                aria-selected={value === model.key}
+                onClick={() => choose(model.key)}
               >
-                <span className={styles.modelCardTop}>
-                  <span className={styles.modelSymbol} aria-hidden="true">
-                    {model.symbol}
+                <ModelMark model={model} glyphClass={styles.modelTile} logoClass={styles.modelTileLogo} />
+                <span className={styles.modelRowText}>
+                  <span className={styles.modelRowName}>
+                    {model.name}
+                    {model.tag && <span className={styles.modelTag}>{model.tag}</span>}
                   </span>
-                  {model.tag && <span className={styles.modelTag}>{model.tag}</span>}
-                  {value === model.key && <Check className={styles.selectedCheck} size={17} aria-hidden="true" />}
+                  <span className={styles.modelRowDescription}>{model.description}</span>
                 </span>
-                <strong>{model.name}</strong>
-                <span className={styles.makerName}>{model.maker}</span>
-                <p>{model.description}</p>
-                <span className={styles.modelMeta}>
-                  <Sparkles size={11} aria-hidden="true" /> {creditLabel(model)}
-                  {model.references && (
-                    <>
-                      {" · "}
-                      <ImagePlus size={11} aria-hidden="true" /> Up to {model.references.max}{" "}
-                      {model.references.max === 1 ? "reference" : "references"}
-                    </>
-                  )}
-                </span>
+                {value === model.key && <Check className={styles.selectedCheck} size={15} aria-hidden="true" />}
               </button>
             ))}
+            {filtered.length === 0 && (
+              <p className={styles.empty} role="status">
+                No models match that search. Try a different name.
+              </p>
+            )}
           </div>
-          {filtered.length === 0 && (
-            <p className={styles.empty} role="status">
-              No models match that search. Try a different name.
-            </p>
-          )}
-          <p className={styles.dialogNote}>
-            Prices are per generation and shown on the Generate button before you create.
-          </p>
         </div>
-      </Modal>
+      )}
     </>
   );
 }

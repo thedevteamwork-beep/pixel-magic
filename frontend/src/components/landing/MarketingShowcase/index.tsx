@@ -1,37 +1,19 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { adFormats, marketingSection, marketingStudioLink } from "@/components/landing/constants";
+import { marketingSection, marketingStudioLink } from "@/components/landing/constants";
 import { AccentHeading } from "../AccentHeading";
 import { ActionPill } from "../ActionPill";
-import { useTemplateFilters } from "../LandingProvider";
-import { FormatFan } from "./FormatFan";
+import { LandingMedia } from "../LandingMedia";
+import { useLandingMotion, useTemplateFilters } from "../LandingProvider";
 import styles from "./main.module.css";
 
-/** Marketing Studio: what it makes, and a product photo that spreads into every ad size on hover. */
 export function MarketingShowcase() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState(false);
+  const { motionEnabled } = useLandingMotion();
   const { setFilters } = useTemplateFilters();
-
-  // Touch screens have no hover, so the stack spreads once it scrolls into view.
-  useEffect(() => {
-    const section = sectionRef.current;
-    if (!section || window.matchMedia("(hover: hover)").matches) return;
-    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setOpen(true), { threshold: 0.5 });
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, []);
+  const { photo, video } = marketingSection.preview;
 
   return (
-    <section
-      ref={sectionRef}
-      className={`landing-section ${styles.section}`}
-      id="marketing"
-      aria-labelledby="marketing-heading"
-      onPointerEnter={(event) => event.pointerType === "mouse" && setOpen(true)}
-      onPointerLeave={(event) => event.pointerType === "mouse" && setOpen(false)}
-    >
+    <section className={`landing-section ${styles.section}`} id="marketing" aria-labelledby="marketing-heading">
       <div className={styles.copy}>
         <p className="section-eyebrow">{marketingSection.eyebrow}</p>
         <AccentHeading heading={marketingSection.heading} id="marketing-heading" className={styles.title} />
@@ -48,11 +30,15 @@ export function MarketingShowcase() {
           {marketingSection.cta}
         </ActionPill>
       </div>
-      <div className={styles.visual}>
-        <FormatFan formats={adFormats} open={open} />
-        <span className={styles.hint} data-hidden={open}>
-          {marketingSection.hint}
-        </span>
+      <div className={styles.visual} aria-hidden="true">
+        <div className={`${styles.card} ${styles.video}`}>
+          <LandingMedia asset={video.asset} alt="" sizes="260px" behavior={motionEnabled ? "ambient" : "still"} />
+          <span className={styles.label}>{video.label}</span>
+        </div>
+        <div className={`${styles.card} ${styles.photo}`}>
+          <LandingMedia asset={photo.asset} alt="" sizes="185px" />
+          <span className={styles.label}>{photo.label}</span>
+        </div>
       </div>
     </section>
   );

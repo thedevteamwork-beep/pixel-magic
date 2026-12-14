@@ -1,6 +1,5 @@
 import type {
   AccentTitle,
-  AdFormat,
   BeforeAfterPair,
   HeroChapter,
   InfluencerPerson,
@@ -661,15 +660,11 @@ export const marketingSection = {
     "Upload your product once. Get feed posts, stories, banners and ad videos in your brand’s look, ready to post.",
   points: ["Product ads", "Brand stories", "Every social size", "UGC videos"],
   cta: "Start with an ad template",
-  hint: "Hover to spread the campaign",
+  preview: {
+    photo: { asset: "marketingSecretHackProduct", label: "Your photo" },
+    video: { asset: "marketingSecretHackFilm", label: "9:16 · Video ad" },
+  } as const,
 };
-
-export const adFormats: readonly AdFormat[] = [
-  { id: "banner", label: "16:9 · Banner", asset: "templateSneakerLaunch", shape: "banner" },
-  { id: "story", label: "9:16 · Story", asset: "templateSneakerLaunch", shape: "story", objectPosition: "55% 50%" },
-  { id: "post", label: "4:5 · Post", asset: "templateSneakerLaunch", shape: "post", objectPosition: "45% 50%" },
-  { id: "source", label: "Your photo", asset: "sneakers", shape: "source" },
-];
 
 /** 6 · AI Influencer. */
 export const influencerSection = {

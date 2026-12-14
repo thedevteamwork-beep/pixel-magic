@@ -4,6 +4,8 @@ export type MediaId =
   | "desert"
   | "portrait"
   | "product"
+  | "marketingSecretHackFilm"
+  | "marketingSecretHackProduct"
   | "ocean"
   | "flowers"
   | "architecture"
@@ -208,15 +210,6 @@ export type BeforeAfterPair = {
   afterLabel: string;
   /** Blur the "before" side, for an upscale where both sides are the same file. */
   softenBefore?: boolean;
-  objectPosition?: string;
-};
-
-export type AdFormat = {
-  id: string;
-  label: string;
-  asset: MediaId;
-  /** `source` is the user's own photo, at the front of the stack. */
-  shape: "banner" | "story" | "post" | "source";
   objectPosition?: string;
 };
 

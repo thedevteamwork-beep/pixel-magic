@@ -657,20 +657,6 @@ export function InfluencerProvider({
   }, [selectedModel, reference, style]);
 
   const generate = useCallback(async (): Promise<TextField | null> => {
-    const checked = validateFields<TextValues>({ name: traits.name, extra: traits.extra }, rules);
-    if (!checked.ok) {
-      dispatch({ type: "invalid", errors: checked.errors });
-      const invalid = (Object.keys(checked.errors) as TextField[])[0];
-      const field = fields.current[invalid];
-      // The field may sit in a closed section, where its error can't be seen: open it, then focus the field once the
-      // section is shown (a closed section's content can't take focus).
-      const section = field?.closest("details");
-      if (section && !section.open) section.open = true;
-      setTimeout(() => field?.focus(), 0);
-      return invalid;
-    }
-    if (running.current) return null;
-    // Generating needs an account: a signed-out visitor signs in over the page before any request.
     if (signedIn === false) {
       askToSignIn({
         reason: "Create an account or log in to generate your influencer. Everything you’ve chosen stays right here.",
@@ -679,6 +665,17 @@ export function InfluencerProvider({
       });
       return null;
     }
+    const checked = validateFields<TextValues>({ name: traits.name, extra: traits.extra }, rules);
+    if (!checked.ok) {
+      dispatch({ type: "invalid", errors: checked.errors });
+      const invalid = (Object.keys(checked.errors) as TextField[])[0];
+      const field = fields.current[invalid];
+      const section = field?.closest("details");
+      if (section && !section.open) section.open = true;
+      setTimeout(() => field?.focus(), 0);
+      return invalid;
+    }
+    if (running.current) return null;
 
     const clean: TextValues = { name: trimContent(traits.name), extra: trimContent(traits.extra) };
     const submitted = { ...traits, ...clean };

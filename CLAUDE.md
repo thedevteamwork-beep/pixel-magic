@@ -50,3 +50,7 @@ Upscale uses this layout, and Video and Influencer already keep their settings o
 - **One screen.** The studio is one viewport tall. The panel and the canvas each scroll on their own; the page does not.
 - **Phones:** the result comes first, the settings below, and the primary action sticks to the bottom of the screen.
 - **Moving between studios** carries the image along (for example "Animate" opens the video studio with the image as the start frame), so users never upload twice.
+
+## Auth and sign-in gates
+
+When an unauthenticated user clicks "Sign in to generate" (or any action that requires an account), always open the **Signup** modal, not the sign-in form. The `useSignInToContinue` hook defaults to sign-up mode — do not pass `mode: "sign-in"` for generate buttons. The only places that should use `mode: "sign-in"` are the header's "Sign in" link and session-expired handlers (the user already has an account in those cases).

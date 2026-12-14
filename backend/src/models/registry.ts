@@ -172,6 +172,7 @@ export type PublicModel = {
   kind: ModelKind;
   category: readonly string[];
   description: string;
+  logo?: string;
   credits: { min: number; max: number };
   input: Record<string, FieldSchema>;
 };
@@ -189,6 +190,7 @@ export function publicModel(
     kind: m.kind,
     category: m.schema.info.category,
     description: m.schema.info.description,
+    logo: m.schema.info.logo,
     credits,
     input: publicInput(m.schema),
   };

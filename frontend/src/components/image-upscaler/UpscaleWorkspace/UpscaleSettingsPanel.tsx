@@ -300,6 +300,8 @@ export type UpscaleSettingsPanelProps = {
   source: ImageSize | null;
   /** The price of these settings; null while it loads. */
   credits: number | null;
+  /** The price is only shown to signed-in users. */
+  signedIn: boolean | null;
   busy: boolean;
   busyLabel: string;
   onSubmit: () => void;
@@ -319,6 +321,7 @@ export function UpscaleSettingsPanel({
   onReset,
   source,
   credits,
+  signedIn,
   busy,
   busyLabel,
   onSubmit,
@@ -446,7 +449,7 @@ export function UpscaleSettingsPanel({
             <Sparkles size={16} aria-hidden="true" />
           )}
           <span>{busy ? busyLabel : hasResult ? "Upscale again" : "Upscale image"}</span>
-          {!busy && source && <span className={styles.submitPrice}>{price}</span>}
+          {!busy && source && signedIn === true && <span className={styles.submitPrice}>{price}</span>}
         </button>
         {!source && <p className={styles.startHint}>Upload an image to get started.</p>}
         {hasResult && changed && !busy && (

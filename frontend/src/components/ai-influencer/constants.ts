@@ -20,27 +20,23 @@ import athleticBuild from "@/assets/images/ai-influencer/build/athletic.webp";
 import broadBuild from "@/assets/images/ai-influencer/build/broad.webp";
 import curvyBuild from "@/assets/images/ai-influencer/build/curvy.webp";
 import slimBuild from "@/assets/images/ai-influencer/build/slim.webp";
-import fashionTemplate from "@/assets/images/ai-influencer/templates/fashion.jpg";
-import fitnessTemplate from "@/assets/images/ai-influencer/templates/fitness.jpg";
-import travelTemplate from "@/assets/images/ai-influencer/templates/travel.jpg";
-import beautyTemplate from "@/assets/images/ai-influencer/templates/beauty.jpg";
-import streetwearTemplate from "@/assets/images/ai-influencer/templates/streetwear.jpg";
-import luxuryTemplate from "@/assets/images/ai-influencer/templates/luxury.jpg";
-import kittyTemplate from "@/assets/images/ai-influencer/templates/kitty-realistic.jpg";
-import puppyTemplate from "@/assets/images/ai-influencer/templates/puppy.jpg";
-import froggyTemplate from "@/assets/images/ai-influencer/templates/froggy.jpg";
-import hamsterTemplate from "@/assets/images/ai-influencer/templates/hamster.jpg";
-import birdieTemplate from "@/assets/images/ai-influencer/templates/birdie.jpg";
-import bugTemplate from "@/assets/images/ai-influencer/templates/bug.jpg";
+import template1 from "@/assets/images/ai-influencer/templates/prompt_1.png";
+import template2 from "@/assets/images/ai-influencer/templates/prompt_2.png";
+import template3 from "@/assets/images/ai-influencer/templates/prompt_3.png";
+import template4 from "@/assets/images/ai-influencer/templates/prompt_4.png";
+import template5 from "@/assets/images/ai-influencer/templates/prompt_5.png";
+import template6 from "@/assets/images/ai-influencer/templates/prompt_6.png";
+import template7 from "@/assets/images/ai-influencer/templates/prompt_7.png";
+import template8 from "@/assets/images/ai-influencer/templates/prompt_8.png";
+import template9 from "@/assets/images/ai-influencer/templates/prompt_9.png";
+import template10 from "@/assets/images/ai-influencer/templates/prompt_10.png";
+import template11 from "@/assets/images/ai-influencer/templates/prompt_11.png";
+import template12 from "@/assets/images/ai-influencer/templates/prompt_12.png";
+import template13 from "@/assets/images/ai-influencer/templates/prompt_13.png";
+import template14 from "@/assets/images/ai-influencer/templates/prompt_14.png";
+import template15 from "@/assets/images/ai-influencer/templates/prompt_15.png";
 import { isNotEmpty, isTextLength, trimmed, type FieldRules } from "@/lib/validation/validators";
-import type {
-  Archetype,
-  FeaturedInfluencer,
-  TileKind,
-  InfluencerTraits,
-  TraitKey,
-  TraitOption,
-} from "@/types/ai-influencer";
+import type { Archetype, TileKind, InfluencerTraits, TraitKey, TraitOption } from "@/types/ai-influencer";
 
 /** One portrait per Generate: only one is shown at a time, and each image costs credits. */
 export const VARIATION_COUNT = 1;
@@ -260,6 +256,28 @@ export const traitGroups: readonly {
     ],
   },
   {
+    id: "pose",
+    title: "Face direction",
+    description: "Which way the face points, as seen in the photo. Leave empty to let the model choose.",
+    fields: [
+      {
+        key: "pose",
+        label: "Face direction",
+        options: described(options("Front", "Turned left", "Turned right", "Profile left", "Profile right"), {
+          front: "facing the camera straight on, head and shoulders square, centred in the frame, eyes on the camera",
+          "turned-left":
+            "three-quarter view, head and shoulders turned toward the left of the frame, eyes on the camera",
+          "turned-right":
+            "three-quarter view, head and shoulders turned toward the right of the frame, eyes on the camera",
+          "profile-left":
+            "side profile, face pointing to the left of the frame, eyes looking ahead and not at the camera",
+          "profile-right":
+            "side profile, face pointing to the right of the frame, eyes looking ahead and not at the camera",
+        }),
+      },
+    ],
+  },
+  {
     id: "style",
     title: "Style",
     fields: [
@@ -327,187 +345,320 @@ export const defaultTraits: Readonly<InfluencerTraits> = {
   hairColor: "",
   eyeColor: "",
   build: "",
+  pose: "",
   outfit: "",
   setting: "",
 };
 
-/** Ready-made trait combinations shown in the Templates tab. */
+/** Ready-made looks shown in the Templates tab. Picking one fills every option on the left with its traits. */
 export const archetypes: readonly Archetype[] = [
   {
-    id: "fashion",
-    title: "Fashion muse",
-    tagline: "Runway-ready and effortless",
-    asset: fashionTemplate,
-    tone: "plum",
-    traits: { outfit: "tailored", setting: "studio", hairStyle: "sleek-straight", build: "slim" },
-  },
-  {
-    id: "fitness",
-    title: "Fitness coach",
-    tagline: "Strong, warm, camera-ready",
-    asset: fitnessTemplate,
-    tone: "forest",
-    traits: { outfit: "athleisure", setting: "gym", hairStyle: "top-knot", build: "athletic" },
-  },
-  {
-    id: "travel",
-    title: "Travel diarist",
-    tagline: "Sun, sea and golden hours",
-    asset: travelTemplate,
-    tone: "sage",
-    traits: { outfit: "boho", setting: "beach", hairStyle: "long-waves", hairColor: "brunette" },
-  },
-  {
-    id: "beauty",
-    title: "Beauty creator",
-    tagline: "Glow-first close-ups",
-    asset: beautyTemplate,
+    id: "downtown-curls",
+    title: "Downtown curls",
+    tagline: "Streetwear on a city sidewalk",
+    asset: template1,
     tone: "peach",
-    traits: { outfit: "minimal-basics", setting: "studio", hairStyle: "curly", skinTone: "tan" },
+    traits: {
+      character: "natural",
+      gender: "woman",
+      age: "40s",
+      ethnicity: "latina",
+      skinTone: "olive",
+      hairStyle: "curly",
+      hairColor: "brunette",
+      eyeColor: "hazel",
+      build: "slim",
+      outfit: "streetwear",
+      setting: "city-street",
+    },
   },
   {
-    id: "streetwear",
-    title: "Street stylist",
-    tagline: "Sneakers, city, attitude",
-    asset: streetwearTemplate,
+    id: "cafe-gentleman",
+    title: "Café gentleman",
+    tagline: "Tailored and unhurried",
+    asset: template2,
     tone: "paper",
-    traits: { outfit: "streetwear", setting: "city-street", hairStyle: "braids", gender: "man" },
+    traits: {
+      character: "natural",
+      gender: "man",
+      age: "50s+",
+      ethnicity: "east-asian",
+      skinTone: "fair",
+      hairStyle: "bob",
+      hairColor: "blonde",
+      eyeColor: "brown",
+      build: "broad",
+      outfit: "tailored",
+      setting: "café",
+    },
   },
   {
-    id: "luxury",
-    title: "Lifestyle luxe",
-    tagline: "Rooftops and quiet luxury",
-    asset: luxuryTemplate,
-    tone: "plum",
-    traits: { outfit: "evening-wear", setting: "rooftop-at-golden-hour", hairStyle: "bob", hairColor: "auburn" },
-  },
-  {
-    id: "kitty-creator",
-    title: "Cat creator",
-    tagline: "Curious, polished, camera-ready",
-    asset: kittyTemplate,
-    tone: "plum",
-    traits: { character: "kitty", outfit: "minimal-basics", setting: "studio" },
-  },
-  {
-    id: "puppy-coach",
-    title: "Puppy coach",
-    tagline: "Playful energy, every day",
-    asset: puppyTemplate,
-    tone: "forest",
-    traits: { character: "puppy", outfit: "athleisure", setting: "gym" },
-  },
-  {
-    id: "frog-explorer",
-    title: "Frog explorer",
-    tagline: "Small adventures, big charm",
-    asset: froggyTemplate,
+    id: "city-minimalist",
+    title: "City minimalist",
+    tagline: "Clean basics, braids, daylight",
+    asset: template3,
     tone: "sage",
-    traits: { character: "froggy", outfit: "boho", setting: "beach" },
+    traits: {
+      character: "natural",
+      gender: "woman",
+      age: "early-20s",
+      ethnicity: "mixed",
+      skinTone: "brown",
+      hairStyle: "braids",
+      hairColor: "black",
+      eyeColor: "brown",
+      build: "curvy",
+      outfit: "minimal-basics",
+      setting: "city-street",
+    },
   },
   {
-    id: "hamster-beauty",
-    title: "Hamster beauty",
-    tagline: "A little glow goes a long way",
-    asset: hamsterTemplate,
-    tone: "peach",
-    traits: { character: "hamster", outfit: "minimal-basics", setting: "studio" },
+    id: "beach-top-knot",
+    title: "Beach top-knot",
+    tagline: "Sun, sea and easy streetwear",
+    asset: template4,
+    tone: "sage",
+    traits: {
+      character: "natural",
+      gender: "man",
+      age: "late-20s",
+      ethnicity: "mixed",
+      skinTone: "olive",
+      hairStyle: "top-knot",
+      hairColor: "pastel",
+      eyeColor: "green",
+      build: "slim",
+      outfit: "streetwear",
+      setting: "beach",
+    },
   },
   {
-    id: "songbird-stylist",
-    title: "Songbird stylist",
-    tagline: "Bright looks with city flair",
-    asset: birdieTemplate,
-    tone: "paper",
-    traits: { character: "birdie", outfit: "streetwear", setting: "city-street" },
-  },
-  {
-    id: "beetle-luxe",
-    title: "Beetle after dark",
-    tagline: "Tiny icon, rooftop glamour",
-    asset: bugTemplate,
+    id: "studio-blazer",
+    title: "Studio blazer",
+    tagline: "Sharp tailoring, soft light",
+    asset: template5,
     tone: "plum",
-    traits: { character: "bug", outfit: "tailored", setting: "rooftop-at-golden-hour" },
+    traits: {
+      character: "expressive",
+      gender: "woman",
+      age: "40s",
+      ethnicity: "black",
+      skinTone: "tan",
+      hairStyle: "top-knot",
+      hairColor: "blonde",
+      eyeColor: "blue",
+      build: "athletic",
+      outfit: "tailored",
+      setting: "studio",
+    },
+  },
+  {
+    id: "shoreline-streetwear",
+    title: "Shoreline streetwear",
+    tagline: "Bold cut, bright sun",
+    asset: template6,
+    tone: "forest",
+    traits: {
+      character: "wild",
+      gender: "man",
+      age: "early-20s",
+      ethnicity: "black",
+      skinTone: "deep",
+      hairStyle: "buzz-cut",
+      hairColor: "auburn",
+      eyeColor: "hazel",
+      build: "broad",
+      outfit: "streetwear",
+      setting: "beach",
+    },
+  },
+  {
+    id: "gym-polish",
+    title: "Gym polish",
+    tagline: "A tailored look on the training floor",
+    asset: template7,
+    tone: "forest",
+    traits: {
+      character: "natural",
+      gender: "woman",
+      age: "early-20s",
+      ethnicity: "southeast-asian",
+      skinTone: "porcelain",
+      hairStyle: "top-knot",
+      hairColor: "silver",
+      eyeColor: "blue",
+      build: "athletic",
+      outfit: "tailored",
+      setting: "gym",
+    },
+  },
+  {
+    id: "gym-veteran",
+    title: "Gym veteran",
+    tagline: "Street style, strong presence",
+    asset: template8,
+    tone: "forest",
+    traits: {
+      character: "expressive",
+      gender: "man",
+      age: "50s+",
+      ethnicity: "east-asian",
+      skinTone: "brown",
+      hairStyle: "curly",
+      hairColor: "brunette",
+      eyeColor: "brown",
+      build: "curvy",
+      outfit: "streetwear",
+      setting: "gym",
+    },
+  },
+  {
+    id: "studio-braids",
+    title: "Studio braids",
+    tagline: "Minimal basics, bold look",
+    asset: template9,
+    tone: "paper",
+    traits: {
+      character: "wild",
+      gender: "woman",
+      age: "40s",
+      ethnicity: "southeast-asian",
+      skinTone: "brown",
+      hairStyle: "braids",
+      hairColor: "black",
+      eyeColor: "hazel",
+      build: "broad",
+      outfit: "minimal-basics",
+      setting: "studio",
+    },
+  },
+  {
+    id: "rooftop-evening",
+    title: "Rooftop evening",
+    tagline: "Pastel buzz cut at golden hour",
+    asset: template10,
+    tone: "plum",
+    traits: {
+      character: "wild",
+      gender: "man",
+      age: "30s",
+      ethnicity: "latina",
+      skinTone: "brown",
+      hairStyle: "buzz-cut",
+      hairColor: "pastel",
+      eyeColor: "green",
+      build: "slim",
+      outfit: "evening-wear",
+      setting: "rooftop-at-golden-hour",
+    },
+  },
+  {
+    id: "city-athleisure",
+    title: "City athleisure",
+    tagline: "Active look in city daylight",
+    asset: template11,
+    tone: "sage",
+    traits: {
+      pose: "turned-right",
+      character: "wild",
+      gender: "woman",
+      age: "early-20s",
+      ethnicity: "southeast-asian",
+      skinTone: "brown",
+      hairStyle: "pixie",
+      hairColor: "auburn",
+      eyeColor: "grey",
+      build: "broad",
+      outfit: "athleisure",
+      setting: "city-street",
+    },
+  },
+  {
+    id: "studio-athleisure",
+    title: "Studio athleisure",
+    tagline: "Braids and clean sneakers",
+    asset: template12,
+    tone: "forest",
+    traits: {
+      pose: "front",
+      character: "wild",
+      gender: "man",
+      age: "30s",
+      ethnicity: "black",
+      skinTone: "tan",
+      hairStyle: "braids",
+      hairColor: "auburn",
+      eyeColor: "blue",
+      build: "broad",
+      outfit: "athleisure",
+      setting: "studio",
+    },
+  },
+  {
+    id: "studio-curls",
+    title: "Studio curls",
+    tagline: "Plain knit, bright blonde",
+    asset: template13,
+    tone: "peach",
+    traits: {
+      character: "expressive",
+      gender: "woman",
+      age: "30s",
+      ethnicity: "south-asian",
+      skinTone: "olive",
+      hairStyle: "curly",
+      hairColor: "blonde",
+      eyeColor: "grey",
+      build: "broad",
+      outfit: "minimal-basics",
+      setting: "studio",
+    },
+  },
+  {
+    id: "beach-waves",
+    title: "Beach waves",
+    tagline: "Easy basics, sea breeze",
+    asset: template14,
+    tone: "sage",
+    traits: {
+      character: "wild",
+      gender: "man",
+      age: "40s",
+      ethnicity: "mixed",
+      skinTone: "fair",
+      hairStyle: "long-waves",
+      hairColor: "brunette",
+      eyeColor: "brown",
+      build: "athletic",
+      outfit: "minimal-basics",
+      setting: "beach",
+    },
+  },
+  {
+    id: "studio-profile",
+    title: "Studio profile",
+    tagline: "Quiet basics, short blonde crop",
+    asset: template15,
+    tone: "paper",
+    traits: {
+      pose: "profile-left",
+      character: "wild",
+      gender: "woman",
+      age: "late-20s",
+      ethnicity: "south-asian",
+      skinTone: "brown",
+      hairStyle: "buzz-cut",
+      hairColor: "blonde",
+      eyeColor: "grey",
+      build: "curvy",
+      outfit: "minimal-basics",
+      setting: "studio",
+    },
   },
 ];
 
-export const featuredInfluencers: readonly FeaturedInfluencer[] = [
-  {
-    id: "mira",
-    name: "Mira Kapoor",
-    niche: "Fashion · Mumbai",
-    asset: "portrait",
-    position: "50% 30%",
-    hue: 0,
-    archetypeId: "fashion",
-  },
-  {
-    id: "zoe",
-    name: "Zoe Marlowe",
-    niche: "Travel · Lisbon",
-    asset: "ocean",
-    position: "50% 50%",
-    hue: 0,
-    archetypeId: "travel",
-  },
-  {
-    id: "ines",
-    name: "Inès Laurent",
-    niche: "Beauty · Paris",
-    asset: "flowers",
-    position: "50% 50%",
-    hue: 0,
-    archetypeId: "beauty",
-  },
-  {
-    id: "kai",
-    name: "Kai Anders",
-    niche: "Streetwear · Berlin",
-    asset: "sneakers",
-    position: "50% 50%",
-    hue: 0,
-    archetypeId: "streetwear",
-  },
-  {
-    id: "noor",
-    name: "Noor Rahman",
-    niche: "Lifestyle · Dubai",
-    asset: "architecture",
-    position: "50% 50%",
-    hue: 0,
-    archetypeId: "luxury",
-  },
-  {
-    id: "aria",
-    name: "Aria Voss",
-    niche: "Fitness · Austin",
-    asset: "portrait",
-    position: "30% 35%",
-    hue: 28,
-    archetypeId: "fitness",
-  },
-  {
-    id: "sana",
-    name: "Sana Iyer",
-    niche: "Fashion · Bengaluru",
-    asset: "portrait",
-    position: "70% 30%",
-    hue: -14,
-    archetypeId: "fashion",
-  },
-  {
-    id: "leo",
-    name: "Leo Park",
-    niche: "Campaigns · Seoul",
-    asset: "product",
-    position: "50% 50%",
-    hue: 0,
-    archetypeId: "luxury",
-  },
-];
-
-/** Five template portraits fanned out behind the Explore headline, including a male and animal character. */
-export const heroFan = [travelTemplate, beautyTemplate, fashionTemplate, streetwearTemplate, kittyTemplate] as const;
+/** Five template portraits fanned out behind the Explore headline: women and men of different ages. */
+export const heroFan = [template3, template2, template10, template5, template1] as const;
 
 /** Pictures for the hair style tiles (and the gender tiles, which reuse them), by hair style value. */
 export const hairImages: Readonly<Record<string, StaticImageData>> = {

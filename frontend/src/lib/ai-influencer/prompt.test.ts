@@ -32,6 +32,31 @@ describe("composeInfluencerPrompt", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
 
+  it("leaves the Pose section out, and keeps the default framing, when no face direction is picked", () => {
+    const prompt = composeInfluencerPrompt(everyTrait);
+    expect(prompt).not.toContain("## Pose");
+    expect(prompt).toContain("slightly off-centre");
+    expect(prompt).toContain("eyes on the camera");
+  });
+
+  it("writes the picked face direction after Style, and drops the lines that would clash with it", () => {
+    const prompt = composeInfluencerPrompt({ ...everyTrait, pose: "profile-left" }, { photo: true });
+    expect(prompt).toContain(
+      "## Pose\n- Face direction: side profile, face pointing to the left of the frame, eyes looking ahead and not at the camera",
+    );
+    expect(prompt.indexOf("## Style")).toBeLessThan(prompt.indexOf("## Pose"));
+    expect(prompt.indexOf("## Pose")).toBeLessThan(prompt.indexOf("## Reference images"));
+    expect(prompt).not.toContain("slightly off-centre");
+    expect(prompt).toContain("- Expression: warm, confident, approachable.\n");
+    expect(prompt).toContain("vary only expression slightly");
+    expect(prompt).not.toContain("vary only pose");
+  });
+
+  it("works for an animal character too", () => {
+    const prompt = composeInfluencerPrompt({ ...defaultTraits, character: "kitty", pose: "turned-right" });
+    expect(prompt).toContain("- Face direction: three-quarter view, head and shoulders turned toward the right");
+  });
+
   it("gives user notes the highest priority", () => {
     const prompt = composeInfluencerPrompt(defaultTraits);
     expect(prompt).toContain("1. User notes: the user's own words win over everything below.");
@@ -150,7 +175,7 @@ describe("helpers", () => {
     expect(displayName({ ...defaultTraits, name: " Mira " }, "fitness")).toBe("Mira");
   });
   it("names an unnamed influencer after its template", () => {
-    expect(displayName(defaultTraits, "fitness")).toBe("Fitness coach");
+    expect(displayName(defaultTraits, "gym-polish")).toBe("Gym polish");
   });
   it("names an unnamed influencer from its look", () => {
     expect(displayName(defaultTraits)).toBe("Woman, late 20s");

@@ -2,13 +2,11 @@ import { describe, expect, it } from "vitest";
 import { defaultTraits } from "@/components/ai-influencer/constants";
 import { isSampleProject, samplePortrait, sampleProject, sampleProjects } from "./samples";
 
-const HUMAN_TEMPLATES = ["fashion", "fitness", "travel", "beauty", "streetwear", "luxury"].map(
-  (id) => `/_next/static/media/${id}.jpg`,
-);
+const HUMAN_TEMPLATES = Array.from({ length: 15 }, (_, index) => `/_next/static/media/prompt_${index + 1}.png`);
 
 describe("samplePortrait", () => {
   it("uses the template's picture for an influencer made from a template", () => {
-    expect(samplePortrait(defaultTraits, "fitness", "4:5").url).toBe("/_next/static/media/fitness.jpg");
+    expect(samplePortrait(defaultTraits, "gym-polish", "4:5").url).toBe("/_next/static/media/prompt_7.png");
   });
 
   it("uses the character's picture for an animal character", () => {
@@ -34,14 +32,14 @@ describe("samplePortrait", () => {
 describe("sample History", () => {
   it("starts with one saved influencer per template, newest first", () => {
     const projects = sampleProjects();
-    expect(projects).toHaveLength(12);
+    expect(projects).toHaveLength(15);
     expect(projects[0]).toMatchObject({
-      projectId: "sample-fashion",
+      projectId: "sample-downtown-curls",
       type: "ai-influencer",
-      title: "Fashion muse",
-      data: { archetypeId: "fashion", aspectRatio: "4:5" },
+      title: "Downtown curls",
+      data: { archetypeId: "downtown-curls", aspectRatio: "4:5" },
     });
-    expect(projects[0].cover?.url).toBe("/_next/static/media/fashion.jpg");
+    expect(projects[0].cover?.url).toBe("/_next/static/media/prompt_1.png");
     const times = projects.map((project) => Date.parse(project.updatedAt));
     expect([...times].sort((a, b) => b - a)).toEqual(times);
   });
@@ -59,7 +57,7 @@ describe("sample History", () => {
   });
 
   it("tells sample influencers from saved ones", () => {
-    expect(isSampleProject("sample-fashion")).toBe(true);
+    expect(isSampleProject("sample-downtown-curls")).toBe(true);
     expect(isSampleProject("6f1c2c8e-6c3b-4b8e-9a51-0d6f1b7a2c11")).toBe(false);
   });
 });

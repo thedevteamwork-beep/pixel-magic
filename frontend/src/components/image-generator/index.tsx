@@ -492,6 +492,10 @@ export function ImageWorkspace({
   async function generate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (document.activeElement instanceof Element && document.activeElement.closest("dialog")) return;
+    if (signedIn === false && !sample) {
+      signInToGenerate();
+      return;
+    }
     if (!model) {
       setError(modelsError ? "The image models couldn’t load. Retry, then generate." : "Loading image models…");
       return;
@@ -520,10 +524,6 @@ export function ImageWorkspace({
         "Your brief and creative guidance are a little too long together. Shorten the brief or remove a creative option.",
       );
       promptRef.current?.focus();
-      return;
-    }
-    if (signedIn === false && !sample) {
-      signInToGenerate();
       return;
     }
     if (atRunLimit) {
@@ -713,10 +713,6 @@ export function ImageWorkspace({
             modelName={model?.name}
             workspaceView={workspaceView}
             onViewChange={setWorkspaceView}
-            onOpenCreative={() => setCreativeOpen((current) => !current)}
-            onHelp={() => setHelpOpen(true)}
-            creativeOpen={creativeOpen}
-            creativeCount={creativeCount}
             items={items}
             runs={jobs.runs}
             strip={strip}
@@ -936,7 +932,8 @@ export function ImageWorkspace({
                       One will finish soon
                     </span>
                   ) : (
-                    model && (
+                    model &&
+                    signedIn === true && (
                       <span className={styles.generatePrice}>
                         <Sparkles size={12} aria-hidden="true" />
                         {priceLabel}

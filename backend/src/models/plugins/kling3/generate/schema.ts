@@ -2,7 +2,7 @@ import type { ModelSchema } from "../../../types.js";
 import { endImageField, FRAME_TYPES } from "../../../videoInputs.js";
 
 // Ported from Pixelbin's kling3_generate transformation schema (Kling 3.0 Omni).
-// Not ported (no fixed range): multi_shot, multi_prompt, multi_prompt_duration. end_image is sent as end_image_url.
+// end_image is sent as end_image_url.
 export const schema: ModelSchema = {
   info: {
     name: "kling3_generate",
@@ -19,6 +19,23 @@ export const schema: ModelSchema = {
       description: "Text description of what you want to generate",
       required: true,
       maxLength: 2500,
+    },
+    multi_shot: {
+      type: "boolean",
+      description: "Whether to use shot-wise prompts for generation.",
+      default: false,
+    },
+    multi_prompt: {
+      type: "string",
+      description:
+        "JSON array of shots, each {prompt, duration}. Mutually exclusive with prompt.",
+      maxLength: 10000,
+    },
+    shot_type: {
+      type: "string",
+      description: "The type of multi-shot video generation.",
+      enum: ["customize", "intelligent"],
+      default: "customize",
     },
     image: {
       type: "image",

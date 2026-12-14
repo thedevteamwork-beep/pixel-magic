@@ -106,6 +106,8 @@ export type StudioModel = {
   description: string;
   maker: string;
   symbol: string;
+  /** The maker's logo image, shown instead of the symbol when there is one. */
+  logo?: string;
   tag?: string;
   credits: { min: number; max: number };
   promptMaxLength: number;

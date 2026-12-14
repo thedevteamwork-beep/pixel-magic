@@ -24,7 +24,7 @@ export function ExploreView() {
       <section className={styles.starterTemplates} aria-labelledby="explore-templates-title">
         <div className={styles.starterTemplatesHeading}>
           <h3 id="explore-templates-title">Start from a template</h3>
-          <p>Choose a ready-made look, including animal characters.</p>
+          <p>Choose a ready-made look, then customize it.</p>
         </div>
         <ul className={styles.templateGrid}>
           {archetypes.map((item) => (

@@ -233,6 +233,7 @@ export function UpscaleWorkspace({ sample = false }: { sample?: boolean }) {
                 onReset={() => setEdits((current) => ({ ...current, [model.key]: {} }))}
                 source={size}
                 credits={credits}
+                signedIn={signedIn}
                 busy={busy}
                 busyLabel={busyLabel}
                 onSubmit={submit}

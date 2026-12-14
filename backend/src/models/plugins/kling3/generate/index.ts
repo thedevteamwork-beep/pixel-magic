@@ -19,19 +19,33 @@ export const kling3Generate = defineFalModel({
   endpoint: (input) =>
     `${BASE}/${tier(input.resolution)}/${input.image ? "image-to-video" : "text-to-video"}`,
   app: "fal-ai/kling-video",
-  // As Pixelbin sends it; multi_shot, multi_prompt and multi_prompt_duration are not ported.
   // An image sets its own shape; text-to-video needs an aspect ratio.
-  payload: (input) => ({
-    prompt: input.prompt,
-    duration: input.duration,
-    generate_audio: input.audio,
-    ...(input.image
+  payload: (input) => {
+    const imageFields = input.image
       ? {
           image_url: input.image,
           ...(input.end_image ? { end_image_url: input.end_image } : {}),
         }
-      : { aspect_ratio: input.aspect_ratio }),
-  }),
+      : { aspect_ratio: input.aspect_ratio };
+
+    if (input.multi_shot && typeof input.multi_prompt === "string" && input.multi_prompt) {
+      const shots = JSON.parse(input.multi_prompt) as { prompt: string; duration: string }[];
+      return {
+        multi_prompt: shots.map((s) => ({ prompt: s.prompt, duration: String(s.duration) })),
+        shot_type: input.shot_type ?? "customize",
+        duration: input.duration,
+        generate_audio: input.audio,
+        ...imageFields,
+      };
+    }
+
+    return {
+      prompt: input.prompt,
+      duration: input.duration,
+      generate_audio: input.audio,
+      ...imageFields,
+    };
+  },
   output: "video",
   // As Pixelbin bills it: the resolution, audio and the length in seconds.
   billing: ({ options, uploadCount }) => ({

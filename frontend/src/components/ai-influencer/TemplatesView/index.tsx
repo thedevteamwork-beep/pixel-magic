@@ -9,7 +9,7 @@ export function TemplatesView() {
       <header className={styles.heading}>
         <p>READY-MADE LOOKS</p>
         <h2 id="templates-title">Start with a template</h2>
-        <span>Choose a human or animal character to fill in the creator controls, then customize the look.</span>
+        <span>Pick a look to fill in the creator controls, then customize it.</span>
       </header>
       <CharacterTypes />
     </section>

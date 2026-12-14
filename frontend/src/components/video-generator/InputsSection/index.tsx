@@ -190,14 +190,12 @@ function PanelTabs({
 function Header({
   title,
   tabs,
-  optional,
   count,
   onClear,
   canClear,
 }: {
   title: string;
   tabs?: ReactNode;
-  optional: boolean;
   count?: ReactNode;
   onClear: () => void;
   canClear: boolean;
@@ -206,7 +204,6 @@ function Header({
     <div className={styles.header}>
       <span className={styles.title}>
         {tabs ?? title}
-        {optional && <span className={styles.optional}>Optional</span>}
         {count && <span className={styles.count}>{count}</span>}
       </span>
       {canClear && (
@@ -283,7 +280,6 @@ export function InputsSection({
         <Header
           title="Frames"
           tabs={tabs}
-          optional={optional}
           onClear={onClear}
           canClear={Boolean(start || (model.endFrame && end))}
         />
@@ -376,7 +372,6 @@ export function InputsSection({
         <Header
           title="References"
           tabs={tabs}
-          optional={optional}
           count={`${Math.min(references.length, model.maxReferences)}/${model.maxReferences}`}
           onClear={onClear}
           canClear={references.length > 0}
@@ -445,7 +440,7 @@ export function InputsSection({
 
   return (
     <section className={styles.section} aria-label="Motion control">
-      <Header title="Motion" tabs={tabs} optional={false} onClear={onClear} canClear={Boolean(start || clip)} />
+      <Header title="Motion" tabs={tabs} onClear={onClear} canClear={Boolean(start || clip)} />
       <div className={styles.pair}>
         <DropSlot
           title="Character"

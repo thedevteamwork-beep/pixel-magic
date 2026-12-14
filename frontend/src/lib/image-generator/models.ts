@@ -61,6 +61,7 @@ export function toStudioModel(
     name: model.name,
     description: model.description,
     ...presentation,
+    logo: model.logo,
     credits: model.credits,
     promptMaxLength: prompt?.type === "string" && prompt.maxLength ? prompt.maxLength : FALLBACK_PROMPT_LIMIT,
     shape:
