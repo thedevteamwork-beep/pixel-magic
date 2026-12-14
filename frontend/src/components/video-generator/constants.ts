@@ -175,7 +175,7 @@ export const videoSampleAssets: readonly MediaId[] = [
   "maskTiktokFilm",
 ];
 
-export const VIDEO_POLL_INTERVAL_MS = 5_000;
+export const VIDEO_POLL_INTERVAL_MS = 10_000;
 /** Past this the studio stops waiting on a render; it still finishes and appears in the feed later. */
 export const VIDEO_WAIT_LIMIT_MS = 30 * 60_000;
 export const VIDEO_HISTORY_PAGE_SIZE = 30;

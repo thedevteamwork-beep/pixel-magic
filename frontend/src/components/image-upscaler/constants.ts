@@ -21,7 +21,7 @@ export const upscaleNextSteps: readonly NextStepOption[] = [
   { id: "edit", label: "Edit", description: "Change it with a prompt in the image studio", icon: "wand" },
 ];
 
-export const UPSCALE_POLL_INTERVAL_MS = 2_500;
+export const UPSCALE_POLL_INTERVAL_MS = 5_000;
 /** Past this the upscaler stops waiting; the job still finishes. */
 export const UPSCALE_WAIT_LIMIT_MS = 10 * 60_000;
 /** How long sample mode (`/upscale?sample=1`, development only) pretends an upscale takes. */
