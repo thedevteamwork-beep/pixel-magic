@@ -11,8 +11,7 @@ import { projectData } from "./projects";
 import { displayName, seedFrom } from "./prompt";
 
 /** The templates with a human influencer, for sample portraits of human characters. */
-const HUMAN_TEMPLATE_IDS = ["fashion", "fitness", "travel", "beauty", "streetwear", "luxury"];
-const humanTemplates = archetypes.filter((archetype) => HUMAN_TEMPLATE_IDS.includes(archetype.id));
+const humanTemplates = archetypes.filter((archetype) => ANIMAL_SPECIES[archetype.traits.character ?? ""] === undefined);
 
 /**
  * A stand-in portrait for USE_SAMPLE_PORTRAITS, from the app's own pictures: the template's when the influencer came
@@ -56,7 +55,7 @@ export function sampleProjects(): ProjectView[] {
       type: PROJECT_TYPE,
       title: archetype.title,
       data: { traits: archetype.traits, archetypeId: archetype.id, aspectRatio: DEFAULT_ASPECT_RATIO },
-      cover: { mimeType: "image/jpeg", url: archetype.asset.src, expiresAt: "" },
+      cover: { mimeType: "image/png", url: archetype.asset.src, expiresAt: "" },
       upload: null,
       createdAt: savedAt,
       updatedAt: savedAt,

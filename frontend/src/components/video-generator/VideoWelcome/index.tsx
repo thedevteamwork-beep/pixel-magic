@@ -15,7 +15,7 @@ function IdeaArt() {
         <span>Add a photo, clip or references</span>
       </div>
       <div className={styles.photo}>
-        <Media media={{ kind: "image", src: landingAssets.portrait.image, alt: "" }} fill plain sizes="160px" />
+        <Media media={{ kind: "image", src: landingAssets.templateGhibli.image, alt: "" }} fill plain sizes="160px" />
       </div>
       <div className={styles.promptLine}>
         A slow push-in as she turns to the camera
@@ -58,21 +58,18 @@ function SetupArt() {
 }
 
 /** Step 3: a take playing, with the other takes beside it and the best one kept. */
-function TakesArt({ autoplay }: { autoplay: boolean }) {
-  const { desert, ocean, product } = landingAssets;
+function TakesArt() {
+  const { templateGhibliSky: hero, templateTokyoSnowglobe, templateSneakerLaunch } = landingAssets;
   return (
     <div className={styles.art} aria-hidden="true">
       <div className={styles.player}>
-        <Media media={{ kind: "image", src: desert.image, alt: "" }} fill plain sizes="320px" />
-        {autoplay && desert.video && (
-          <video src={desert.video} poster={desert.image} autoPlay muted loop playsInline className={styles.clip} />
-        )}
+        <Media media={{ kind: "image", src: hero.image, alt: "" }} fill plain sizes="320px" />
         <span className={styles.playBadge}>
           <Play size={11} fill="currentColor" /> 0:05
         </span>
       </div>
       <div className={styles.takes}>
-        {[desert, ocean, product].map((asset, index) => (
+        {[hero, templateTokyoSnowglobe, templateSneakerLaunch].map((asset, index) => (
           <span key={asset.image} className={styles.take} data-best={index === 0}>
             <Media media={{ kind: "image", src: asset.image, alt: "" }} fill plain sizes="80px" />
             {index === 0 && (
@@ -104,7 +101,7 @@ function Step({ number, title, text, art }: { number: number; title: string; tex
  * The studio before the first video: how a video gets made here, in three
  * steps, with a way to try it straight away.
  */
-export function VideoWelcome({ autoplay, onTryExample }: { autoplay: boolean; onTryExample: () => void }) {
+export function VideoWelcome({ onTryExample }: { onTryExample: () => void }) {
   return (
     <div className={styles.welcome}>
       <header className={styles.hero}>
@@ -131,7 +128,7 @@ export function VideoWelcome({ autoplay, onTryExample }: { autoplay: boolean; on
           number={3}
           title="Get your takes"
           text="Render up to four takes at once and keep the best. Download it, or render it again in 1080p."
-          art={<TakesArt autoplay={autoplay} />}
+          art={<TakesArt />}
         />
       </ol>
 

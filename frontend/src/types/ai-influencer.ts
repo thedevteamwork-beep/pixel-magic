@@ -11,6 +11,7 @@ export type TraitKey =
   | "hairColor"
   | "eyeColor"
   | "build"
+  | "pose"
   | "outfit"
   | "setting";
 

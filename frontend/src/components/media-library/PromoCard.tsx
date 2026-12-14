@@ -1,10 +1,10 @@
 import type { StaticImageData } from "next/image";
 import Image from "next/image";
 import Link from "next/link";
-import beautyPortrait from "@/assets/images/ai-influencer/templates/beauty.jpg";
-import fashionPortrait from "@/assets/images/ai-influencer/templates/fashion.jpg";
-import luxuryPortrait from "@/assets/images/ai-influencer/templates/luxury.jpg";
-import streetwearPortrait from "@/assets/images/ai-influencer/templates/streetwear.jpg";
+import beautyPortrait from "@/assets/images/ai-influencer/templates/duplicate/beauty.jpg";
+import fashionPortrait from "@/assets/images/ai-influencer/templates/duplicate/fashion.jpg";
+import luxuryPortrait from "@/assets/images/ai-influencer/templates/duplicate/luxury.jpg";
+import streetwearPortrait from "@/assets/images/ai-influencer/templates/duplicate/streetwear.jpg";
 import styles from "./main.module.css";
 
 export type Promo = { title: string; href: string; cta: string; images: [StaticImageData, StaticImageData] };

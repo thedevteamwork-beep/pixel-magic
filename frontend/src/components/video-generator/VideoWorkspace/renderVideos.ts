@@ -14,7 +14,7 @@ import {
   videoProjectTitle,
   VIDEO_PROJECT_TYPE,
 } from "@/lib/video-generator/projects";
-import type { VideoModel, VideoResult, VideoSettings } from "@/types/video-generator";
+import type { VideoModel, VideoResult, VideoSettings, VideoShot } from "@/types/video-generator";
 import { SAMPLE_RENDER_MS, VIDEO_POLL_INTERVAL_MS, VIDEO_WAIT_LIMIT_MS } from "../constants";
 import { sampleVideoJob } from "../fixtures/sampleVideos";
 
@@ -42,6 +42,8 @@ export type RenderRequest = {
   poster?: string;
   /** Development only: pretend, without the API. */
   sample?: boolean;
+  /** Multi-shot: each shot has its own prompt and duration. */
+  shots?: readonly VideoShot[];
   /** The ids each job is created with, kept across a retry so it never creates twice. */
   keys: string[];
 };
@@ -134,7 +136,7 @@ export async function renderVideos(
   onSaved: (saved: RenderSaved) => void,
 ): Promise<VideoResult[]> {
   const { model, settings, prompt, poster } = request;
-  const values = jobValues(model, settings);
+  const values = jobValues(model, settings, request.shots);
 
   if (request.sample) {
     const project = sampleProject(request);

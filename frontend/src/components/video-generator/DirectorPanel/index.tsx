@@ -1,11 +1,13 @@
 "use client";
 
-import { AudioLines, Dices, Info, Layers, LoaderCircle, Sparkles, Timer, VolumeX, WandSparkles, X } from "lucide-react";
+import { Dices, Film, Info, Layers, LoaderCircle, Sparkles, Volume2, VolumeX, WandSparkles, X } from "lucide-react";
 import { useId, type FormEvent, type RefObject } from "react";
-import { MAX_ACTIVE_RENDERS, MAX_VIDEO_PROMPT_LENGTH } from "@/components/video-generator/constants";
-import { effectiveDuration, estimateRenderSeconds, formatEta, sendMode } from "@/lib/video-generator/settings";
-import type { VideoInputs, VideoMode, VideoModel, VideoSettings } from "@/types/video-generator";
+import { MAX_ACTIVE_RENDERS, MAX_SHOT_PROMPT_LENGTH, MAX_VIDEO_PROMPT_LENGTH } from "@/components/video-generator/constants";
+import { effectiveDuration, sendMode } from "@/lib/video-generator/settings";
+import { totalDuration as shotsTotalDuration } from "@/lib/video-generator/multiShot";
+import type { VideoInputs, VideoMode, VideoModel, VideoSettings, VideoShot } from "@/types/video-generator";
 import { InputsSection, type InputTarget } from "../InputsSection";
+import { ShotTabs } from "../ShotTabs";
 import { ChoiceTile, CountTile, DurationTile, ModelMenu, RatioShape } from "../PanelMenus";
 import styles from "./main.module.css";
 
@@ -54,6 +56,15 @@ type DirectorPanelProps = {
   onClearInputs: () => void;
   onSurprise: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  multiShotEnabled?: boolean;
+  shots?: readonly VideoShot[];
+  activeShotIndex?: number;
+  canAddShot?: boolean;
+  onMultiShotToggle?: () => void;
+  onShotSelect?: (index: number) => void;
+  onShotAdd?: () => void;
+  onShotRemove?: (index: number) => void;
+  onShotChange?: (index: number, patch: Partial<VideoShot>) => void;
 };
 
 export function DirectorPanel(props: DirectorPanelProps) {
@@ -61,12 +72,15 @@ export function DirectorPanel(props: DirectorPanelProps) {
   const id = useId();
   const duration = effectiveDuration(settings, inputs.clip, model);
   const credits = props.creditsPerVideo === null ? null : props.creditsPerVideo * settings.count;
-  const eta = formatEta(estimateRenderSeconds(model, { ...settings, duration }));
   const queueFull = activeRenders >= MAX_ACTIVE_RENDERS;
   const panel = settings.mode;
   const mode = sendMode(model, panel, inputs);
   const promptOptional = mode === "image" || mode === "motion";
   const sound = settings.audio && model.audio;
+  const msOn = Boolean(props.multiShotEnabled && props.shots && props.shots.length >= 1);
+  const activeShot = msOn ? props.shots![(props.activeShotIndex ?? 0)] : undefined;
+  const promptValue = msOn && activeShot ? activeShot.prompt : settings.prompt;
+  const promptLimit = msOn ? MAX_SHOT_PROMPT_LENGTH : MAX_VIDEO_PROMPT_LENGTH;
 
   return (
     <form className={styles.panel} onSubmit={props.onSubmit} aria-label="Video direction" noValidate>
@@ -100,19 +114,46 @@ export function DirectorPanel(props: DirectorPanelProps) {
               Surprise me
             </button>
           </div>
+          {msOn && props.shots && (
+            <ShotTabs
+              shots={props.shots}
+              activeIndex={props.activeShotIndex ?? 0}
+              canAdd={props.canAddShot ?? false}
+              durations={model.durations}
+              onSelect={props.onShotSelect!}
+              onAdd={props.onShotAdd!}
+              onRemove={props.onShotRemove!}
+              onDurationChange={(index, duration) => props.onShotChange?.(index, { duration })}
+            />
+          )}
           <div className={styles.promptBox} data-invalid={Boolean(error)}>
             <textarea
               ref={promptRef}
               id={`${id}-prompt`}
-              value={settings.prompt}
-              maxLength={MAX_VIDEO_PROMPT_LENGTH}
+              value={promptValue}
+              maxLength={promptLimit}
               rows={4}
-              placeholder={placeholders[mode]}
+              placeholder={msOn ? `Describe what happens in shot ${(props.activeShotIndex ?? 0) + 1}…` : placeholders[mode]}
               aria-invalid={Boolean(error)}
               aria-describedby={error ? `${id}-error` : undefined}
-              onChange={(event) => onChange({ prompt: event.target.value })}
+              onChange={(event) => {
+                if (msOn) props.onShotChange?.(props.activeShotIndex ?? 0, { prompt: event.target.value });
+                else onChange({ prompt: event.target.value });
+              }}
             />
             <div className={styles.promptFooter}>
+              {model.multiShot && (
+                <button
+                  type="button"
+                  className={styles.chip}
+                  aria-pressed={msOn}
+                  onClick={props.onMultiShotToggle}
+                  title="Break the video into multiple shots, each with its own prompt and duration"
+                >
+                  <Film size={13} aria-hidden="true" />
+                  Multi-shot
+                </button>
+              )}
               <button
                 type="button"
                 className={styles.chip}
@@ -127,23 +168,31 @@ export function DirectorPanel(props: DirectorPanelProps) {
                 type="button"
                 className={styles.chip}
                 aria-pressed={sound}
+                aria-label={model.audio ? (sound ? "Sound on" : "Sound off") : "No sound"}
                 disabled={!model.audio}
                 onClick={() => onChange({ audio: !settings.audio })}
-                title={model.audio ? "Generate synced sound and ambience" : `${model.name} renders silent clips`}
+                title={
+                  model.audio
+                    ? sound
+                      ? "Sound on: generates synced sound and ambience"
+                      : "Sound off: click to add synced sound"
+                    : `${model.name} renders silent clips`
+                }
               >
-                {sound ? <AudioLines size={13} aria-hidden="true" /> : <VolumeX size={13} aria-hidden="true" />}
-                {model.audio ? (sound ? "Sound on" : "Sound off") : "No sound"}
+                {sound ? <Volume2 size={14} aria-hidden="true" /> : <VolumeX size={14} aria-hidden="true" />}
+                {model.audio ? (sound ? "On" : "Off") : "Off"}
               </button>
               <span className={styles.count}>
-                {settings.prompt.length}
-                <span>/{MAX_VIDEO_PROMPT_LENGTH}</span>
+                {promptValue.length}
+                <span>/{promptLimit}</span>
               </span>
-              {settings.prompt && (
+              {promptValue && (
                 <button
                   type="button"
                   className={styles.clear}
                   onClick={() => {
-                    onChange({ prompt: "" });
+                    if (msOn) props.onShotChange?.(props.activeShotIndex ?? 0, { prompt: "" });
+                    else onChange({ prompt: "" });
                     promptRef.current?.focus();
                   }}
                   aria-label="Clear prompt"
@@ -166,7 +215,7 @@ export function DirectorPanel(props: DirectorPanelProps) {
             model={model}
             value={settings.duration}
             onChange={(value) => onChange({ duration: value })}
-            lockedTo={panel === "motion" && inputs.clip ? duration : undefined}
+            lockedTo={msOn ? shotsTotalDuration(props.shots!) : panel === "motion" && inputs.clip ? duration : undefined}
           />
           {model.aspectRatios.length > 0 && (
             <ChoiceTile
@@ -207,7 +256,7 @@ export function DirectorPanel(props: DirectorPanelProps) {
             </button>
           </p>
         )}
-        <button type="submit" className={styles.generate} disabled={queueFull} aria-describedby={`${id}-generate-note`}>
+        <button type="submit" className={styles.generate} disabled={queueFull} aria-describedby={queueFull || activeRenders > 0 ? `${id}-generate-note` : undefined}>
           <span>
             {queueFull
               ? "Queue full"
@@ -217,35 +266,24 @@ export function DirectorPanel(props: DirectorPanelProps) {
                   ? "Generate another"
                   : "Generate"}
           </span>
-          {!queueFull && (
+          {!queueFull && props.signedIn === true && (
             <span className={styles.price} aria-label={credits === null ? "Price loading" : `${credits} credits`}>
               <Sparkles size={15} fill="currentColor" aria-hidden="true" />
               {credits ?? "…"}
             </span>
           )}
         </button>
-        <p className={styles.summary} id={`${id}-generate-note`}>
-          {queueFull ? (
-            <span>Up to {MAX_ACTIVE_RENDERS} videos can render at once.</span>
-          ) : (
-            <>
-              <span>
-                <Timer size={12} aria-hidden="true" />
-                {eta}
+        {(queueFull || activeRenders > 0) && (
+          <p className={styles.summary} id={`${id}-generate-note`}>
+            {queueFull && <span>Up to {MAX_ACTIVE_RENDERS} videos can render at once.</span>}
+            {activeRenders > 0 && (
+              <span className={styles.rendering}>
+                <LoaderCircle size={12} className={styles.spinner} aria-hidden="true" />
+                {activeRenders} rendering
               </span>
-              <span className={styles.keys} aria-label="Shortcut: Command or Control plus Enter">
-                <kbd>⌘</kbd>
-                <kbd>↵</kbd>
-              </span>
-            </>
-          )}
-          {activeRenders > 0 && (
-            <span className={styles.rendering}>
-              <LoaderCircle size={12} className={styles.spinner} aria-hidden="true" />
-              {activeRenders} rendering
-            </span>
-          )}
-        </p>
+            )}
+          </p>
+        )}
       </div>
     </form>
   );

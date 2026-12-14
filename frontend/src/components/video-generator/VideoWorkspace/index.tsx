@@ -44,6 +44,7 @@ import type {
   VideoModel,
   VideoResult,
   VideoSettings,
+  VideoShot,
 } from "@/types/video-generator";
 import { sampleVideoJobs } from "../fixtures/sampleVideos";
 import { VideoSkeleton } from "../VideoSkeleton";
@@ -64,6 +65,20 @@ import type { InputTarget } from "../InputsSection";
 import { VideoFeed } from "../VideoFeed";
 import { VideoViewer } from "../VideoViewer";
 import { VideoWelcome } from "../VideoWelcome";
+import {
+  type MultiShotState,
+  defaultMultiShotState,
+  initMultiShot,
+  addShot as addShotToState,
+  removeShot as removeShotFromState,
+  updateShot as updateShotInState,
+  selectShot as selectShotInState,
+  totalDuration as shotsTotalDuration,
+  canAddShot,
+  validateShots,
+  fitShotsToModel,
+  collapseToSingle,
+} from "@/lib/video-generator/multiShot";
 import styles from "./main.module.css";
 
 type Toast = { id: number; text: string; action?: { label: string; run: () => void }; tone?: "success" | "info" };
@@ -173,6 +188,7 @@ function VideoStudio({
   const [toast, setToast] = useState<Toast | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [helpOpen, setHelpOpen] = useState(false);
+  const [multiShot, setMultiShot] = useState<MultiShotState>(defaultMultiShotState);
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const formWrapRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLElement>(null);
@@ -252,8 +268,18 @@ function VideoStudio({
     const { settings: fitted, adjustments } = fitSettingsToModel(current, next);
     setSettings(fitted);
     setInputError("");
-    // Its wording names the inputs, which just changed.
     setError(null);
+    if (multiShot.enabled) {
+      if (!next.multiShot) {
+        const collapsed = collapseToSingle(multiShot);
+        setSettings((s) => ({ ...s, prompt: collapsed.prompt, duration: collapsed.duration }));
+        setMultiShot(defaultMultiShotState());
+      } else {
+        const fittedShots = fitShotsToModel(multiShot, next);
+        setMultiShot(fittedShots);
+        setSettings((s) => ({ ...s, duration: shotsTotalDuration(fittedShots.shots) }));
+      }
+    }
     const unused = unusedInputs(current.mode, next, attached);
     const plural = unused.length > 1 || Boolean(unused[0]?.endsWith("s"));
     const notes = [
@@ -491,14 +517,55 @@ function VideoStudio({
     );
     setSettings(next);
     setError(null);
-    notify(message ?? `“${inspiration.title}” is loaded. Make it yours, then generate.`);
+    notify(message ?? `"${inspiration.title}" is loaded. Make it yours, then generate.`);
     focusPrompt();
   }
 
   function surprise() {
     const options = videoInspirations.filter((item) => item.prompt !== settings.prompt);
     const pick = options[Math.floor(Math.random() * options.length)];
-    applyInspiration(pick.id, `Here’s an idea: “${pick.title}”.`);
+    applyInspiration(pick.id, `Here’s an idea: "${pick.title}".`);
+  }
+
+  function toggleMultiShot() {
+    setMultiShot((ms) => {
+      if (ms.enabled) {
+        const collapsed = collapseToSingle(ms);
+        setSettings((s) => ({ ...s, prompt: collapsed.prompt, duration: collapsed.duration }));
+        return defaultMultiShotState();
+      }
+      return initMultiShot(settings.prompt, settings.duration);
+    });
+  }
+
+  function handleShotSelect(index: number) {
+    setMultiShot((ms) => selectShotInState(ms, index));
+  }
+
+  function handleShotAdd() {
+    setMultiShot((ms) => {
+      const next = addShotToState(ms, model);
+      setSettings((s) => ({ ...s, duration: shotsTotalDuration(next.shots) }));
+      return next;
+    });
+  }
+
+  function handleShotRemove(index: number) {
+    setMultiShot((ms) => {
+      const next = removeShotFromState(ms, index);
+      setSettings((s) => ({ ...s, duration: shotsTotalDuration(next.shots) }));
+      return next;
+    });
+  }
+
+  function handleShotChange(index: number, patch: Partial<VideoShot>) {
+    setMultiShot((ms) => {
+      const next = updateShotInState(ms, index, patch);
+      if ("duration" in patch) {
+        setSettings((s) => ({ ...s, duration: shotsTotalDuration(next.shots) }));
+      }
+      return next;
+    });
   }
 
   /** A render in the feed: a live card while it runs, its videos once done. Failures stay as a card with Retry. */
@@ -686,6 +753,14 @@ function VideoStudio({
       notify(`Up to ${MAX_ACTIVE_RENDERS} videos can render at once. One will finish soon.`);
       return;
     }
+    if (signedIn === false) {
+      askToSignIn({
+        reason: "Create an account or log in to generate your video. Your prompt, images and settings stay right here.",
+        next: `/video?model=${encodeURIComponent(model.id)}`,
+        resume: form && (() => form.requestSubmit()),
+      });
+      return;
+    }
     const fitted = fitSettingsToModel(settings, model).settings;
     const prompt = fitted.prompt.trim();
     const { start, end, references, clip } = inputs;
@@ -694,10 +769,14 @@ function VideoStudio({
       setError(message);
       promptRef.current?.focus();
     };
+    if (multiShot.enabled) {
+      const shotError = validateShots(multiShot.shots, model);
+      if (shotError) return needsPrompt(shotError);
+    }
     // An end image alone would be dropped without a word: it needs a start to animate from.
     if (fitted.mode === "image" && model.endFrame && end && !start)
       return setInputError("Add a start image too. The end image needs one to start from.");
-    if (mode === "text" && !prompt)
+    if (!multiShot.enabled && mode === "text" && !prompt)
       return needsPrompt(
         fitted.mode === "image"
           ? "Describe your scene in a few words, or add a start image."
@@ -707,19 +786,11 @@ function VideoStudio({
       );
     if (mode === "image" && !start) return setInputError("Add a start image to animate.");
     if (mode === "reference" && !references.length) return setInputError("Add at least one reference image.");
-    if (mode === "reference" && !prompt)
-      return needsPrompt("Describe how your references come together, e.g. “@Image1 walks through @Image2…”.");
+    if (!multiShot.enabled && mode === "reference" && !prompt)
+      return needsPrompt('Describe how your references come together, e.g. "@Image1 walks through @Image2…".');
     if (mode === "motion" && !start)
       return setInputError("Add your character: a photo with the head and body visible.");
     if (mode === "motion" && !clip) return setInputError("Add a clip whose movement your character copies.");
-    if (signedIn === false && !sample) {
-      askToSignIn({
-        reason: "Create an account or log in to generate your video. Your prompt, images and settings stay right here.",
-        next: `/video?model=${encodeURIComponent(model.id)}`,
-        resume: form && (() => form.requestSubmit()),
-      });
-      return;
-    }
     setError(null);
     setInputError("");
     // Files uploaded for an earlier take are reused; new ones are read for upload.
@@ -731,17 +802,17 @@ function VideoStudio({
       return;
     }
     const still = mode === "reference" ? references[0]?.url : mode === "text" ? undefined : start?.url;
+    const displayPrompt = multiShot.enabled ? (multiShot.shots[0]?.prompt.trim() || prompt) : prompt;
     startRender({
       request: {
         model,
-        // Saved with the video and shown on it: what was made, not which panel was open.
         settings: { ...fitted, mode },
-        prompt,
+        prompt: displayPrompt,
         uploads,
-        // Same prompt and files as the open idea: another take of it. Otherwise a new idea.
         project: continuing ? openIdea?.project : undefined,
         poster: still,
         sample,
+        shots: multiShot.enabled && multiShot.shots.length >= 1 ? multiShot.shots : undefined,
         keys: newRenderKeys(fitted.count),
       },
       frameUrl: still,
@@ -926,6 +997,15 @@ function VideoStudio({
           onClearInputs={clearInputs}
           onSurprise={surprise}
           onSubmit={(event) => void generate(event)}
+          multiShotEnabled={multiShot.enabled}
+          shots={multiShot.shots}
+          activeShotIndex={multiShot.activeIndex}
+          canAddShot={multiShot.enabled ? canAddShot(multiShot, model) : false}
+          onMultiShotToggle={toggleMultiShot}
+          onShotSelect={handleShotSelect}
+          onShotAdd={handleShotAdd}
+          onShotRemove={handleShotRemove}
+          onShotChange={handleShotChange}
         />
       </div>
 
@@ -987,7 +1067,7 @@ function VideoStudio({
 
         <div className={styles.content}>
           {empty ? (
-            <VideoWelcome autoplay={motionEnabled} onTryExample={surprise} />
+            <VideoWelcome onTryExample={surprise} />
           ) : filter === "favorites" && !visible.length ? (
             <div className={styles.emptyFavorites}>
               <Heart size={26} strokeWidth={1.4} aria-hidden="true" />
@@ -1117,24 +1197,11 @@ function VideoStudio({
               </div>
             </li>
           </ol>
-          <div className={styles.helpKeys}>
-            <span>
-              <kbd>⌘</kbd>
-              <kbd>↵</kbd> Generate
-            </span>
-            <span>
-              <kbd>/</kbd> Focus prompt
-            </span>
-            <span>
-              <kbd>⌘</kbd>
-              <kbd>V</kbd> Paste an image or clip
-            </span>
-          </div>
           <div className={styles.helpNotice}>
             <Info size={16} aria-hidden="true" />
             <p>
               Each video uses the credits shown on Generate; several videos cost that much each. If a render fails, its
-              credits are returned. Times are estimates. Your videos are saved to your account.
+              credits are returned. Your videos are saved to your account.
             </p>
           </div>
           <button

@@ -346,27 +346,6 @@
   font-size: 12px;
   line-height: 1.7;
 }
-.helpKeys {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-top: 24px;
-  color: var(--muted);
-  font-size: 11px;
-}
-.helpKeys kbd {
-  display: inline-block;
-  min-width: 20px;
-  margin-right: 3px;
-  padding: 1px 5px;
-  border: 1px solid var(--border-strong);
-  border-bottom-width: 2px;
-  border-radius: 5px;
-  color: var(--foreground);
-  font-family: inherit;
-  font-size: 10px;
-  text-align: center;
-}
 .helpNotice {
   display: flex;
   gap: 10px;

@@ -119,7 +119,7 @@ export function ModelMenu({
             <InputChips model={item} />
           </span>
         </span>
-        {item.id === value && <Check className={styles.check} size={18} aria-hidden="true" />}
+        {item.id === value && <Check className={styles.check} size={15} aria-hidden="true" />}
       </button>
     );
   }
@@ -128,7 +128,7 @@ export function ModelMenu({
     <Flyout
       label={`Model: ${model.name}. Change`}
       placement="right"
-      width={420}
+      width={380}
       panelLabel="Models"
       triggerClassName={styles.tile}
       trigger={
@@ -148,7 +148,7 @@ export function ModelMenu({
       {(close) => (
         <div className={styles.modelPanel}>
           <label className={styles.search}>
-            <Search size={17} aria-hidden="true" />
+            <Search size={15} aria-hidden="true" />
             <input
               type="search"
               value={query}

@@ -7,7 +7,6 @@ import {
 } from "../../../videoInputs.js";
 
 // Ported from Pixelbin's kling4_generate transformation schema.
-// Not ported (no fixed range): multi_shot, multi_prompt, multi_prompt_duration.
 // Pixelbin's image_urls is reference_images and video_urls is video.
 export const schema: ModelSchema = {
   info: {
@@ -26,6 +25,17 @@ export const schema: ModelSchema = {
         "Text description of what you want to generate. With references, refer to them as @Image1, @Video1…",
       required: true,
       maxLength: 2500,
+    },
+    multi_shot: {
+      type: "boolean",
+      description: "Whether to use shot-wise prompts for generation.",
+      default: false,
+    },
+    multi_prompt: {
+      type: "string",
+      description:
+        "JSON array of shots, each {prompt, duration}. Mutually exclusive with prompt.",
+      maxLength: 15000,
     },
     image: {
       type: "image",

@@ -266,15 +266,6 @@
   color: var(--primary);
   font-weight: 500;
 }
-.keys kbd {
-  padding: 0 5px;
-  border: 1px solid var(--border-strong);
-  border-bottom-width: 2px;
-  border-radius: 4px;
-  color: var(--subtle);
-  font-family: inherit;
-  font-size: 10px;
-}
 .rendering {
   margin-left: auto;
   color: var(--foreground);
@@ -305,11 +296,6 @@
   }
 }
 
-@media (hover: none) {
-  .keys {
-    display: none !important;
-  }
-}
 @media (max-width: 900px) {
   .panel {
     height: auto;
@@ -370,3 +356,4 @@
   border-color: var(--primary);
   color: var(--primary);
 }
+

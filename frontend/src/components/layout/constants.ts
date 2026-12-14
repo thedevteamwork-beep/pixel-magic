@@ -68,7 +68,7 @@ export const footerContent: {
         { label: "Video", href: "/video" },
         { label: "Upscale", href: "/upscale" },
         { label: "Influencer", href: "/influencer" },
-        { label: "Marketing", href: "/#marketing" },
+        { label: "Marketing", href: "/marketing" },
       ],
     },
     {

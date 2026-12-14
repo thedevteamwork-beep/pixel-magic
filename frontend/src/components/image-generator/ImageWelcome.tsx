@@ -31,7 +31,7 @@ export function ImageWelcome({ onExplore, onSelectTemplate }: ImageWelcomeProps)
       <div className={styles.heading}>
         <div>
           <h2>What will you create?</h2>
-          <p>Start from a GPT Image 2 template, or describe your own idea below.</p>
+          <p>Start from a template, or describe your own idea below.</p>
         </div>
         {onExplore && (
           <button type="button" className={styles.explore} onClick={onExplore}>

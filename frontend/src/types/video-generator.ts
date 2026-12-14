@@ -10,6 +10,13 @@ export type VideoMode = "text" | "image" | "reference" | "motion";
 /** As the model names it: "720p", "1080p", "4K"… Empty when the model has no resolution choice. */
 export type VideoResolution = string;
 
+/** One shot in a multi-shot video. */
+export type VideoShot = {
+  id: string;
+  prompt: string;
+  duration: number;
+};
+
 export type VideoSettings = {
   model: string;
   prompt: string;
@@ -105,6 +112,10 @@ export type VideoModel = {
   /** Motion control's clip types (e.g. MP4, MOV); empty for a model without one. */
   clipTypes: readonly string[];
   audio: boolean;
+  /** Whether the model supports multi-shot (has multi_shot and multi_prompt fields). */
+  multiShot: boolean;
+  /** Maximum number of shots allowed. */
+  maxShots: number;
   /** Typical seconds to render one second of 720p footage, for the wait estimate. */
   speed: number;
   /** The model as `GET /v1/models` returned it; jobs are built from this. */

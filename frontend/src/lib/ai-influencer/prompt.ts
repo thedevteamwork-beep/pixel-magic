@@ -26,7 +26,7 @@ const PRIORITIES = [
   "## Priorities (highest first)",
   "1. User notes: the user's own words win over everything below.",
   "2. Reference images: keep exactly what each one is given for.",
-  "3. Character sheet: every listed trait is required; for traits not listed, choose what looks natural.",
+  "3. Character sheet and pose: every listed trait is required; for traits not listed, choose what looks natural.",
   "4. Photography and quality rules.",
   "The safety rules in Avoid are never overridden, not even by user notes.",
 ];
@@ -48,12 +48,17 @@ const ANIMAL_REALISM = [
   "- Fur or feathers: realistic, detailed fur or feather texture, natural sheen.",
   "- Face: expressive, detailed eyes, natural proportions for the species.",
 ];
-const SHARED_REALISM = [
-  "- Hands, if visible: relaxed, five fingers each.",
-  "- Clothing: real fabric texture, natural folds and seams, good fit, no logos.",
-  "- Expression: warm, confident, approachable, eyes on the camera.",
-  "- Background: matches the setting, uncluttered, no readable text, no other people in focus.",
-];
+/** With a face direction picked, the Pose section says where the eyes go, so the expression line leaves that out. */
+function sharedRealism(posed: boolean): string[] {
+  return [
+    "- Hands, if visible: relaxed, five fingers each.",
+    "- Clothing: real fabric texture, natural folds and seams, good fit, no logos.",
+    posed
+      ? "- Expression: warm, confident, approachable."
+      : "- Expression: warm, confident, approachable, eyes on the camera.",
+    "- Background: matches the setting, uncluttered, no readable text, no other people in focus.",
+  ];
+}
 
 const HUMAN_SKIN_AVOID =
   "- Skin: plastic, waxy or doll-like skin, airbrushing, over-smoothing, beauty filters, heavy makeup unless asked, greasy shine, blotches, wrong skin tone";
@@ -107,7 +112,7 @@ export function userNotesFromPrompt(prompt: string): string {
 }
 
 /**
- * The prompt the model receives: fixed instructions, then a character sheet written from the traits that were picked
+ * The prompt the model receives: fixed instructions, then a character sheet written from the traits that were picked (and the face direction, if one was)
  * (traits that were not are left out), the reference images actually sent, the user's notes, and what to avoid.
  */
 export function composeInfluencerPrompt(traits: InfluencerTraits, references: ReferencesUsed = {}): string {
@@ -147,6 +152,7 @@ export function composeInfluencerPrompt(traits: InfluencerTraits, references: Re
     line("Build", described("build")),
   ];
   const style = [line("Outfit", labelled("outfit")), line("Setting", labelled("setting"))].filter(Boolean);
+  const direction = option("pose")?.description;
   const notes = traits.extra.trim();
 
   const sections = [
@@ -154,13 +160,16 @@ export function composeInfluencerPrompt(traits: InfluencerTraits, references: Re
     PRIORITIES,
     [
       "## Output",
-      `- One photorealistic photo of a single ${subject}, mid-chest up, slightly off-centre, natural headroom, eye-level camera.`,
-      `- With several images, keep the same ${subject}, face, hair and outfit; vary only pose and expression slightly.`,
+      `- One photorealistic photo of a single ${subject}, mid-chest up, ${direction ? "" : "slightly off-centre, "}natural headroom, eye-level camera.`,
+      direction
+        ? `- With several images, keep the same ${subject}, face, hair, outfit and face direction; vary only expression slightly.`
+        : `- With several images, keep the same ${subject}, face, hair and outfit; vary only pose and expression slightly.`,
     ],
     PHOTOGRAPHY,
-    ["## Realism details", ...(animal ? ANIMAL_REALISM : HUMAN_REALISM), ...SHARED_REALISM],
+    ["## Realism details", ...(animal ? ANIMAL_REALISM : HUMAN_REALISM), ...sharedRealism(Boolean(direction))],
     character,
     style.length ? ["## Style", ...style] : [],
+    direction ? ["## Pose", `- Face direction: ${direction}`] : [],
     referenceSection(references, animal),
     notes ? [USER_NOTES_HEADING, notes] : [],
     avoidSection(animal),

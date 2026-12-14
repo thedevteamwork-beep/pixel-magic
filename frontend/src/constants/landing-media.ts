@@ -2,6 +2,8 @@ import { MEDIA_BASE_URL } from "@/constants/media";
 import desertPoster from "@/assets/images/landing/desert.jpg";
 import portraitPoster from "@/assets/images/landing/portrait.jpg";
 import productPoster from "@/assets/images/landing/product.jpg";
+import marketingSecretHackPoster from "@/assets/images/landing/marketing-secret-hack-poster.webp";
+import marketingSecretHackProduct from "@/assets/images/landing/marketing-secret-hack-product.webp";
 import oceanPoster from "@/assets/images/landing/ocean.jpg";
 import flowersPoster from "@/assets/images/landing/flowers.jpg";
 import architecturePoster from "@/assets/images/landing/architecture.jpg";
@@ -37,7 +39,7 @@ import templateLoudDrop from "@/assets/images/landing/template-loud-drop.jpg";
 import templateOctopusPortrait from "@/assets/images/landing/template-octopus-portrait.jpg";
 import templateCeramicsCampaign from "@/assets/images/landing/template-ceramics-campaign.jpg";
 import templateCheesePullEditorial from "@/assets/images/landing/template-cheese-pull-editorial.jpg";
-import templateCatReference from "@/assets/images/ai-influencer/templates/kitty-realistic.jpg";
+import templateCatReference from "@/assets/images/ai-influencer/templates/duplicate/kitty-realistic.jpg";
 import templatePetRoyal from "@/assets/images/landing/template-pet-royal.jpg";
 import templateSneakerLaunch from "@/assets/images/landing/template-sneaker-launch.jpg";
 import templateTokyoSnowglobe from "@/assets/images/landing/template-tokyo-snowglobe.jpg";
@@ -71,6 +73,16 @@ export const landingAssets: Record<MediaId, LandingAsset> = {
     ...bundled(productPoster),
     video: `${base}/product.mp4`,
     alt: "A sculptural perfume bottle on a textured stone pedestal",
+  },
+  // Marketing Studio gallery template secret-hack-reveal-02 and its product reference.
+  marketingSecretHackFilm: {
+    ...bundled(marketingSecretHackPoster),
+    video: "/media/assets/__marketing-studio/secret-hack-reveal_2__creative-v2.mp4",
+    alt: "A creator demonstrates a fragrance routine with Kinetiq perfume and moisturizer",
+  },
+  marketingSecretHackProduct: {
+    ...bundled(marketingSecretHackProduct),
+    alt: "A lavender Kinetiq perfume bottle and an amber jar of moisturizer",
   },
   ocean: {
     ...bundled(oceanPoster),
