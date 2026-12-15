@@ -49,7 +49,19 @@ export type FieldSchema =
       required: boolean;
       maxItems: number;
       supportedContentTypes: readonly string[];
+      limits?: UploadLimits;
     };
+
+/** Per-field limits on uploads. Pixel keys are for images, second keys for video. */
+export type UploadLimits = {
+  maxTotalBytes?: number;
+  minWidth?: number;
+  minHeight?: number;
+  maxWidth?: number;
+  maxHeight?: number;
+  maxSeconds?: number; // video fields only
+  maxTotalSeconds?: number; // video fields only
+};
 
 /** A field that takes uploads. */
 export type UploadFieldSchema = Extract<

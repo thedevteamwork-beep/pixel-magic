@@ -111,6 +111,52 @@ describe("validateModelSchema", () => {
     delete s.input.prompt;
     expect(() => validateModelSchema("kling21_generate", s)).not.toThrow();
   });
+
+  describe("upload limits", () => {
+    const withLimits = (type: "image" | "video", limits: Rec) => {
+      const s = clone();
+      s.input.media = {
+        type,
+        description: "Media",
+        required: false,
+        maxItems: 1,
+        supportedContentTypes: [type === "image" ? "image/png" : "video/mp4"],
+        limits,
+      };
+      return s;
+    };
+
+    it("accepts pixel limits on an image field", () => {
+      const s = withLimits("image", { minWidth: 300, maxHeight: 4000 });
+      expect(() => validateModelSchema("kling21_generate", s)).not.toThrow();
+    });
+
+    it("accepts duration limits on a video field", () => {
+      const s = withLimits("video", { maxSeconds: 30, maxTotalSeconds: 60 });
+      expect(() => validateModelSchema("kling21_generate", s)).not.toThrow();
+    });
+
+    it("rejects maxSeconds on an image field", () => {
+      const s = withLimits("image", { maxSeconds: 30 });
+      expect(() => validateModelSchema("kling21_generate", s)).toThrow(
+        /input\.media\.limits.*maxSeconds/,
+      );
+    });
+
+    it("rejects minWidth on a video field", () => {
+      const s = withLimits("video", { minWidth: 300 });
+      expect(() => validateModelSchema("kling21_generate", s)).toThrow(
+        /input\.media\.limits.*minWidth/,
+      );
+    });
+
+    it("rejects an unknown key inside limits", () => {
+      const s = withLimits("image", { maxWidht: 300 });
+      expect(() => validateModelSchema("kling21_generate", s)).toThrow(
+        /maxWidht/,
+      );
+    });
+  });
 });
 
 describe("optionsValidator", () => {

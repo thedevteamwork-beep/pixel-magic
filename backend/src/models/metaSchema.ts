@@ -28,13 +28,53 @@ const booleanField = z.strictObject({
   default: z.boolean(),
 });
 
-const uploadField = z.strictObject({
-  type: z.enum(["image", "video"]),
-  description: z.string(),
-  required: z.boolean(),
-  maxItems: z.number(),
-  supportedContentTypes: z.array(z.string()),
+// Limits on what a user may upload. The pixel keys fit images, the duration
+// keys fit video; the rule on uploadField below keeps each to its own type.
+const pixelLimits = z.strictObject({
+  maxTotalBytes: z.number().positive().optional(),
+  minWidth: z.number().positive().optional(),
+  minHeight: z.number().positive().optional(),
+  maxWidth: z.number().positive().optional(),
+  maxHeight: z.number().positive().optional(),
 });
+
+const durationLimits = z.strictObject({
+  maxSeconds: z.number().positive().optional(),
+  maxTotalSeconds: z.number().positive().optional(),
+});
+
+const limits = z.strictObject({
+  ...pixelLimits.shape,
+  ...durationLimits.shape,
+});
+
+const uploadField = z
+  .strictObject({
+    type: z.enum(["image", "video"]),
+    description: z.string(),
+    required: z.boolean(),
+    maxItems: z.number(),
+    supportedContentTypes: z.array(z.string()),
+    limits: limits.optional(),
+  })
+  .superRefine((f, ctx) => {
+    if (!f.limits) return;
+    // 1. an image field takes no duration limits
+    // 2. a video field takes no pixel limits
+    const wrongKeys =
+      f.type === "image"
+        ? Object.keys(durationLimits.shape)
+        : Object.keys(pixelLimits.shape);
+    for (const key of wrongKeys) {
+      if (key in f.limits) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["limits", key],
+          message: `${key} is not allowed on a ${f.type} field`,
+        });
+      }
+    }
+  });
 
 // One of the field shapes, picked by its `type`.
 const field = z.union([stringField, integerField, booleanField, uploadField]);
