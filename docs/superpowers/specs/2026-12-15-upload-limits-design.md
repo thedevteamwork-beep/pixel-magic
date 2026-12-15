@@ -156,3 +156,49 @@ already decodes, and `lib/image-upscaler/browser.ts` has the helper.
 The Nano Banana row was my addition rather than part of the original ask.
 Those four take up to 14 images and base64 every one of them, the largest
 exposure of the lot. Confirmed in: they stay.
+
+## Addendum 2026-12-15: every upload field declares its limits
+
+Requested after the first build: each upload field of every model that takes
+an image or a video states its own file-size cap and, when it takes several
+files, its combined cap, so the rule is readable in the schema file.
+
+### New key
+
+`limits.maxFileBytes`: the largest single file the field takes. Enforced at
+job creation from the size `resolveUploads` already read (no extra I/O), and
+in the browser. The global caps (`UPLOAD_MAX_BYTES` 20 MB for images,
+`UPLOAD_VIDEO_MAX_BYTES` 100 MB for clips) stay as the backstop, so a field
+can only be tighter than them. Allowed on image and video fields.
+
+### Rules for the numbers
+
+1. **Every upload field** (image or video, 54 models) declares `maxFileBytes`.
+2. `maxFileBytes` is the provider's documented per-file limit, but never
+   above the global cap (images 20 MB, clips 100 MB). Documented: Kling 2.1,
+   Kling 2.6, Kling 3 Motion Control images 10 MB (Pixelbin). Seedance 2 and
+   2 Fast document 30 MB and Seedance 2.5 25 MB, Wan 2.6 25 MB, Kling 4 30 MB;
+   all are above the global cap, so they declare 20 MB with a comment saying
+   why. Veo 20 MB (Google). Where no provider limit is known it is 20 MB for
+   images and 100 MB for clips: our own pick, stated as such in a comment.
+3. **A field that takes more than one file** (`maxItems` above 1) declares
+   `maxTotalBytes`. Existing values stay (Veo 20 MB, Nano Banana 40 MB,
+   Seedance 2.5 30 MB, 2.5 Flash 64 MB, Kling 4 video 200 MB, Kling 4 and
+   Hailuo 3 references 60 MB). Every other multi-file field gets 60 MB (our
+   pick, the number the owner named), including Seedance 2 and 2 Fast.
+4. A field that takes one file declares no total.
+5. Pixel limits stay only where a provider documents them: Seedance start,
+   end and reference images 300-6000 px (start and end frames added now,
+   references already have it); Kling 2.1 and 2.6 300-3850 px; Kling 3 Motion
+   Control 340-3850 px; Kling 2.5, Kling 3, Kling O3 references and Kling 4
+   image fields 300 px minimum; Wan 2.6 240-7680 px. Veo references keep the
+   300 px floor (our pick). Sources: Pixelbin's transformation schemas.
+6. A test walks the registry and fails if any upload field lacks
+   `maxFileBytes`, or any multi-file field lacks `maxTotalBytes`, so a new
+   model cannot ship without them.
+
+### Messages
+
+"<file> is 24 MB. Each <label> must be 20 MB or smaller. Choose a smaller
+file." on the server (names no file, "One is 24 MB"); the browser names the
+file. Same rounding rule as the totals (measured up, limit down).
