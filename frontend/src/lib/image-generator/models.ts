@@ -78,7 +78,13 @@ export function toStudioModel(
         : undefined,
     references:
       image && imageName
-        ? { field: imageName, max: image.maxItems, required: image.required, mimeTypes: image.supportedContentTypes }
+        ? {
+            field: imageName,
+            max: image.maxItems,
+            required: image.required,
+            mimeTypes: image.supportedContentTypes,
+            limits: image.limits,
+          }
         : undefined,
     choices: entries
       .filter(([name, field]) => name !== shapeName && name !== "prompt" && enumField(field))

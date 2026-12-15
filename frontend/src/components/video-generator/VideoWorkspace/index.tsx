@@ -17,7 +17,8 @@ import { useSignedIn } from "@/lib/auth/useSignedIn";
 import { isSessionEnded, messageForError, OUT_OF_CREDITS_MESSAGE } from "@/lib/generate/messages";
 import { isActiveJob } from "@/lib/image-generator/results";
 import { useIncomingImage } from "@/lib/handoff/useIncomingImage";
-import { jobToVideoResults, modeOfJob } from "@/lib/video-generator/models";
+import { limitIssues } from "@/lib/generate/uploadLimits";
+import { jobToVideoResults, modeOfJob, uploadLimitsOf, VIDEO_FIELDS } from "@/lib/video-generator/models";
 import { listVideoProjects, settingsFromProject, uploadFieldsFromProject } from "@/lib/video-generator/projects";
 import {
   captureLastFrame,
@@ -370,17 +371,41 @@ function VideoStudio({
     try {
       if (target === "clip") {
         const file = files.find((item) => item.type.startsWith("video/")) ?? files[0];
-        const clip = track(await loadClipFile(file));
+        const loaded = await loadClipFile(file);
+        const tooLong = limitIssues(
+          "Clips",
+          uploadLimitsOf(getVideoModel(models, latest.current.settings.model), VIDEO_FIELDS.clip),
+          [{ name: loaded.name, size: loaded.size, seconds: loaded.duration }],
+        );
+        if (tooLong.length) {
+          URL.revokeObjectURL(loaded.url);
+          setInputError(tooLong.join(" "));
+          return;
+        }
+        const clip = track(loaded);
         setInputs((current) => ({ ...current, clip }));
       } else if (target === "reference") {
-        const limit = getVideoModel(models, latest.current.settings.model).maxReferences;
+        const videoModel = getVideoModel(models, latest.current.settings.model);
+        const limit = videoModel.maxReferences;
+        const limits = uploadLimitsOf(videoModel, VIDEO_FIELDS.references);
         const room = limit - latest.current.inputs.references.length;
         const issues: string[] =
           files.length > room ? [`Only ${room} more ${room === 1 ? "reference fits" : "references fit"}.`] : [];
         const added: FrameImage[] = [];
         for (const file of files.slice(0, Math.max(0, room))) {
           try {
-            added.push(track(await loadFrameFile(file)));
+            const loaded = await loadFrameFile(file);
+            const tooBig = limitIssues("Reference images", limits, [
+              ...latest.current.inputs.references,
+              ...added,
+              loaded,
+            ]);
+            if (tooBig.length) {
+              URL.revokeObjectURL(loaded.url);
+              issues.push(...tooBig);
+              continue;
+            }
+            added.push(track(loaded));
           } catch (caught) {
             issues.push(caught instanceof FrameError ? caught.message : `${file.name} couldn’t be added.`);
           }
@@ -802,7 +827,7 @@ function VideoStudio({
       return;
     }
     const still = mode === "reference" ? references[0]?.url : mode === "text" ? undefined : start?.url;
-    const displayPrompt = multiShot.enabled ? (multiShot.shots[0]?.prompt.trim() || prompt) : prompt;
+    const displayPrompt = multiShot.enabled ? multiShot.shots[0]?.prompt.trim() || prompt : prompt;
     startRender({
       request: {
         model,

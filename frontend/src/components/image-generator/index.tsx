@@ -772,6 +772,7 @@ export function ImageWorkspace({
                 items={references}
                 max={maxReferences}
                 mimeTypes={model?.references?.mimeTypes}
+                limits={model?.references?.limits}
                 onAdd={addReferences}
                 onRemove={removeReference}
                 onError={setUploadError}

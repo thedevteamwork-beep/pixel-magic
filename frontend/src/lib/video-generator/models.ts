@@ -1,4 +1,4 @@
-import type { FieldSchema, JobView, PublicModel } from "@/lib/api/types";
+import type { FieldSchema, JobView, PublicModel, UploadLimits } from "@/lib/api/types";
 import { ESTIMATE_PROMPT, placeholderUploadId } from "@/lib/generate/estimate";
 import type {
   VideoMode,
@@ -61,6 +61,11 @@ type UploadField = Extract<FieldSchema, { type: "image" | "video" }>;
 
 function uploadField(field: FieldSchema | undefined): UploadField | undefined {
   return field?.type === "image" || field?.type === "video" ? field : undefined;
+}
+
+/** A model's upload limits for one of its upload fields (a `VIDEO_FIELDS` name), if it has any. */
+export function uploadLimitsOf(model: VideoModel, field: string): UploadLimits | undefined {
+  return uploadField(model.source.input[field])?.limits;
 }
 
 /**

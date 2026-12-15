@@ -2,6 +2,17 @@
 
 export type ModelKind = "image" | "video" | "upscale";
 
+/** Per-field limits on uploads. Pixel keys are for images, second keys for video. */
+export type UploadLimits = {
+  maxTotalBytes?: number;
+  minWidth?: number;
+  minHeight?: number;
+  maxWidth?: number;
+  maxHeight?: number;
+  maxSeconds?: number;
+  maxTotalSeconds?: number;
+};
+
 export type FieldSchema =
   | {
       type: "string";
@@ -26,6 +37,7 @@ export type FieldSchema =
       required: boolean;
       maxItems: number;
       supportedContentTypes: string[];
+      limits?: UploadLimits;
     };
 
 /** One item of `GET /v1/models`. */

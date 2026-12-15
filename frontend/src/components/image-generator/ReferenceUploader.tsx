@@ -3,6 +3,8 @@
 import { ImagePlus, LoaderCircle, Plus, Upload, X } from "lucide-react";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ClipboardEvent } from "react";
 import { MAX_REFERENCE_BYTES, REFERENCE_MIME_TYPES } from "@/constants/image-generator";
+import type { UploadLimits } from "@/lib/api/types";
+import { limitIssues, type LocalFile } from "@/lib/generate/uploadLimits";
 import type { ReferenceImage } from "@/types/image-generator";
 import styles from "./main.module.css";
 
@@ -17,6 +19,8 @@ type ReferenceUploaderProps = {
   max: number;
   /** File types the selected model accepts; the studio's own limits still apply. */
   mimeTypes?: readonly string[];
+  /** The model's upload limits; checked before anything is uploaded. */
+  limits?: UploadLimits;
   onAdd: (items: readonly ReferenceImage[]) => void;
   onRemove: (id: string) => void;
   onError?: (message: string) => void;
@@ -31,6 +35,7 @@ export const ReferenceUploader = forwardRef<ReferenceUploadHandle, ReferenceUplo
     items,
     max,
     mimeTypes = REFERENCE_MIME_TYPES,
+    limits,
     onAdd,
     onRemove,
     onError,
@@ -45,6 +50,7 @@ export const ReferenceUploader = forwardRef<ReferenceUploadHandle, ReferenceUplo
   const acceptedTypes: string[] = REFERENCE_MIME_TYPES.filter((type) => mimeTypes.includes(type));
   const mounted = useRef(true);
   const reading = useRef(false);
+  const pixels = useRef(new Map<string, { width: number; height: number }>());
   const inputRole = useRef<ReferenceRole>("subject");
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -99,8 +105,25 @@ export const ReferenceUploader = forwardRef<ReferenceUploadHandle, ReferenceUplo
             URL.revokeObjectURL(url);
             continue;
           }
+          const chosen = (item: ReferenceImage): LocalFile => ({
+            name: item.name,
+            size: item.size,
+            ...pixels.current.get(item.id),
+          });
+          const id = crypto.randomUUID();
+          const tooBig = limitIssues("Reference images", limits, [
+            ...items.map(chosen),
+            ...accepted.map(chosen),
+            { name: file.name, size: file.size, width: decoded.naturalWidth, height: decoded.naturalHeight },
+          ]);
+          if (tooBig.length) {
+            URL.revokeObjectURL(url);
+            issues.push(...tooBig);
+            continue;
+          }
+          pixels.current.set(id, { width: decoded.naturalWidth, height: decoded.naturalHeight });
           accepted.push({
-            id: crypto.randomUUID(),
+            id,
             url,
             name: file.name,
             mimeType: file.type,

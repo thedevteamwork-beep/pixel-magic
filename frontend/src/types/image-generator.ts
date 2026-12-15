@@ -1,4 +1,4 @@
-import type { PublicModel } from "@/lib/api/types";
+import type { PublicModel, UploadLimits } from "@/lib/api/types";
 import type { ActionTile } from "@/ui/ActionTiles";
 import type { MediaId } from "./landing";
 
@@ -116,7 +116,7 @@ export type StudioModel = {
   /** How many images one job makes, if the model lets you choose. */
   count?: { field: string; min: number; max: number; default: number };
   /** Reference images, if the model takes any. */
-  references?: { field: string; max: number; required: boolean; mimeTypes: readonly string[] };
+  references?: { field: string; max: number; required: boolean; mimeTypes: readonly string[]; limits?: UploadLimits };
   /** Other choices the model declares, shown as small selects. */
   choices: { field: string; label: string; options: readonly string[]; default?: string }[];
   /** The model as `GET /v1/models` returned it; jobs are built from this. */
