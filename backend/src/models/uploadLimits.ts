@@ -1,0 +1,86 @@
+import type { UploadLimits } from "./types.js";
+
+const BYTES_PER_MB = 1024 * 1024;
+
+/** What we measured about one uploaded file. Missing fields were not measured. */
+export type MeasuredUpload = {
+  sizeBytes: number;
+  width?: number;
+  height?: number;
+  seconds?: number;
+};
+
+/** "reference_images" -> "Reference images". */
+export function fieldLabel(field: string): string {
+  const words = field.replace(/_/g, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+function megabytes(bytes: number): number {
+  return Math.round(bytes / BYTES_PER_MB);
+}
+
+/** What is wrong with one field's files, in plain words, or undefined. */
+export function limitProblem(
+  label: string,
+  limits: UploadLimits,
+  files: MeasuredUpload[],
+): string | undefined {
+  // 1. Nothing uploaded, nothing to check.
+  if (files.length === 0) return undefined;
+
+  // 2. Combined size of all files.
+  if (limits.maxTotalBytes !== undefined) {
+    const total = files.reduce((sum, file) => sum + file.sizeBytes, 0);
+    if (total > limits.maxTotalBytes) {
+      return `${label} come to ${megabytes(total)} MB. Keep them under ${megabytes(limits.maxTotalBytes)} MB in total.`;
+    }
+  }
+
+  // 3. Each image's pixel floor, then its ceiling.
+  for (const file of files) {
+    if (file.width === undefined || file.height === undefined) continue;
+    const size = `${file.width}x${file.height}`;
+
+    // 3a. Too small.
+    const minW = limits.minWidth;
+    const minH = limits.minHeight;
+    if (
+      (minW !== undefined && file.width < minW) ||
+      (minH !== undefined && file.height < minH)
+    ) {
+      return `${label} must be at least ${minW ?? 1}x${minH ?? 1} pixels. One is ${size}.`;
+    }
+
+    // 3b. Too large.
+    const maxW = limits.maxWidth;
+    const maxH = limits.maxHeight;
+    if (
+      (maxW !== undefined && file.width > maxW) ||
+      (maxH !== undefined && file.height > maxH)
+    ) {
+      return `${label} must be at most ${maxW ?? "any"}x${maxH ?? "any"} pixels. One is ${size}.`;
+    }
+  }
+
+  // 4. Each clip's length.
+  if (limits.maxSeconds !== undefined) {
+    for (const file of files) {
+      if (file.seconds === undefined) continue;
+      if (file.seconds > limits.maxSeconds) {
+        return `${label} must be ${limits.maxSeconds} seconds or shorter. One is ${Math.round(file.seconds)} seconds.`;
+      }
+    }
+  }
+
+  // 5. Combined length of all clips.
+  if (limits.maxTotalSeconds !== undefined) {
+    const measured = files.filter((file) => file.seconds !== undefined);
+    const total = measured.reduce((sum, file) => sum + (file.seconds ?? 0), 0);
+    if (measured.length > 0 && total > limits.maxTotalSeconds) {
+      return `${label} come to ${Math.round(total)} seconds. Keep them under ${limits.maxTotalSeconds} seconds in total.`;
+    }
+  }
+
+  return undefined;
+}

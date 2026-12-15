@@ -1,0 +1,92 @@
+import { describe, expect, it } from "vitest";
+import { fieldLabel, limitProblem } from "../../src/models/uploadLimits.js";
+
+const MB = 1024 * 1024;
+
+describe("fieldLabel", () => {
+  it("turns a field name into words", () => {
+    expect(fieldLabel("reference_images")).toBe("Reference images");
+  });
+});
+
+describe("limitProblem", () => {
+  it("passes an empty field", () => {
+    expect(limitProblem("Reference images", { maxTotalBytes: MB }, [])).toBe(
+      undefined,
+    );
+  });
+
+  it("passes a set exactly at maxTotalBytes", () => {
+    const files = [{ sizeBytes: 10 * MB }, { sizeBytes: 10 * MB }];
+    expect(
+      limitProblem("Reference images", { maxTotalBytes: 20 * MB }, files),
+    ).toBe(undefined);
+  });
+
+  it("names the overage over maxTotalBytes", () => {
+    const files = [{ sizeBytes: 24 * MB }, { sizeBytes: 24 * MB }];
+    expect(
+      limitProblem("Reference images", { maxTotalBytes: 20 * MB }, files),
+    ).toBe("Reference images come to 48 MB. Keep them under 20 MB in total.");
+  });
+
+  it("passes an image exactly at minWidth", () => {
+    const files = [{ sizeBytes: 1, width: 300, height: 300 }];
+    expect(
+      limitProblem("Image", { minWidth: 300, minHeight: 300 }, files),
+    ).toBe(undefined);
+  });
+
+  it("names an image under the pixel floor", () => {
+    const files = [{ sizeBytes: 1, width: 64, height: 64 }];
+    expect(
+      limitProblem("Image", { minWidth: 300, minHeight: 300 }, files),
+    ).toBe("Image must be at least 300x300 pixels. One is 64x64.");
+  });
+
+  it("names an image over the pixel ceiling", () => {
+    const files = [{ sizeBytes: 1, width: 5000, height: 4000 }];
+    expect(
+      limitProblem("Image", { maxWidth: 4096, maxHeight: 4096 }, files),
+    ).toBe("Image must be at most 4096x4096 pixels. One is 5000x4000.");
+  });
+
+  it("names a clip over maxSeconds", () => {
+    const files = [{ sizeBytes: 1, seconds: 20 }];
+    expect(limitProblem("Video", { maxSeconds: 15 }, files)).toBe(
+      "Video must be 15 seconds or shorter. One is 20 seconds.",
+    );
+  });
+
+  it("names clips over maxTotalSeconds", () => {
+    const files = [
+      { sizeBytes: 1, seconds: 10 },
+      { sizeBytes: 1, seconds: 10 },
+    ];
+    expect(limitProblem("Videos", { maxTotalSeconds: 15 }, files)).toBe(
+      "Videos come to 20 seconds. Keep them under 15 seconds in total.",
+    );
+  });
+
+  it("reports the total-size problem first", () => {
+    const files = [{ sizeBytes: 30 * MB, width: 10, height: 10 }];
+    expect(
+      limitProblem(
+        "Reference images",
+        { maxTotalBytes: 20 * MB, minWidth: 300 },
+        files,
+      ),
+    ).toMatch(/come to 30 MB/);
+  });
+
+  it("ignores a limit whose measurement is missing", () => {
+    const files = [{ sizeBytes: 1 }];
+    expect(
+      limitProblem(
+        "Image",
+        { minWidth: 300, minHeight: 300, maxSeconds: 5, maxTotalSeconds: 5 },
+        files,
+      ),
+    ).toBe(undefined);
+  });
+});
