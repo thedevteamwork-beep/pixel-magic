@@ -1,23 +1,12 @@
 import type { Config } from "../config.js";
+import {
+  createVertexClient,
+  VertexError,
+  type VertexClient,
+  type VertexTextPart,
+} from "./vertex.js";
 
-export const GEMINI_TIMEOUT_MS = 120_000;
-
-const BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
-
-const SAFETY_CATEGORIES = [
-  "HARM_CATEGORY_HATE_SPEECH",
-  "HARM_CATEGORY_DANGEROUS_CONTENT",
-  "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-  "HARM_CATEGORY_HARASSMENT",
-];
-
-export type GeminiPart =
-  | { text: string }
-  | {
-      inlineData: { mimeType: string; data: string };
-      /** For a video: how many frames a second Gemini samples (its default is 1). */
-      videoMetadata?: { fps: number };
-    };
+export type GeminiPart = VertexTextPart;
 
 export class GeminiError extends Error {
   constructor(
@@ -33,58 +22,39 @@ export interface GeminiClient {
   generateText(parts: GeminiPart[]): Promise<string>;
 }
 
-type GenerateResponse = {
-  candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-};
-
-/** Null without a key, so the app can start and the marketing studio reports itself unavailable. */
+/** Writes text with Gemini on Vertex. */
 export function createGeminiClient(
-  config: Pick<Config, "GEMINI_API_KEY" | "MARKETING_PROMPT_MODEL">,
-  fetchFn: typeof fetch = fetch,
-): GeminiClient | null {
-  const apiKey = config.GEMINI_API_KEY;
-  if (!apiKey) return null;
-  const url = `${BASE_URL}/${config.MARKETING_PROMPT_MODEL}:generateContent`;
+  vertex: Pick<VertexClient, "generateText">,
+  model: string,
+): GeminiClient {
   return {
     async generateText(parts) {
-      let res: Response;
       try {
-        res = await fetchFn(url, {
-          method: "POST",
-          headers: {
-            "content-type": "application/json",
-            "x-goog-api-key": apiKey,
-          },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: {
-              responseModalities: ["TEXT"],
-              thinkingConfig: { thinkingLevel: "medium" },
-            },
-            safetySettings: SAFETY_CATEGORIES.map((category) => ({
-              category,
-              threshold: "OFF",
-            })),
-          }),
-          signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
-        });
-      } catch {
-        throw new GeminiError("Gemini request failed");
+        return await vertex.generateText({ model, parts });
+      } catch (err) {
+        if (err instanceof VertexError) {
+          throw new GeminiError(err.message, err.status);
+        }
+        throw err;
       }
-      if (res.status !== 200) {
-        throw new GeminiError(`Gemini returned ${res.status}`, res.status);
-      }
-      let data: GenerateResponse;
-      try {
-        data = (await res.json()) as GenerateResponse;
-      } catch {
-        throw new GeminiError("Gemini returned an unreadable response");
-      }
-      const text = data.candidates?.[0]?.content?.parts?.find(
-        (p) => typeof p.text === "string" && p.text !== "",
-      )?.text;
-      if (text === undefined) throw new GeminiError("Gemini returned no text");
-      return text;
     },
   };
+}
+
+/** Null without a GCP project, so the app can start and the marketing studio reports itself unavailable. */
+export function createGeminiClientFromConfig(
+  config: Pick<
+    Config,
+    | "GCP_PROJECT_ID"
+    | "GCP_REGION"
+    | "VERTEX_OUTPUT_BUCKET"
+    | "MARKETING_PROMPT_MODEL"
+  >,
+  vertex?: VertexClient,
+): GeminiClient | null {
+  if (!config.GCP_PROJECT_ID) return null;
+  return createGeminiClient(
+    vertex ?? createVertexClient(config),
+    config.MARKETING_PROMPT_MODEL,
+  );
 }

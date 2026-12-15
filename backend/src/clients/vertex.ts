@@ -34,6 +34,21 @@ export type VertexInteraction = {
   }[];
 };
 
+export type VertexTextPart =
+  | { text: string }
+  | {
+      inlineData: { mimeType: string; data: string };
+      /** For a video: how many frames Gemini samples a second (default 1). */
+      videoMetadata?: { fps: number };
+    };
+
+const SAFETY_CATEGORIES = [
+  "HARM_CATEGORY_HATE_SPEECH",
+  "HARM_CATEGORY_DANGEROUS_CONTENT",
+  "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+  "HARM_CATEGORY_HARASSMENT",
+];
+
 export interface VertexClient {
   outputUri(): string;
   generateImages(input: {
@@ -74,6 +89,11 @@ export interface VertexClient {
     outputGcsUri: string;
   }): Promise<VertexInteraction>;
   getInteraction(id: string): Promise<VertexInteraction>;
+  /** Text from a Gemini model (marketing prompts). Needs the project only, no bucket. */
+  generateText(input: {
+    model: string;
+    parts: VertexTextPart[];
+  }): Promise<string>;
   downloadGcsUri(uri: string): Promise<Buffer>;
 }
 
@@ -190,6 +210,28 @@ export function createVertexClient(
   const outputUri = () => `gs://${outputBucket()}/pixel-magic/${randomUUID()}/`;
 
   return {
+    async generateText(input) {
+      const url = `https://aiplatform.googleapis.com/v1/projects/${encodeURIComponent(project())}/locations/global/publishers/google/models/${encodeURIComponent(input.model)}:generateContent`;
+      const response = await request<{
+        candidates?: { content?: { parts?: { text?: string }[] } }[];
+      }>(url, {
+        contents: [{ role: "user", parts: input.parts }],
+        generationConfig: {
+          responseModalities: ["TEXT"],
+          thinkingConfig: { thinkingLevel: "medium" },
+        },
+        safetySettings: SAFETY_CATEGORIES.map((category) => ({
+          category,
+          threshold: "OFF",
+        })),
+      });
+      const text = response.candidates?.[0]?.content?.parts?.find(
+        (p) => typeof p.text === "string" && p.text !== "",
+      )?.text;
+      if (text === undefined)
+        throw new VertexError("Vertex returned no text", false);
+      return text;
+    },
     async generateImages(input) {
       const url = `https://aiplatform.googleapis.com/v1/projects/${encodeURIComponent(project())}/locations/global/publishers/google/models/${encodeURIComponent(input.model)}:generateContent`;
       const parts = [

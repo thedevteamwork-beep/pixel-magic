@@ -24,6 +24,10 @@ export class FakeVertex implements VertexClient {
     return this.generated;
   }
 
+  async generateText(): Promise<string> {
+    return "ok";
+  }
+
   async downloadGcsUri(uri: string): Promise<Buffer> {
     this.downloaded.push(uri);
     return Buffer.from(`bytes of ${uri}`);

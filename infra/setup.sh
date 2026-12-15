@@ -21,7 +21,6 @@ SECRET_NAMES=(
   "SUPABASE_SECRET_KEY:pm-supabase-secret-key"
   "FAL_KEY:pm-fal-key"
   "BYTEPLUS_ARK_API_KEY:pm-byteplus-ark-api-key"
-  "GEMINI_API_KEY:pm-gemini-api-key"
   "PADDLE_API_KEY:pm-paddle-api-key"
   "PADDLE_WEBHOOK_SECRET:pm-paddle-webhook-secret"
 )
@@ -119,9 +118,8 @@ write_env_file() { # $1 = MODE (api|worker), prints the file path
   printf '%s' "$file"
 }
 
-# GEMINI_API_KEY is optional: when empty, its secret is neither stored nor wired.
-secret_is_skipped() { # $1 = env var name
-  [ "$1" = GEMINI_API_KEY ] && [ -z "${!1:-}" ]
+secret_is_skipped() { # $1 = env var name; no secret is optional now
+  return 1
 }
 
 secrets_flag() { # ENV=secret:latest,... for the services (not the migration URL)

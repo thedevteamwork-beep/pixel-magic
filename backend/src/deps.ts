@@ -11,7 +11,10 @@ import {
   createFalKeySource,
   type FalPublicKeys,
 } from "./clients/falWebhook.js";
-import { createGeminiClient, type GeminiClient } from "./clients/gemini.js";
+import {
+  createGeminiClientFromConfig,
+  type GeminiClient,
+} from "./clients/gemini.js";
 import { createPaddleClient, type PaddleClient } from "./clients/paddle.js";
 import {
   createSupabaseStorage,
@@ -38,7 +41,7 @@ export type Deps = {
   fal: FalClient;
   vertex?: VertexClient;
   byteplus: BytePlusClient;
-  /** Null when GEMINI_API_KEY is not set. */
+  /** Gemini on Vertex. Null when GCP_PROJECT_ID is not set. */
   gemini: GeminiClient | null;
   falKeys: FalPublicKeys;
   queue: TaskQueue;
@@ -57,6 +60,10 @@ export function createDeps(config: Config): Deps {
     listModels(),
   );
   const logger = createLogger(config.LOG_LEVEL);
+  const vertex =
+    config.GCP_PROJECT_ID && config.VERTEX_OUTPUT_BUCKET
+      ? createVertexClient(config)
+      : undefined;
   return {
     config,
     db: createDb(config.DATABASE_URL, config.DB_POOL_MAX),
@@ -64,12 +71,9 @@ export function createDeps(config: Config): Deps {
     paddle: createPaddleClient(config),
     storage: createSupabaseStorage(config),
     fal: createFalClient(config),
-    vertex:
-      config.GCP_PROJECT_ID && config.VERTEX_OUTPUT_BUCKET
-        ? createVertexClient(config)
-        : undefined,
+    vertex,
     byteplus: createBytePlusClient(config),
-    gemini: createGeminiClient(config),
+    gemini: createGeminiClientFromConfig(config, vertex),
     falKeys: createFalKeySource(config.FAL_JWKS_URL, systemClock),
     queue: createTaskQueue(config, logger),
     web: createWebFetcher(),

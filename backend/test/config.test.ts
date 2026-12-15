@@ -73,7 +73,6 @@ describe("loadConfig", () => {
     ).toBe("cloud"));
   it("applies the marketing defaults", () => {
     const c = loadConfig(base);
-    expect(c.GEMINI_API_KEY).toBeUndefined();
     expect(c).toMatchObject({
       MARKETING_PROMPT_MODEL: "gemini-3.1-flash-lite",
       MARKETING_PROMPTS_PER_HOUR: 120,
