@@ -45,7 +45,13 @@ export const schema: ModelSchema = {
       ],
     },
     end_image: endImageField(),
-    reference_images: veoReferenceImagesField(),
+    reference_images: veoReferenceImagesField({
+      // The 300 px floor is our own pick: a tiny image cannot carry a subject's identity (Google publishes no pixel limit for Veo).
+      minWidth: 300,
+      minHeight: 300,
+      // Google documents 20 MB per image. The 20 MB combined total is our own pick, to bound the base64'd request body.
+      maxTotalBytes: 20 * 1024 * 1024,
+    }),
     audio: {
       type: "boolean",
       description: "Whether to generate audio for the video or not.",

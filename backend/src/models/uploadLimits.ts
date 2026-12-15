@@ -10,9 +10,10 @@ export type MeasuredUpload = {
   seconds?: number;
 };
 
-/** "reference_images" -> "Reference images". */
+/** "reference_images" -> "Reference images"; a singular field ("video") is made plural so messages read "Videos come to ...". */
 export function fieldLabel(field: string): string {
-  const words = field.replace(/_/g, " ").trim();
+  const name = field.replace(/_/g, " ").trim();
+  const words = name.endsWith("s") ? name : `${name}s`;
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
@@ -55,7 +56,7 @@ export function limitProblem(
       (minW !== undefined && file.width < minW) ||
       (minH !== undefined && file.height < minH)
     ) {
-      return `${label} must be at least ${minW ?? 1}x${minH ?? 1} pixels. One is ${size}.`;
+      return `${label} must be at least ${minW ?? 1}x${minH ?? 1} pixels. One is ${size}. Choose a larger image.`;
     }
 
     // 3b. Too large.
@@ -65,7 +66,7 @@ export function limitProblem(
       (maxW !== undefined && file.width > maxW) ||
       (maxH !== undefined && file.height > maxH)
     ) {
-      return `${label} must be at most ${maxW ?? "any"}x${maxH ?? "any"} pixels. One is ${size}.`;
+      return `${label} must be at most ${maxW ?? "any"}x${maxH ?? "any"} pixels. One is ${size}. Choose a smaller image.`;
     }
   }
 

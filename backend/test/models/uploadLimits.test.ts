@@ -7,6 +7,10 @@ describe("fieldLabel", () => {
   it("turns a field name into words", () => {
     expect(fieldLabel("reference_images")).toBe("Reference images");
   });
+
+  it("makes a singular field plural", () => {
+    expect(fieldLabel("video")).toBe("Videos");
+  });
 });
 
 describe("limitProblem", () => {
@@ -41,14 +45,25 @@ describe("limitProblem", () => {
     const files = [{ sizeBytes: 1, width: 64, height: 64 }];
     expect(
       limitProblem("Image", { minWidth: 300, minHeight: 300 }, files),
-    ).toBe("Image must be at least 300x300 pixels. One is 64x64.");
+    ).toBe(
+      "Image must be at least 300x300 pixels. One is 64x64. Choose a larger image.",
+    );
   });
 
   it("names an image over the pixel ceiling", () => {
     const files = [{ sizeBytes: 1, width: 5000, height: 4000 }];
     expect(
       limitProblem("Image", { maxWidth: 4096, maxHeight: 4096 }, files),
-    ).toBe("Image must be at most 4096x4096 pixels. One is 5000x4000.");
+    ).toBe(
+      "Image must be at most 4096x4096 pixels. One is 5000x4000. Choose a smaller image.",
+    );
+  });
+
+  it("reads correctly for a video field", () => {
+    const files = [{ sizeBytes: 100 * MB }, { sizeBytes: 110 * MB }];
+    expect(
+      limitProblem(fieldLabel("video"), { maxTotalBytes: 200 * MB }, files),
+    ).toBe("Videos come to 210 MB. Keep them under 200 MB in total.");
   });
 
   it("names a clip over maxSeconds", () => {

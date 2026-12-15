@@ -59,7 +59,9 @@ export function referenceImagesField(
 }
 
 /** Veo takes up to three JPEG or PNG images of one subject; it makes an 8 second video from them. */
-export function veoReferenceImagesField(): UploadFieldSchema {
+export function veoReferenceImagesField(
+  limits: UploadLimits,
+): UploadFieldSchema {
   return {
     type: "image",
     description:
@@ -67,13 +69,7 @@ export function veoReferenceImagesField(): UploadFieldSchema {
     required: false,
     maxItems: 3,
     supportedContentTypes: ["image/jpeg", "image/png"],
-    limits: {
-      // Google's documented 300x300 minimum for Veo reference images.
-      minWidth: 300,
-      minHeight: 300,
-      // Google documents 20 MB per image; with up to 3 images we cap the total at 20 MB (our own pick, stricter than 3 x 20).
-      maxTotalBytes: 20 * 1024 * 1024,
-    },
+    limits,
   };
 }
 
