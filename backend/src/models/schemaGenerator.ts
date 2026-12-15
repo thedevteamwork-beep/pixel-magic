@@ -91,6 +91,7 @@ export function uploadRules(schema: ModelSchema): UploadRule[] {
             min: schemaField.required ? 1 : 0,
             max: schemaField.maxItems,
             supportedContentTypes: [...schemaField.supportedContentTypes],
+            ...(schemaField.limits ? { limits: schemaField.limits } : {}),
           },
         ]
       : [],

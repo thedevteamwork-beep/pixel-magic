@@ -15,6 +15,8 @@ import { lockProfile } from "../../db/repositories/profiles.repo.js";
 import type { JobErrorCode, JobRow, JobStatus } from "../../db/rows.js";
 import { AppError } from "../../lib/errors.js";
 import { canonicalJson, sha256Hex } from "../../lib/hash.js";
+import { fieldLabel, limitProblem } from "../../models/uploadLimits.js";
+import type { MeasuredUpload } from "../../models/uploadLimits.js";
 import { getOperation } from "../../models/registry.js";
 import { uploadIdsIn, uploadIdsOf } from "../../models/schemaGenerator.js";
 import { estimateCredits } from "../credits/estimate.js";
@@ -113,6 +115,41 @@ export async function createJob(
         });
       }
     }
+  }
+
+  // Fields that declare limits: check size, pixels and length before any credits are held.
+  for (const rule of model.uploads) {
+    const limits = rule.limits;
+    // 1. No limits, or nothing uploaded: nothing to check and nothing to read.
+    if (!limits) continue;
+    const files = uploadIdsOf(rule, input).map((id) => byId.get(id)!);
+    if (files.length === 0) continue;
+    // 2. Only measure what a limit asks about.
+    const needsPixels =
+      rule.kind === "image" &&
+      (limits.minWidth !== undefined ||
+        limits.minHeight !== undefined ||
+        limits.maxWidth !== undefined ||
+        limits.maxHeight !== undefined);
+    const needsSeconds =
+      rule.kind === "video" &&
+      (limits.maxSeconds !== undefined || limits.maxTotalSeconds !== undefined);
+    const measured: MeasuredUpload[] = await Promise.all(
+      files.map(async (file) => {
+        const sizeBytes = Number(file.size_bytes);
+        if (needsPixels) {
+          const { width, height } = await measureUpload(deps, file);
+          return { sizeBytes, width, height };
+        }
+        if (needsSeconds) {
+          return { sizeBytes, seconds: await measureClip(deps, file) };
+        }
+        return { sizeBytes };
+      }),
+    );
+    // 3. Say what is wrong, in plain words.
+    const limitError = limitProblem(fieldLabel(rule.field), limits, measured);
+    if (limitError) throw new AppError(422, "VALIDATION_FAILED", limitError);
   }
 
   // projectId joins the hash only when sent, so jobs without one keep their old hash.

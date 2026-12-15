@@ -76,6 +76,7 @@ export type UploadRule = {
   min: number;
   max: number;
   supportedContentTypes: string[];
+  limits?: UploadLimits;
 };
 
 /**
