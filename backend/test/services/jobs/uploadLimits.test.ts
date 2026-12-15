@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type {
+  FieldSchema,
   ModelDefinition,
   ModelSchema,
+  UploadLimits,
 } from "../../../src/models/types.js";
 import { fluxSchnellGenerate as flux } from "../../../src/models/plugins/fluxSchnell/generate/index.js";
 import {
@@ -13,19 +15,43 @@ import {
 
 const MB = 1024 * 1024;
 
-const schema: ModelSchema = {
-  ...flux.schema,
-  info: { ...flux.schema.info, name: "limits_test" },
-  input: {
-    ...flux.schema.input,
-    photos: {
-      type: "image",
-      description: "photos",
-      required: false,
-      maxItems: 4,
-      supportedContentTypes: ["image/png"],
-      limits: { maxTotalBytes: 1 * MB, minWidth: 512, minHeight: 512 },
-    },
+const image = (limits?: UploadLimits): FieldSchema => ({
+  type: "image",
+  description: "images",
+  required: false,
+  maxItems: 4,
+  supportedContentTypes: ["image/png"],
+  limits,
+});
+
+/** A flux-priced model with these upload fields. */
+function variant(
+  input: Record<string, FieldSchema>,
+  flags: Partial<ModelDefinition> = {},
+): ModelDefinition {
+  const schema: ModelSchema = {
+    ...flux.schema,
+    info: { ...flux.schema.info, name: "limits_test" },
+    input: { ...flux.schema.input, ...input },
+  };
+  return {
+    ...flux,
+    ...flags,
+    plugin: "limitsTest",
+    operation: "generate",
+    key: flux.key, // priced with flux's credit mapping
+    schema,
+    input: inputValidator(schema),
+    uploads: uploadRules(schema),
+    options: optionsValidator(schema),
+    checkInput: undefined,
+  };
+}
+
+const pixelLimits = { minWidth: 512, minHeight: 512 };
+const fixtures: Record<string, ModelDefinition> = {
+  limitsTest: variant({
+    photos: image({ maxTotalBytes: 1 * MB, ...pixelLimits }),
     clips: {
       type: "video",
       description: "clips",
@@ -34,19 +60,13 @@ const schema: ModelSchema = {
       supportedContentTypes: ["video/mp4"],
       limits: { maxTotalSeconds: 10 },
     },
-  },
-};
-
-const fixture: ModelDefinition = {
-  ...flux,
-  plugin: "limitsTest",
-  operation: "generate",
-  key: flux.key, // priced with flux's credit mapping
-  schema,
-  input: inputValidator(schema),
-  uploads: uploadRules(schema),
-  options: optionsValidator(schema),
-  checkInput: undefined,
+  }),
+  noLimits: variant({ plain: image() }),
+  bytesOnly: variant({ photos: image({ maxTotalBytes: 1 * MB }) }),
+  // Limits on an empty field; the file is in another field with none.
+  emptyLimited: variant({ photos: image(pixelLimits), plain: image() }),
+  // Priced on the first image, which a pixel limit also measures.
+  priced: variant({ photos: image(pixelLimits) }, { pricedByImageSize: true }),
 };
 
 vi.mock("../../../src/models/registry.js", async (importOriginal) => {
@@ -55,9 +75,7 @@ vi.mock("../../../src/models/registry.js", async (importOriginal) => {
   return {
     ...actual,
     getOperation: (plugin: string, operation: string) =>
-      plugin === "limitsTest"
-        ? fixture
-        : actual.getOperation(plugin, operation),
+      fixtures[plugin] ?? actual.getOperation(plugin, operation),
   };
 });
 
@@ -120,12 +138,16 @@ describe("createJob: per-field upload limits", () => {
     h.storage.calls.filter(
       (c) => c.method === "readObjectStart" || c.method === "readObjectEnd",
     );
-  const run = (input: Record<string, unknown>, key = randomUUID()) =>
+  const run = (
+    input: Record<string, unknown>,
+    plugin = "limitsTest",
+    key = randomUUID(),
+  ) =>
     createJob(
       h.deps,
       userId,
       {
-        plugin: "limitsTest",
+        plugin,
         operation: "generate",
         input: { prompt: "x", ...input },
       },
@@ -168,21 +190,46 @@ describe("createJob: per-field upload limits", () => {
     expect(res.status).toBe(202);
   });
 
-  it("accepts a limits field left empty, and measures nothing", async () => {
-    const res = await run({});
+  it("measures nothing for an empty limits field, even with a file in another field", async () => {
+    const plain = await png(100, 100);
+    const res = await run({ plain: [plain] }, "emptyLimited");
     expect(res.status).toBe(202);
     expect(reads()).toHaveLength(0);
   });
 
-  it("makes no storage read for a model with no limits", async () => {
-    const res = await createJob(
-      h.deps,
-      userId,
-      { plugin: "fluxSchnell", operation: "generate", input: { prompt: "x" } },
-      randomUUID(),
-    );
+  it("makes no storage read for a model with no limits, even with a file", async () => {
+    const plain = await png(100, 100);
+    const res = await run({ plain: [plain] }, "noLimits");
     expect(res.status).toBe(202);
     expect(reads()).toHaveLength(0);
+  });
+
+  it("checks a bytes-only limit from the stored size, with no storage read", async () => {
+    const a = await png(10, 10, 700_000);
+    const b = await png(10, 10, 700_000);
+    await expect(run({ photos: [a, b] }, "bytesOnly")).rejects.toMatchObject({
+      status: 422,
+      code: "VALIDATION_FAILED",
+    });
+    expect(reads()).toHaveLength(0);
+  });
+
+  it("reads a file once when both a limit and the price need its size", async () => {
+    const a = await png(800, 800);
+    const res = await run({ photos: [a] }, "priced");
+    expect(res.status).toBe(202);
+    expect(
+      h.storage.calls.filter((c) => c.method === "readObjectStart"),
+    ).toHaveLength(1);
+  });
+
+  it("names the first problem in schema order when several fields fail", async () => {
+    const small = await png(100, 100);
+    const a = await put(mp4(6), "video/mp4");
+    const b = await put(mp4(6), "video/mp4");
+    await expect(run({ photos: [small], clips: [a, b] })).rejects.toMatchObject(
+      { message: expect.stringContaining("Photos") },
+    );
   });
 
   it("passes an unreadable image through as UPLOAD_NOT_READY/unreadable", async () => {

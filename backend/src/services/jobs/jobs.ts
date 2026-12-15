@@ -12,7 +12,13 @@ import {
   reserveCredits,
 } from "../../db/repositories/credits.repo.js";
 import { lockProfile } from "../../db/repositories/profiles.repo.js";
-import type { JobErrorCode, JobRow, JobStatus } from "../../db/rows.js";
+import type {
+  JobErrorCode,
+  JobRow,
+  JobStatus,
+  UploadRow,
+} from "../../db/rows.js";
+import type { ImageSize } from "../../lib/imageSize.js";
 import { AppError } from "../../lib/errors.js";
 import { canonicalJson, sha256Hex } from "../../lib/hash.js";
 import { fieldLabel, limitProblem } from "../../models/uploadLimits.js";
@@ -117,40 +123,55 @@ export async function createJob(
     }
   }
 
-  // Fields that declare limits: check size, pixels and length before any credits are held.
-  for (const rule of model.uploads) {
-    const limits = rule.limits;
-    // 1. No limits, or nothing uploaded: nothing to check and nothing to read.
-    if (!limits) continue;
-    const files = uploadIdsOf(rule, input).map((id) => byId.get(id)!);
-    if (files.length === 0) continue;
-    // 2. Only measure what a limit asks about.
-    const needsPixels =
-      rule.kind === "image" &&
-      (limits.minWidth !== undefined ||
-        limits.minHeight !== undefined ||
-        limits.maxWidth !== undefined ||
-        limits.maxHeight !== undefined);
-    const needsSeconds =
-      rule.kind === "video" &&
-      (limits.maxSeconds !== undefined || limits.maxTotalSeconds !== undefined);
-    const measured: MeasuredUpload[] = await Promise.all(
-      files.map(async (file) => {
-        const sizeBytes = Number(file.size_bytes);
-        if (needsPixels) {
-          const { width, height } = await measureUpload(deps, file);
-          return { sizeBytes, width, height };
-        }
-        if (needsSeconds) {
-          return { sizeBytes, seconds: await measureClip(deps, file) };
-        }
-        return { sizeBytes };
-      }),
-    );
-    // 3. Say what is wrong, in plain words.
-    const limitError = limitProblem(fieldLabel(rule.field), limits, measured);
-    if (limitError) throw new AppError(422, "VALIDATION_FAILED", limitError);
-  }
+  // Each file is measured at most once, whether a limit or the price asks.
+  const sizes = new Map<string, Promise<ImageSize>>();
+  const lengths = new Map<string, Promise<number>>();
+  const sizeOf = (file: UploadRow) => {
+    if (!sizes.has(file.id)) sizes.set(file.id, measureUpload(deps, file));
+    return sizes.get(file.id)!;
+  };
+  const lengthOf = (file: UploadRow) => {
+    if (!lengths.has(file.id)) lengths.set(file.id, measureClip(deps, file));
+    return lengths.get(file.id)!;
+  };
+
+  // Fields that declare limits: check size, pixels and length before any credits
+  // are held. Fields are checked together; the first problem in schema order wins.
+  const problems = await Promise.all(
+    model.uploads.map(async (rule): Promise<string | undefined> => {
+      const limits = rule.limits;
+      // 1. No limits, or nothing uploaded: nothing to check and nothing to read.
+      if (!limits) return undefined;
+      const files = uploadIdsOf(rule, input).map((id) => byId.get(id)!);
+      if (files.length === 0) return undefined;
+      // 2. Only measure what a limit asks about.
+      const needsPixels =
+        rule.kind === "image" &&
+        (limits.minWidth !== undefined ||
+          limits.minHeight !== undefined ||
+          limits.maxWidth !== undefined ||
+          limits.maxHeight !== undefined);
+      const needsSeconds =
+        rule.kind === "video" &&
+        (limits.maxSeconds !== undefined ||
+          limits.maxTotalSeconds !== undefined);
+      const measured: MeasuredUpload[] = await Promise.all(
+        files.map(async (file) => {
+          const sizeBytes = Number(file.size_bytes);
+          if (needsPixels) {
+            const { width, height } = await sizeOf(file);
+            return { sizeBytes, width, height };
+          }
+          if (needsSeconds) return { sizeBytes, seconds: await lengthOf(file) };
+          return { sizeBytes };
+        }),
+      );
+      // 3. Say what is wrong, in plain words.
+      return limitProblem(fieldLabel(rule.field), limits, measured);
+    }),
+  );
+  const limitError = problems.find((message) => message !== undefined);
+  if (limitError) throw new AppError(422, "VALIDATION_FAILED", limitError);
 
   // projectId joins the hash only when sent, so jobs without one keep their old hash.
   const requestHash = sha256Hex(
@@ -170,8 +191,8 @@ export async function createJob(
   const image = model.pricedByImageSize ? firstUpload("image") : undefined;
   const clip = model.pricedByVideoLength ? firstUpload("video") : undefined;
   const measures = {
-    imageSize: image ? await measureUpload(deps, image) : undefined,
-    videoSeconds: clip ? await measureClip(deps, clip) : undefined,
+    imageSize: image ? await sizeOf(image) : undefined,
+    videoSeconds: clip ? await lengthOf(clip) : undefined,
   };
   // The same function as POST /v1/credits/estimate, so the two always agree.
   const { creditsPerJob: creditCost } = estimateCredits(
