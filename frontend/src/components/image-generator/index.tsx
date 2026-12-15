@@ -51,6 +51,7 @@ import {
 import { CreativePanel } from "./CreativePanel";
 import { DockSettings } from "./DockSettings";
 import { ImageResults } from "./ImageResults";
+import { limitIssues } from "@/lib/generate/uploadLimits";
 import { ReferenceUploader, type ReferenceUploadHandle } from "./ReferenceUploader";
 import { useCreditEstimate } from "./useCreditEstimate";
 import { useImageJobs, type RunEvents } from "./useImageJobs";
@@ -516,6 +517,16 @@ export function ImageWorkspace({
     }
     if (model.references?.required && references.length === 0) {
       setError(`${model.name} needs a reference image. Add one to continue.`);
+      return;
+    }
+    // References added before a model switch, or from a result, were not checked when they were added.
+    const tooBig = limitIssues(
+      "Reference images",
+      model.references?.limits,
+      references.map((item) => ({ name: item.name, size: item.size, width: item.width, height: item.height })),
+    );
+    if (tooBig.length) {
+      setError(`${tooBig.join(" ")} Remove what doesn’t fit to continue.`);
       return;
     }
     const prompt = composeImagePrompt(settings.prompt, composeImageGuidance(settings.style, guidance, references));

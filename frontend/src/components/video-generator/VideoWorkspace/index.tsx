@@ -17,7 +17,7 @@ import { useSignedIn } from "@/lib/auth/useSignedIn";
 import { isSessionEnded, messageForError, OUT_OF_CREDITS_MESSAGE } from "@/lib/generate/messages";
 import { isActiveJob } from "@/lib/image-generator/results";
 import { useIncomingImage } from "@/lib/handoff/useIncomingImage";
-import { limitIssues } from "@/lib/generate/uploadLimits";
+import { checkNewFile, limitIssues, skippedNote } from "@/lib/generate/uploadLimits";
 import { jobToVideoResults, modeOfJob, uploadLimitsOf, VIDEO_FIELDS } from "@/lib/video-generator/models";
 import { listVideoProjects, settingsFromProject, uploadFieldsFromProject } from "@/lib/video-generator/projects";
 import {
@@ -372,14 +372,15 @@ function VideoStudio({
       if (target === "clip") {
         const file = files.find((item) => item.type.startsWith("video/")) ?? files[0];
         const loaded = await loadClipFile(file);
-        const tooLong = limitIssues(
+        const check = checkNewFile(
           "Clips",
           uploadLimitsOf(getVideoModel(models, latest.current.settings.model), VIDEO_FIELDS.clip),
-          [{ name: loaded.name, size: loaded.size, seconds: loaded.duration }],
+          [],
+          { name: loaded.name, size: loaded.size, seconds: loaded.duration },
         );
-        if (tooLong.length) {
+        if (!check.ok) {
           URL.revokeObjectURL(loaded.url);
-          setInputError(tooLong.join(" "));
+          setInputError(check.kind === "file" ? check.message : `This clip would take your clips past ${check.limit}.`);
           return;
         }
         const clip = track(loaded);
@@ -392,17 +393,21 @@ function VideoStudio({
         const issues: string[] =
           files.length > room ? [`Only ${room} more ${room === 1 ? "reference fits" : "references fit"}.`] : [];
         const added: FrameImage[] = [];
+        const skipped: { name: string; limit: string }[] = [];
+        const attempted = Math.min(files.length, Math.max(0, room));
         for (const file of files.slice(0, Math.max(0, room))) {
           try {
             const loaded = await loadFrameFile(file);
-            const tooBig = limitIssues("Reference images", limits, [
-              ...latest.current.inputs.references,
-              ...added,
+            const check = checkNewFile(
+              "Reference images",
+              limits,
+              [...latest.current.inputs.references, ...added],
               loaded,
-            ]);
-            if (tooBig.length) {
+            );
+            if (!check.ok) {
               URL.revokeObjectURL(loaded.url);
-              issues.push(...tooBig);
+              if (check.kind === "total") skipped.push({ name: file.name, limit: check.limit });
+              else issues.push(check.message);
               continue;
             }
             added.push(track(loaded));
@@ -410,8 +415,9 @@ function VideoStudio({
             issues.push(caught instanceof FrameError ? caught.message : `${file.name} couldn’t be added.`);
           }
         }
+        issues.push(skippedNote("references", added.length, attempted, skipped));
         if (added.length) setInputs((current) => ({ ...current, references: [...current.references, ...added] }));
-        if (issues.length) setInputError(issues.join(" "));
+        if (issues.some(Boolean)) setInputError([...new Set(issues)].filter(Boolean).join(" "));
       } else {
         const file = files.find((item) => item.type.startsWith("image/")) ?? files[0];
         const frame = track(await loadFrameFile(file));
@@ -816,6 +822,22 @@ function VideoStudio({
     if (mode === "motion" && !start)
       return setInputError("Add your character: a photo with the head and body visible.");
     if (mode === "motion" && !clip) return setInputError("Add a clip whose movement your character copies.");
+    // Files added before a model switch, or taken from a result, were not checked when they were added.
+    const tooBig = [
+      ...(mode === "reference"
+        ? limitIssues(
+            "Reference images",
+            uploadLimitsOf(model, VIDEO_FIELDS.references),
+            references.map((item) => ({ name: item.name, size: item.size, width: item.width, height: item.height })),
+          )
+        : []),
+      ...(mode === "motion" && clip
+        ? limitIssues("Clips", uploadLimitsOf(model, VIDEO_FIELDS.clip), [
+            { name: clip.name, size: clip.size, seconds: clip.duration },
+          ])
+        : []),
+    ];
+    if (tooBig.length) return setInputError(`${tooBig.join(" ")} Remove what doesn’t fit to continue.`);
     setError(null);
     setInputError("");
     // Files uploaded for an earlier take are reused; new ones are read for upload.

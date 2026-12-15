@@ -4,7 +4,7 @@ import { ImagePlus, LoaderCircle, Plus, Upload, X } from "lucide-react";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ClipboardEvent } from "react";
 import { MAX_REFERENCE_BYTES, REFERENCE_MIME_TYPES } from "@/constants/image-generator";
 import type { UploadLimits } from "@/lib/api/types";
-import { limitIssues, type LocalFile } from "@/lib/generate/uploadLimits";
+import { checkNewFile, skippedNote } from "@/lib/generate/uploadLimits";
 import type { ReferenceImage } from "@/types/image-generator";
 import styles from "./main.module.css";
 
@@ -50,7 +50,6 @@ export const ReferenceUploader = forwardRef<ReferenceUploadHandle, ReferenceUplo
   const acceptedTypes: string[] = REFERENCE_MIME_TYPES.filter((type) => mimeTypes.includes(type));
   const mounted = useRef(true);
   const reading = useRef(false);
-  const pixels = useRef(new Map<string, { width: number; height: number }>());
   const inputRole = useRef<ReferenceRole>("subject");
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -81,6 +80,7 @@ export const ReferenceUploader = forwardRef<ReferenceUploadHandle, ReferenceUplo
     setBusy(true);
     const accepted: ReferenceImage[] = [];
     const issues: string[] = files.length > capacity ? [`Only the first ${capacity} images fit in this set.`] : [];
+    const skipped: { name: string; limit: string }[] = [];
     try {
       for (const file of files.slice(0, capacity)) {
         if (!acceptedTypes.includes(file.type)) {
@@ -105,29 +105,27 @@ export const ReferenceUploader = forwardRef<ReferenceUploadHandle, ReferenceUplo
             URL.revokeObjectURL(url);
             continue;
           }
-          const chosen = (item: ReferenceImage): LocalFile => ({
-            name: item.name,
-            size: item.size,
-            ...pixels.current.get(item.id),
-          });
-          const id = crypto.randomUUID();
-          const tooBig = limitIssues("Reference images", limits, [
-            ...items.map(chosen),
-            ...accepted.map(chosen),
-            { name: file.name, size: file.size, width: decoded.naturalWidth, height: decoded.naturalHeight },
-          ]);
-          if (tooBig.length) {
+          const measured = {
+            name: file.name,
+            size: file.size,
+            width: decoded.naturalWidth,
+            height: decoded.naturalHeight,
+          };
+          const check = checkNewFile("Reference images", limits, [...items, ...accepted], measured);
+          if (!check.ok) {
             URL.revokeObjectURL(url);
-            issues.push(...tooBig);
+            if (check.kind === "total") skipped.push({ name: file.name, limit: check.limit });
+            else issues.push(check.message);
             continue;
           }
-          pixels.current.set(id, { width: decoded.naturalWidth, height: decoded.naturalHeight });
           accepted.push({
-            id,
+            id: crypto.randomUUID(),
             url,
             name: file.name,
             mimeType: file.type,
             size: file.size,
+            width: decoded.naturalWidth,
+            height: decoded.naturalHeight,
             source: "upload",
             file,
             role,
@@ -142,7 +140,12 @@ export const ReferenceUploader = forwardRef<ReferenceUploadHandle, ReferenceUplo
         return;
       }
       if (accepted.length) onAdd(accepted);
-      setError(issues.join(" "));
+      const attempted = Math.min(files.length, capacity);
+      setError(
+        [...new Set([...issues, skippedNote("references", accepted.length, attempted, skipped)])]
+          .filter(Boolean)
+          .join(" "),
+      );
     } finally {
       reading.current = false;
       if (mounted.current) setBusy(false);

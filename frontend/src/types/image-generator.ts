@@ -23,6 +23,9 @@ export type ReferenceImage = {
   name: string;
   mimeType: string;
   size: number;
+  /** Pixel size, when measured. Images added from a result are not measured. */
+  width?: number;
+  height?: number;
   source: "upload" | "result";
   /** The bytes that are uploaded when the image is used. */
   file: File;
