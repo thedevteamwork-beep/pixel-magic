@@ -16,8 +16,14 @@ export function fieldLabel(field: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function megabytes(bytes: number): number {
-  return Math.round(bytes / BYTES_PER_MB);
+// Measured totals round up and limits round down, so a message never says
+// "20 MB. Keep them under 20 MB".
+function megabytesUp(bytes: number): number {
+  return Math.ceil(bytes / BYTES_PER_MB);
+}
+
+function megabytesDown(bytes: number): number {
+  return Math.floor(bytes / BYTES_PER_MB);
 }
 
 /** What is wrong with one field's files, in plain words, or undefined. */
@@ -33,7 +39,7 @@ export function limitProblem(
   if (limits.maxTotalBytes !== undefined) {
     const total = files.reduce((sum, file) => sum + file.sizeBytes, 0);
     if (total > limits.maxTotalBytes) {
-      return `${label} come to ${megabytes(total)} MB. Keep them under ${megabytes(limits.maxTotalBytes)} MB in total.`;
+      return `${label} come to ${megabytesUp(total)} MB. Keep them under ${megabytesDown(limits.maxTotalBytes)} MB in total.`;
     }
   }
 
@@ -68,7 +74,7 @@ export function limitProblem(
     for (const file of files) {
       if (file.seconds === undefined) continue;
       if (file.seconds > limits.maxSeconds) {
-        return `${label} must be ${limits.maxSeconds} seconds or shorter. One is ${Math.round(file.seconds)} seconds.`;
+        return `${label} must be ${limits.maxSeconds} seconds or shorter. One is ${Math.ceil(file.seconds)} seconds.`;
       }
     }
   }
@@ -78,7 +84,7 @@ export function limitProblem(
     const measured = files.filter((file) => file.seconds !== undefined);
     const total = measured.reduce((sum, file) => sum + (file.seconds ?? 0), 0);
     if (measured.length > 0 && total > limits.maxTotalSeconds) {
-      return `${label} come to ${Math.round(total)} seconds. Keep them under ${limits.maxTotalSeconds} seconds in total.`;
+      return `${label} come to ${Math.ceil(total)} seconds. Keep them under ${limits.maxTotalSeconds} seconds in total.`;
     }
   }
 

@@ -89,4 +89,28 @@ describe("limitProblem", () => {
       ),
     ).toBe(undefined);
   });
+
+  it("never prints a total equal to the limit", () => {
+    const files = [{ sizeBytes: Math.round(20.4 * MB) }];
+    expect(
+      limitProblem("Reference images", { maxTotalBytes: 20 * MB }, files),
+    ).toBe("Reference images come to 21 MB. Keep them under 20 MB in total.");
+  });
+
+  it("never prints a clip length equal to the limit", () => {
+    const files = [{ sizeBytes: 1, seconds: 15.4 }];
+    expect(limitProblem("Video", { maxSeconds: 15 }, files)).toBe(
+      "Video must be 15 seconds or shorter. One is 16 seconds.",
+    );
+  });
+
+  it("never prints a combined length equal to the limit", () => {
+    const files = [
+      { sizeBytes: 1, seconds: 7.7 },
+      { sizeBytes: 1, seconds: 7.7 },
+    ];
+    expect(limitProblem("Videos", { maxTotalSeconds: 15 }, files)).toBe(
+      "Videos come to 16 seconds. Keep them under 15 seconds in total.",
+    );
+  });
 });
