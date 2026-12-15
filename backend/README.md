@@ -231,6 +231,28 @@ Most models are ported from Pixelbin's jiraiya service (`app/transformationSchem
 
 The operation's `schema.input` checks every field by its own rules (an enum, a range, `maxLength`, `required`, a default), and rejects fields it doesn't declare. The prompt is a field like any other, and a model doesn't need one. The image field holds upload ids from `POST /v1/uploads`, up to its `maxItems`. An unknown plugin or operation returns `404 NOT_FOUND`; a bad input returns `422 VALIDATION_FAILED` with the issues in `meta`.
 
+### Upload limits
+
+An upload field can declare `limits` next to `maxItems` and `supportedContentTypes`, for rules about the files taken together or about their size on screen or in time:
+
+- `maxTotalBytes`: bytes across every file in the field (image and video fields).
+- `minWidth`, `minHeight`, `maxWidth`, `maxHeight`: pixels per image (image fields only).
+- `maxSeconds` (per clip) and `maxTotalSeconds` (across the field): video fields only. The model schema rejects these keys on an image field.
+
+A job that breaks a limit returns `422 VALIDATION_FAILED` with a message that names the field and says what to fix, for example "Reference images come to 48 MB. Keep them under 20 MB in total." Checks run in this order: content type, total bytes, dimensions, duration. The limits are published with each upload field in `GET /v1/models`, so the studio can stop a bad file before it is uploaded. The global `UPLOAD_*` caps still apply to every file.
+
+Only a field that declares pixel or seconds keys pays for a header read (512 KB of an image, 1 MB from each end of a clip); total bytes use the sizes already read from storage and cost nothing extra.
+
+| Model                                                        | Field              | Limits                                   |
+| ------------------------------------------------------------ | ------------------ | ---------------------------------------- |
+| `veo31`, `veo31Fast`                                         | `reference_images` | at least 300 x 300 px, 20 MB in total    |
+| `seedance2`, `seedance2Fast`                                 | `reference_images` | 300 to 6000 px on each side              |
+| `seedance25`                                                 | `reference_images` | 300 to 6000 px on each side, 30 MB total |
+| `seedance25Flash`                                            | `reference_images` | 300 to 6000 px on each side, 64 MB total |
+| `nanoBanana`, `nanoBanana2`, `nanoBanana21`, `nanoBananaPro` | `images`           | 40 MB in total                           |
+| `kling4`                                                     | `video`            | 30 s a clip, 30 s and 200 MB in total    |
+| `kling4`, `hailuo3`                                          | `reference_images` | 60 MB in total                           |
+
 ## Generation flow
 
 ```
