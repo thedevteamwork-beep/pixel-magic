@@ -46,7 +46,10 @@ export const schema: ModelSchema = {
       supportedContentTypes: [...FRAME_TYPES],
     },
     end_image: endImageField(),
-    reference_images: referenceImagesField(10),
+    reference_images: referenceImagesField(10, false, {
+      // Our own pick: 60 MB across all reference images.
+      maxTotalBytes: 60 * 1024 * 1024,
+    }),
     video: {
       type: "video",
       description:
@@ -54,6 +57,13 @@ export const schema: ModelSchema = {
       required: false,
       maxItems: 5,
       supportedContentTypes: [...CLIP_TYPES],
+      limits: {
+        // Kling 4.0 makes videos up to 30 seconds, so a clip and the clips together stay within 30 seconds.
+        maxSeconds: 30,
+        maxTotalSeconds: 30,
+        // Our own pick: 200 MB across all clips.
+        maxTotalBytes: 200 * 1024 * 1024,
+      },
     },
     resolution: {
       type: "string",

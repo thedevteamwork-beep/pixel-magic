@@ -1,5 +1,9 @@
 import type { ModelSchema } from "../../../types.js";
-import { endImageField, referenceImagesField } from "../../../videoInputs.js";
+import {
+  BYTEDANCE_REFERENCE_PIXELS,
+  endImageField,
+  referenceImagesField,
+} from "../../../videoInputs.js";
 
 // Ported from Pixelbin's seedance25_generate transformation schema.
 // end_image is sent as end_image_url; reference_images use fal's reference-to-video (image_urls). Not ported: video_urls, audio_urls.
@@ -36,7 +40,11 @@ export const schema: ModelSchema = {
       ],
     },
     end_image: endImageField(),
-    reference_images: referenceImagesField(4),
+    reference_images: referenceImagesField(4, false, {
+      ...BYTEDANCE_REFERENCE_PIXELS,
+      // Our own pick: a total upload size cap of 30 MB for the 4 images.
+      maxTotalBytes: 30 * 1024 * 1024,
+    }),
     resolution: {
       type: "string",
       description: "Resolution of the generated video.",

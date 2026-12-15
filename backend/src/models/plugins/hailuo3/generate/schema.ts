@@ -34,7 +34,10 @@ export const schema: ModelSchema = {
       supportedContentTypes: [...FRAME_TYPES],
     },
     end_image: endImageField(),
-    reference_images: referenceImagesField(5),
+    reference_images: referenceImagesField(5, false, {
+      // Our own pick: 60 MB across all reference images.
+      maxTotalBytes: 60 * 1024 * 1024,
+    }),
     resolution: {
       type: "string",
       description: "Resolution of the generated video",

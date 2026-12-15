@@ -32,6 +32,8 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      // Our own pick: 40 MB across all reference images (no pixel floor).
+      limits: { maxTotalBytes: 40 * 1024 * 1024 },
     },
     aspect_ratio: {
       type: "string",

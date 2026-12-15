@@ -1,4 +1,4 @@
-import type { UploadFieldSchema } from "./types.js";
+import type { UploadFieldSchema, UploadLimits } from "./types.js";
 
 /**
  * The upload fields video models share, so every model names and describes
@@ -34,9 +34,18 @@ export function endImageField(): UploadFieldSchema {
   };
 }
 
+/** ByteDance's documented range for Seedance reference images: 300 to 6000 pixels on each side. */
+export const BYTEDANCE_REFERENCE_PIXELS = {
+  minWidth: 300,
+  minHeight: 300,
+  maxWidth: 6000,
+  maxHeight: 6000,
+} satisfies UploadLimits;
+
 export function referenceImagesField(
   maxItems: number,
   required = false,
+  limits?: UploadLimits,
 ): UploadFieldSchema {
   return {
     type: "image",
@@ -45,6 +54,7 @@ export function referenceImagesField(
     required,
     maxItems,
     supportedContentTypes: [...FRAME_TYPES],
+    ...(limits && { limits }),
   };
 }
 
@@ -57,6 +67,13 @@ export function veoReferenceImagesField(): UploadFieldSchema {
     required: false,
     maxItems: 3,
     supportedContentTypes: ["image/jpeg", "image/png"],
+    limits: {
+      // Google's documented 300x300 minimum for Veo reference images.
+      minWidth: 300,
+      minHeight: 300,
+      // Google documents 20 MB per image; with up to 3 images we cap the total at 20 MB (our own pick, stricter than 3 x 20).
+      maxTotalBytes: 20 * 1024 * 1024,
+    },
   };
 }
 

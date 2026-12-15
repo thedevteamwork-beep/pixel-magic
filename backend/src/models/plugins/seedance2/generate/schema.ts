@@ -1,5 +1,9 @@
 import type { ModelSchema } from "../../../types.js";
-import { endImageField, referenceImagesField } from "../../../videoInputs.js";
+import {
+  BYTEDANCE_REFERENCE_PIXELS,
+  endImageField,
+  referenceImagesField,
+} from "../../../videoInputs.js";
 
 // Ported from Pixelbin's seedance2_generate transformation schema.
 // end_image is sent as end_image_url; reference_images use fal's reference-to-video (image_urls). Not ported: video_urls, audio_urls.
@@ -36,7 +40,11 @@ export const schema: ModelSchema = {
       ],
     },
     end_image: endImageField(),
-    reference_images: referenceImagesField(9),
+    reference_images: referenceImagesField(
+      9,
+      false,
+      BYTEDANCE_REFERENCE_PIXELS,
+    ),
     resolution: {
       type: "string",
       description:
