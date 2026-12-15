@@ -54,6 +54,31 @@ describe("limitIssues", () => {
   });
 });
 
+describe("maxFileBytes", () => {
+  const limits = { maxFileBytes: 20 * MB };
+  const big: LocalFile = { name: "IMG_9.jpg", size: 24 * MB };
+
+  it("names a file over the cap on the Generate-time check", () => {
+    expect(limitIssues("Images", limits, [{ name: "ok.jpg", size: 5 * MB }, big])).toEqual([
+      "IMG_9.jpg is 24 MB. Each file must be 20 MB or smaller. Choose a smaller file.",
+    ]);
+  });
+
+  it("passes a file exactly at the cap", () => {
+    expect(limitIssues("Images", limits, [{ name: "a.jpg", size: 20 * MB }])).toEqual([]);
+  });
+
+  it("rejects only the new file, keeping the others, when it is added", () => {
+    const kept: LocalFile[] = [{ name: "old.jpg", size: 30 * MB }];
+    expect(checkNewFile("Images", limits, kept, { name: "new.jpg", size: MB })).toEqual({ ok: true });
+    expect(checkNewFile("Images", limits, kept, big)).toEqual({
+      ok: false,
+      kind: "file",
+      message: "IMG_9.jpg is 24 MB. Each file must be 20 MB or smaller. Choose a smaller file.",
+    });
+  });
+});
+
 describe("limitIssues on the full set", () => {
   it("skips pixel checks for files with no measured size, but still counts their bytes", () => {
     const files: LocalFile[] = [

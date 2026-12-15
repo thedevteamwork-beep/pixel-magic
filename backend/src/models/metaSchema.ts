@@ -28,7 +28,7 @@ const booleanField = z.strictObject({
   default: z.boolean(),
 });
 
-// Limits on what a user may upload. maxTotalBytes fits every upload field; the pixel keys fit images, the duration
+// Limits on what a user may upload. maxFileBytes and maxTotalBytes fit every upload field; the pixel keys fit images, the duration
 // keys fit video; the rule on uploadField below keeps each to its own type.
 const pixelLimits = z.strictObject({
   minWidth: z.number().positive().optional(),
@@ -43,6 +43,7 @@ const durationLimits = z.strictObject({
 });
 
 const limits = z.strictObject({
+  maxFileBytes: z.number().positive().optional(), // fits both images and video
   maxTotalBytes: z.number().positive().optional(), // fits both images and video
   ...pixelLimits.shape,
   ...durationLimits.shape,

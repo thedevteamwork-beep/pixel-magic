@@ -4,6 +4,7 @@ export type ModelKind = "image" | "video" | "upscale";
 
 /** Per-field limits on uploads. Pixel keys are for images, second keys for video. */
 export type UploadLimits = {
+  maxFileBytes?: number;
   maxTotalBytes?: number;
   minWidth?: number;
   minHeight?: number;

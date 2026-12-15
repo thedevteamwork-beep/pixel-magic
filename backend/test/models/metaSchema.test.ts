@@ -136,6 +136,22 @@ describe("validateModelSchema", () => {
       expect(() => validateModelSchema("kling21_generate", s)).not.toThrow();
     });
 
+    it("accepts maxFileBytes on an image field and on a video field", () => {
+      for (const type of ["image", "video"] as const) {
+        const s = withLimits(type, { maxFileBytes: 20 * 1024 * 1024 });
+        expect(() => validateModelSchema("kling21_generate", s)).not.toThrow();
+      }
+    });
+
+    it("rejects a maxFileBytes of zero or less", () => {
+      for (const bad of [0, -1]) {
+        const s = withLimits("image", { maxFileBytes: bad });
+        expect(() => validateModelSchema("kling21_generate", s)).toThrow(
+          /maxFileBytes/,
+        );
+      }
+    });
+
     it("rejects maxSeconds on an image field", () => {
       const s = withLimits("image", { maxSeconds: 30 });
       expect(() => validateModelSchema("kling21_generate", s)).toThrow(

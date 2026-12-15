@@ -20,6 +20,35 @@ describe("limitProblem", () => {
     );
   });
 
+  it("passes a file exactly at maxFileBytes", () => {
+    expect(
+      limitProblem("Images", { maxFileBytes: 20 * MB }, [
+        { sizeBytes: 20 * MB },
+      ]),
+    ).toBe(undefined);
+  });
+
+  it("names a file over maxFileBytes, size rounded up and cap rounded down", () => {
+    expect(
+      limitProblem("Images", { maxFileBytes: 20 * MB }, [
+        { sizeBytes: 5 * MB },
+        { sizeBytes: 23 * MB + 1 },
+      ]),
+    ).toBe(
+      "A file in Images is 24 MB. Each file must be 20 MB or smaller. Choose a smaller file.",
+    );
+  });
+
+  it("reports a file over maxFileBytes before the combined size", () => {
+    expect(
+      limitProblem(
+        "Images",
+        { maxFileBytes: 20 * MB, maxTotalBytes: 30 * MB },
+        [{ sizeBytes: 24 * MB }, { sizeBytes: 24 * MB }],
+      ),
+    ).toContain("Each file must be 20 MB or smaller");
+  });
+
   it("passes a set exactly at maxTotalBytes", () => {
     const files = [{ sizeBytes: 10 * MB }, { sizeBytes: 10 * MB }];
     expect(

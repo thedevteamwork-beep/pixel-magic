@@ -36,7 +36,15 @@ export function limitProblem(
   // 1. Nothing uploaded, nothing to check.
   if (files.length === 0) return undefined;
 
-  // 2. Combined size of all files.
+  // 2. Each file's own size, checked first so the message names the real fix.
+  if (limits.maxFileBytes !== undefined) {
+    const largest = Math.max(...files.map((file) => file.sizeBytes));
+    if (largest > limits.maxFileBytes) {
+      return `A file in ${label} is ${megabytesUp(largest)} MB. Each file must be ${megabytesDown(limits.maxFileBytes)} MB or smaller. Choose a smaller file.`;
+    }
+  }
+
+  // 3. Combined size of all files.
   if (limits.maxTotalBytes !== undefined) {
     const total = files.reduce((sum, file) => sum + file.sizeBytes, 0);
     if (total > limits.maxTotalBytes) {
@@ -44,12 +52,12 @@ export function limitProblem(
     }
   }
 
-  // 3. Each image's pixel floor, then its ceiling.
+  // 4. Each image's pixel floor, then its ceiling.
   for (const file of files) {
     if (file.width === undefined || file.height === undefined) continue;
     const size = `${file.width}x${file.height}`;
 
-    // 3a. Too small.
+    // 4a. Too small.
     const minW = limits.minWidth;
     const minH = limits.minHeight;
     if (
@@ -59,7 +67,7 @@ export function limitProblem(
       return `${label} must be at least ${minW ?? 1}x${minH ?? 1} pixels. One is ${size}. Choose a larger image.`;
     }
 
-    // 3b. Too large.
+    // 4b. Too large.
     const maxW = limits.maxWidth;
     const maxH = limits.maxHeight;
     if (
@@ -70,7 +78,7 @@ export function limitProblem(
     }
   }
 
-  // 4. Each clip's length.
+  // 5. Each clip's length.
   if (limits.maxSeconds !== undefined) {
     for (const file of files) {
       if (file.seconds === undefined) continue;
@@ -80,7 +88,7 @@ export function limitProblem(
     }
   }
 
-  // 5. Combined length of all clips.
+  // 6. Combined length of all clips.
   if (limits.maxTotalSeconds !== undefined) {
     const measured = files.filter((file) => file.seconds !== undefined);
     const total = measured.reduce((sum, file) => sum + (file.seconds ?? 0), 0);

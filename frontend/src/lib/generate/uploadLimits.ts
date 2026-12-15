@@ -11,8 +11,11 @@ const BYTES_PER_MB = 1024 * 1024;
 const megabytesUp = (bytes: number) => Math.ceil(bytes / BYTES_PER_MB);
 const megabytesDown = (bytes: number) => Math.floor(bytes / BYTES_PER_MB);
 
-/** What is wrong with one file on its own (pixels, then length), naming it. Unmeasured fields are never blocked. */
+/** What is wrong with one file on its own (size, pixels, then length), naming it. Unmeasured fields are never blocked. */
 function fileIssue(limits: UploadLimits, file: LocalFile): string | undefined {
+  if (limits.maxFileBytes !== undefined && file.size > limits.maxFileBytes) {
+    return `${file.name} is ${megabytesUp(file.size)} MB. Each file must be ${megabytesDown(limits.maxFileBytes)} MB or smaller. Choose a smaller file.`;
+  }
   if (file.width !== undefined && file.height !== undefined) {
     const size = `${file.width}x${file.height}`;
     const { minWidth, minHeight, maxWidth, maxHeight } = limits;
@@ -78,7 +81,7 @@ export type AddCheck =
   | { ok: false; kind: "total"; limit: string };
 
 /**
- * Whether one new file can join the files already kept. Only the new file is checked for pixels and
+ * Whether one new file can join the files already kept. Only the new file is checked for size, pixels and
  * length (an earlier file never blocks a later one); the combined limits are checked on the set.
  */
 export function checkNewFile(

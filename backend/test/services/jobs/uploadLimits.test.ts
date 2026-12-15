@@ -63,6 +63,7 @@ const fixtures: Record<string, ModelDefinition> = {
   }),
   noLimits: variant({ plain: image() }),
   bytesOnly: variant({ photos: image({ maxTotalBytes: 1 * MB }) }),
+  fileOnly: variant({ photos: image({ maxFileBytes: 1 * MB }) }),
   // Limits on an empty field; the file is in another field with none.
   emptyLimited: variant({ photos: image(pixelLimits), plain: image() }),
   // Priced on the first image, which a pixel limit also measures.
@@ -211,6 +212,21 @@ describe("createJob: per-field upload limits", () => {
       status: 422,
       code: "VALIDATION_FAILED",
     });
+    expect(reads()).toHaveLength(0);
+  });
+
+  it("checks a maxFileBytes limit from the stored size, with no storage read", async () => {
+    const ok = await png(10, 10, 900_000);
+    const big = await png(10, 10, 1_500_000);
+    await expect(run({ photos: [ok, big] }, "fileOnly")).rejects.toMatchObject({
+      status: 422,
+      code: "VALIDATION_FAILED",
+      message:
+        "A file in Photos is 2 MB. Each file must be 1 MB or smaller. Choose a smaller file.",
+    });
+    expect(reads()).toHaveLength(0);
+    const fine = await png(10, 10, 900_000);
+    expect((await run({ photos: [fine] }, "fileOnly")).status).toBe(202);
     expect(reads()).toHaveLength(0);
   });
 
