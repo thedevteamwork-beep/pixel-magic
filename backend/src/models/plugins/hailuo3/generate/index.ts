@@ -1,11 +1,17 @@
 import { defineFalModel, imageUrls } from "../../../falModel.js";
 import { schema } from "./schema.js";
 
-// Ported from Pixelbin's hailuo3 plugin (its reference video and audio inputs are not ported).
+// Ported from Pixelbin's hailuo3 plugin.
 const APP = "minimax/h3";
 
+/** Reference images, videos or audio make it reference-to-video (audio alone does too). */
+const hasReferences = (input: Record<string, unknown>) =>
+  imageUrls(input.reference_images).length > 0 ||
+  imageUrls(input.reference_videos).length > 0 ||
+  imageUrls(input.reference_audio).length > 0;
+
 const mode = (input: Record<string, unknown>) =>
-  imageUrls(input.reference_images).length
+  hasReferences(input)
     ? "reference-to-video"
     : input.image
       ? "image-to-video"
@@ -20,16 +26,20 @@ export const hailuo3Generate = defineFalModel({
   app: APP,
   payload: (input) => {
     const references = imageUrls(input.reference_images);
+    const videos = imageUrls(input.reference_videos);
+    const audio = imageUrls(input.reference_audio);
     const base = {
       prompt: input.prompt,
       resolution: input.resolution,
       duration: input.duration,
     };
-    if (references.length)
+    if (hasReferences(input))
       return {
         ...base,
         aspect_ratio: input.aspect_ratio,
-        reference_image_urls: references,
+        ...(references.length ? { reference_image_urls: references } : {}),
+        ...(videos.length ? { reference_video_urls: videos } : {}),
+        ...(audio.length ? { reference_audio_urls: audio } : {}),
       };
     if (input.image)
       return {
@@ -46,9 +56,10 @@ export const hailuo3Generate = defineFalModel({
     };
   },
   output: "video",
-  billing: ({ options, uploadCount }) => ({
+  billing: ({ options, uploads }) => ({
     ...options,
-    image: uploadCount > 0,
+    // Videos and audio are not images.
+    image: (uploads.image ?? 0) + (uploads.reference_images ?? 0) > 0,
     output_resolution: String(options.resolution),
     duration: Number(options.duration),
   }),

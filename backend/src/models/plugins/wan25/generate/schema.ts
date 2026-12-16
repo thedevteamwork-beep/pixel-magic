@@ -1,7 +1,8 @@
 import type { ModelSchema } from "../../../types.js";
+import { referenceAudioField } from "../../../videoInputs.js";
 
 // Ported from Pixelbin's wan25_generate transformation schema.
-// Not ported (one upload field per model, or no fixed range): audio_url.
+// Pixelbin's audio_url (background music, sent as audio_url) is reference_audio here.
 export const schema: ModelSchema = {
   info: {
     name: "wan25_generate",
@@ -43,6 +44,14 @@ export const schema: ModelSchema = {
         maxHeight: 2000,
       },
     },
+    reference_audio: referenceAudioField(
+      1,
+      {
+        // Pixelbin sets no size; 15 MB is the largest audio file we take for any model.
+        maxFileBytes: 15 * 1024 * 1024,
+      },
+      "Background music or sound for the video, MP3 or WAV. Optional.",
+    ),
     duration: {
       type: "string",
       description: "Duration of the generated video",

@@ -21,6 +21,10 @@ export const klingO3RefGenerate = defineFalModel({
   payload: (input) => ({
     prompt: input.prompt,
     image_urls: imageUrls(input.reference_images),
+    // Pixelbin sends only the first video, as an element.
+    ...(imageUrls(input.reference_videos).length
+      ? { elements: [{ video_url: imageUrls(input.reference_videos)[0] }] }
+      : {}),
     duration: input.duration,
     aspect_ratio: input.aspect_ratio,
     generate_audio: input.audio,
@@ -28,9 +32,10 @@ export const klingO3RefGenerate = defineFalModel({
   }),
   output: "video",
   // As Pixelbin bills it: the resolution, audio, and the length in seconds.
-  billing: ({ options, uploadCount }) => ({
+  billing: ({ options, uploads }) => ({
     ...options,
-    image: uploadCount > 0,
+    // A video is not an image.
+    image: (uploads.reference_images ?? 0) > 0,
     output_resolution: String(options.resolution),
     audio: Boolean(options.audio),
     duration: Number(options.duration),

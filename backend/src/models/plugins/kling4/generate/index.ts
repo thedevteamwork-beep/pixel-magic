@@ -5,7 +5,7 @@ import { schema } from "./schema.js";
 const APP = "kling/v4";
 
 const mode = (input: Record<string, unknown>) =>
-  imageUrls(input.reference_images).length || imageUrls(input.video).length
+  imageUrls(input.reference_images).length || imageUrls(input.reference_videos).length
     ? "reference-to-video"
     : input.image
       ? "image-to-video"
@@ -21,7 +21,7 @@ export const kling4Generate = defineFalModel({
   payload: (input) => {
     const duration = Number(input.duration);
     const references = imageUrls(input.reference_images);
-    const clips = imageUrls(input.video);
+    const clips = imageUrls(input.reference_videos);
 
     const imageFields = references.length || clips.length
       ? {
@@ -49,9 +49,11 @@ export const kling4Generate = defineFalModel({
     return { prompt: input.prompt, duration, resolution: input.resolution, ...imageFields };
   },
   output: "video",
-  billing: ({ options, uploadCount }) => ({
+  // A reference video makes it cheaper per second (fal bills output seconds only, so no video_seconds).
+  billing: ({ options, uploads }) => ({
     ...options,
-    image: uploadCount > 0,
+    image: (uploads.image ?? 0) + (uploads.reference_images ?? 0) > 0,
+    video: (uploads.reference_videos ?? 0) > 0,
     output_resolution: String(options.resolution),
     duration: Number(options.duration),
   }),

@@ -1,9 +1,14 @@
 import type { ModelSchema } from "../../../types.js";
-import { referenceImagesField } from "../../../videoInputs.js";
+import {
+  referenceImagesField,
+  referenceVideosField,
+} from "../../../videoInputs.js";
 
 // Ported from Pixelbin's klingo3RefToVideo transformation schema; fields follow
-// fal's fal-ai/kling-video/o3/{tier}/reference-to-video input. Not ported: a
-// start/end frame, elements and multi-prompt shots (Reference to Video keeps it to references).
+// fal's fal-ai/kling-video/o3/{tier}/reference-to-video input. reference_videos
+// is sent as elements: [{ video_url }] (the first one only). Reference images stay
+// required (unconfirmed whether fal accepts a video alone). Not ported: a
+// start/end frame and multi-prompt shots.
 export const schema: ModelSchema = {
   info: {
     name: "klingO3Ref_generate",
@@ -31,6 +36,16 @@ export const schema: ModelSchema = {
       minWidth: 300,
       minHeight: 300,
     }),
+    reference_videos: referenceVideosField(
+      1,
+      {
+        // Pixelbin sets no size; our ceiling for one clip is 100 MB.
+        maxFileBytes: 100 * 1024 * 1024,
+        // Pixelbin: at most 8 seconds.
+        maxSeconds: 8,
+      },
+      "@Element",
+    ),
     resolution: {
       type: "string",
       description: "Output resolution",

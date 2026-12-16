@@ -1,7 +1,7 @@
 import { defineFalModel } from "../../../falModel.js";
 import { schema } from "./schema.js";
 
-// Ported from Pixelbin's wan27 plugin (its audio_url is not ported).
+// Ported from Pixelbin's wan27 plugin (its audio_url is reference_audio here).
 const BASE = "fal-ai/wan/v2.7";
 
 export const wan27Generate = defineFalModel({
@@ -18,14 +18,16 @@ export const wan27Generate = defineFalModel({
     resolution: input.resolution,
     aspect_ratio: input.aspect_ratio,
     ...(input.image ? { image_url: input.image } : {}),
+    ...(input.reference_audio ? { audio_url: input.reference_audio } : {}),
     ...(input.image && input.end_image
       ? { end_image_url: input.end_image }
       : {}),
   }),
   output: "video",
-  billing: ({ options, uploadCount }) => ({
+  billing: ({ options, uploads }) => ({
     ...options,
-    image: uploadCount > 0,
+    // Audio is not an image.
+    image: (uploads.image ?? 0) > 0,
     output_resolution: options.resolution as string,
     duration: Number(options.duration),
   }),

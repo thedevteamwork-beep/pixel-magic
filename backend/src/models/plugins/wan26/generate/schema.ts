@@ -1,13 +1,17 @@
 import type { ModelSchema } from "../../../types.js";
+import {
+  referenceAudioField,
+  referenceVideosField,
+} from "../../../videoInputs.js";
 
 // Ported from Pixelbin's wan26_generate transformation schema.
-// Not ported (one upload field per model, or no fixed range), so reference-to-video is not offered: video_urls, audio_url.
+// reference_videos (Pixelbin's video_urls) make it reference-to-video; reference_audio is its audio_url.
 export const schema: ModelSchema = {
   info: {
     name: "wan26_generate",
     displayName: "Wan 2.6",
     kind: "video",
-    category: ["image-to-video", "text-to-video"],
+    category: ["image-to-video", "text-to-video", "reference-to-video"],
     description:
       "Wan 2.6 generates videos from text, a starting image, or up to three reference videos with native audio and character consistency.",
     bannerImage:
@@ -44,6 +48,24 @@ export const schema: ModelSchema = {
         maxHeight: 7680,
       },
     },
+    reference_videos: referenceVideosField(3, {
+      // Pixelbin documents 30 MB per clip.
+      maxFileBytes: 30 * 1024 * 1024,
+      // Pixelbin documents 50 MB for all clips together.
+      maxTotalBytes: 50 * 1024 * 1024,
+      // Pixelbin: each clip 2 to 30 seconds; its description says 2 to 30 seconds combined.
+      minSeconds: 2,
+      maxSeconds: 30,
+      maxTotalSeconds: 30,
+    }),
+    reference_audio: referenceAudioField(
+      1,
+      {
+        // Pixelbin sets no size; 15 MB is the largest audio file we take for any model.
+        maxFileBytes: 15 * 1024 * 1024,
+      },
+      "Background music or sound for the video, MP3 or WAV. Optional. Not used with reference videos.",
+    ),
     duration: {
       type: "string",
       description: "Duration of the generated video in seconds.",

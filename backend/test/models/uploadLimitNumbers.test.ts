@@ -4,6 +4,7 @@ import { getOperation, listModels } from "../../src/models/registry.js";
 const MB = 1024 * 1024;
 const IMAGE_CAP = 30 * MB;
 const CLIP_CAP = 100 * MB;
+const AUDIO_CAP = 15 * MB;
 const TOTAL_CAP = 100 * MB;
 
 const BYTEDANCE = {
@@ -80,7 +81,7 @@ const rows: [string, string, Record<string, number>][] = [
   // Kling.
   [
     "kling4",
-    "video",
+    "reference_videos",
     {
       maxFileBytes: 100 * MB,
       maxSeconds: 30,
@@ -88,6 +89,131 @@ const rows: [string, string, Record<string, number>][] = [
       maxTotalBytes: 100 * MB,
     },
   ],
+  ["klingO3Ref", "reference_videos", { maxFileBytes: 100 * MB, maxSeconds: 8 }],
+  // Reference videos and audio (Pixelbin): clips 100 MB each (our ceiling, Pixelbin says 200), audio 15 MB each.
+  [
+    "seedance2",
+    "reference_videos",
+    {
+      maxFileBytes: 100 * MB,
+      maxTotalBytes: 100 * MB,
+      minSeconds: 2,
+      maxSeconds: 15,
+      maxTotalSeconds: 15,
+    },
+  ],
+  [
+    "seedance2Fast",
+    "reference_videos",
+    {
+      maxFileBytes: 100 * MB,
+      maxTotalBytes: 100 * MB,
+      minSeconds: 2,
+      maxSeconds: 15,
+      maxTotalSeconds: 15,
+    },
+  ],
+  [
+    "seedance25",
+    "reference_videos",
+    {
+      maxFileBytes: 100 * MB,
+      maxTotalBytes: 100 * MB,
+      minSeconds: 2,
+      maxSeconds: 30,
+      maxTotalSeconds: 30,
+    },
+  ],
+  [
+    "seedance25Flash",
+    "reference_videos",
+    {
+      maxFileBytes: 100 * MB,
+      maxTotalBytes: 100 * MB,
+      minSeconds: 2,
+      maxSeconds: 30,
+      maxTotalSeconds: 30,
+    },
+  ],
+  [
+    "seedance2",
+    "reference_audio",
+    {
+      maxFileBytes: 15 * MB,
+      maxTotalBytes: 45 * MB,
+      minSeconds: 2,
+      maxSeconds: 15,
+      maxTotalSeconds: 15,
+    },
+  ],
+  [
+    "seedance2Fast",
+    "reference_audio",
+    {
+      maxFileBytes: 15 * MB,
+      maxTotalBytes: 45 * MB,
+      minSeconds: 2,
+      maxSeconds: 15,
+      maxTotalSeconds: 15,
+    },
+  ],
+  [
+    "seedance25",
+    "reference_audio",
+    {
+      maxFileBytes: 15 * MB,
+      maxTotalBytes: 100 * MB,
+      minSeconds: 2,
+      maxSeconds: 30,
+      maxTotalSeconds: 30,
+    },
+  ],
+  [
+    "seedance25Flash",
+    "reference_audio",
+    {
+      maxFileBytes: 15 * MB,
+      maxTotalBytes: 75 * MB,
+      minSeconds: 2,
+      maxSeconds: 30,
+      maxTotalSeconds: 30,
+    },
+  ],
+  [
+    "hailuo3",
+    "reference_videos",
+    {
+      maxFileBytes: 50 * MB,
+      maxTotalBytes: 50 * MB,
+      minSeconds: 2,
+      maxSeconds: 15,
+      maxTotalSeconds: 15,
+    },
+  ],
+  [
+    "hailuo3",
+    "reference_audio",
+    {
+      maxFileBytes: 15 * MB,
+      maxTotalBytes: 45 * MB,
+      minSeconds: 2,
+      maxSeconds: 15,
+    },
+  ],
+  [
+    "wan26",
+    "reference_videos",
+    {
+      maxFileBytes: 30 * MB,
+      maxTotalBytes: 50 * MB,
+      minSeconds: 2,
+      maxSeconds: 30,
+      maxTotalSeconds: 30,
+    },
+  ],
+  ["wan25", "reference_audio", { maxFileBytes: 15 * MB }],
+  ["wan26", "reference_audio", { maxFileBytes: 15 * MB }],
+  ["wan27", "reference_audio", { maxFileBytes: 15 * MB }],
   [
     "kling4",
     "reference_images",
@@ -176,7 +302,12 @@ describe("every upload field declares its limits", () => {
     (_name, rule) => {
       const limits = rule.limits;
       // 1. Every upload field has a per-file cap, never above its kind's global cap.
-      const globalCap = rule.kind === "video" ? CLIP_CAP : IMAGE_CAP;
+      const globalCap =
+        rule.kind === "video"
+          ? CLIP_CAP
+          : rule.kind === "audio"
+            ? AUDIO_CAP
+            : IMAGE_CAP;
       expect(limits?.maxFileBytes).toBeGreaterThan(0);
       expect(limits!.maxFileBytes).toBeLessThanOrEqual(globalCap);
       // 2. A field that takes several files has a combined cap; one file has none.
@@ -202,6 +333,8 @@ describe("derived combined caps follow the formula", () => {
     "seedance25 reference_images",
     "seedance25Flash reference_images",
     "hailuo3 reference_images",
+    "hailuo3 reference_videos",
+    "wan26 reference_videos",
     "recraftV4 images",
   ]);
   const derived = listModels().flatMap((model) =>

@@ -1,13 +1,14 @@
 import type { ModelSchema } from "../../../types.js";
 import {
-  CLIP_TYPES,
   endImageField,
   FRAME_TYPES,
   referenceImagesField,
+  referenceVideosField,
 } from "../../../videoInputs.js";
 
 // Ported from Pixelbin's kling4_generate transformation schema.
-// Pixelbin's image_urls is reference_images and video_urls is video.
+// Pixelbin's image_urls is reference_images and video_urls is reference_videos
+// (it was `video`, which the studio reads as Motion Control).
 export const schema: ModelSchema = {
   info: {
     name: "kling4_generate",
@@ -68,23 +69,15 @@ export const schema: ModelSchema = {
       minWidth: 300,
       minHeight: 300,
     }),
-    video: {
-      type: "video",
-      description:
-        "Clips to use as references for people, motion or style: up to 5, MP4 or MOV.",
-      required: false,
-      maxItems: 5,
-      supportedContentTypes: [...CLIP_TYPES],
-      limits: {
-        // fal OpenAPI documents 300 MB per clip; our ceiling for one clip is 100 MB, so 100 MB applies.
-        maxFileBytes: 100 * 1024 * 1024,
-        // Derived (no documented combined cap): maxItems x maxFileBytes = 5 x 100 MB = 500 MB, capped at 100 MB.
-        maxTotalBytes: 100 * 1024 * 1024,
-        // Kling 4.0 makes videos up to 30 seconds, so a clip and the clips together stay within 30 seconds (fal OpenAPI).
-        maxSeconds: 30,
-        maxTotalSeconds: 30,
-      },
-    },
+    reference_videos: referenceVideosField(5, {
+      // fal OpenAPI documents 300 MB per clip; our ceiling for one clip is 100 MB, so 100 MB applies.
+      maxFileBytes: 100 * 1024 * 1024,
+      // Derived (no documented combined cap): maxItems x maxFileBytes = 5 x 100 MB = 500 MB, capped at 100 MB.
+      maxTotalBytes: 100 * 1024 * 1024,
+      // Kling 4.0 makes videos up to 30 seconds, so a clip and the clips together stay within 30 seconds (fal OpenAPI). Pixelbin sets no minimum.
+      maxSeconds: 30,
+      maxTotalSeconds: 30,
+    }),
     resolution: {
       type: "string",
       description: "Resolution of the generated video",

@@ -2,11 +2,13 @@ import type { ModelSchema } from "../../../types.js";
 import {
   endImageField,
   FRAME_TYPES,
+  referenceAudioField,
   referenceImagesField,
+  referenceVideosField,
 } from "../../../videoInputs.js";
 
 // Ported from Pixelbin's hailuo3_generate transformation schema.
-// Not ported: reference videos and audio (image_urls only). end_image is sent as end_image_url.
+// reference_videos and reference_audio are sent as reference_video_urls and reference_audio_urls. end_image is sent as end_image_url.
 export const schema: ModelSchema = {
   info: {
     name: "hailuo3_generate",
@@ -61,6 +63,25 @@ export const schema: ModelSchema = {
       minHeight: 256,
       maxWidth: 5760,
       maxHeight: 5760,
+    }),
+    reference_videos: referenceVideosField(3, {
+      // Pixelbin sets no per-file size, only 50 MB in all, so one clip can be at most 50 MB.
+      maxFileBytes: 50 * 1024 * 1024,
+      // Pixelbin: 50 MB for all clips together.
+      maxTotalBytes: 50 * 1024 * 1024,
+      // Pixelbin: each clip 2 to 15 seconds; its description says they may not exceed 15 seconds together.
+      minSeconds: 2,
+      maxSeconds: 15,
+      maxTotalSeconds: 15,
+    }),
+    reference_audio: referenceAudioField(3, {
+      // Pixelbin sets no size; 15 MB is the largest audio file we take for any model.
+      maxFileBytes: 15 * 1024 * 1024,
+      // Derived (no documented combined cap): maxItems x maxFileBytes = 3 x 15 MB = 45 MB.
+      maxTotalBytes: 45 * 1024 * 1024,
+      // Pixelbin's description: each file 2 to 15 seconds.
+      minSeconds: 2,
+      maxSeconds: 15,
     }),
     resolution: {
       type: "string",
