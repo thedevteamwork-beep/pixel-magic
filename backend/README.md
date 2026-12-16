@@ -238,6 +238,18 @@ Most models are ported from Pixelbin's jiraiya service (`app/transformationSchem
 
 The operation's `schema.input` checks every field by its own rules (an enum, a range, `maxLength`, `required`, a default), and rejects fields it doesn't declare. The prompt is a field like any other, and a model doesn't need one. The image field holds upload ids from `POST /v1/uploads`, up to its `maxItems`. An unknown plugin or operation returns `404 NOT_FOUND`; a bad input returns `422 VALIDATION_FAILED` with the issues in `meta`.
 
+### Visibility, required fields and cross-field rules
+
+Rules that span fields are data in the model schema, as json-logic (like Pixelbin), so the studio evaluates the very same expressions as the server:
+
+- `visible` on any input field: whether the studio shows the field. It is UI-only: the server does not reject a value in a hidden field. The studio keeps a hidden field's files, does not send them, and sends them again if the field becomes visible.
+- `requiredWhen` on any input field: the field is required while the expression is truthy. A job that leaves it out gets `422 VALIDATION_FAILED` ("Add reference audio to continue.").
+- `rules` on the schema: `[{ when, message }]`. A rule fails (the job is invalid and the studio blocks Generate) while its `when` is truthy; the first failing rule's `message` is the `422` message. Write `message` in plain words that say what to do ("Choose 5 or 10 seconds, or remove the reference videos."). It must not be blank.
+
+The expressions see one context: every option's value as sent (defaults applied), every upload field's count as a number under the field's name (`reference_videos: 2`), and `category`: `reference-to-video` when `reference_images` or `reference_videos` has files, else `image-to-video` when `image` has files, else `text-to-video`. The studio counts a hidden field as 0 when it evaluates `rules` and `requiredWhen`.
+
+Only these operators are allowed: `var`, `==`, `===`, `!=`, `!==`, `!`, `!!`, `and`, `or`, `if`, `>`, `>=`, `<`, `<=`, `in`. At startup `src/models/metaSchema.ts` rejects any other operator, a `var` that names neither an input field nor `category`, and a blank message. `GET /v1/models` returns `rules` and each field's `visible` and `requiredWhen`. `checkInput` stays for anything json-logic cannot express. The evaluator is `src/models/schemaLogic.ts`; the frontend has a copy, and both run the same cases (`test/fixtures/schemaLogicCases.json`).
+
 ### Upload limits
 
 An upload field can declare `limits` next to `maxItems` and `supportedContentTypes`, for rules about the files taken together or about their size on screen or in time:
