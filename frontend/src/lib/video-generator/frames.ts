@@ -23,7 +23,7 @@ export async function loadFrameFile(file: File): Promise<FrameImage> {
   if (!FRAME_MIME_TYPES.some((type) => type === file.type))
     throw new FrameError(`${file.name}: choose a JPG, PNG, or WebP image.`);
   if (!file.size || file.size > MAX_FRAME_BYTES)
-    throw new FrameError(`${file.name}: choose an image smaller than 20 MB.`);
+    throw new FrameError(`${file.name}: choose an image smaller than 30 MB.`);
   const url = URL.createObjectURL(file);
   try {
     const size = await decode(url);

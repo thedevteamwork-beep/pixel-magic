@@ -119,7 +119,7 @@ A user needs an email to buy. Users without one get `422 VALIDATION_FAILED`.
 | `VERTEX_OUTPUT_BUCKET`                      | unset                 | GCS bucket for Vertex generated image and video output        |
 | `TASKS_SERVICE_ACCOUNT`                     | unset                 | required when `TASKS_MODE=cloud`                              |
 | `MAX_ACTIVE_JOBS_PER_USER`                  | 4                     | concurrent unfinished jobs per user                           |
-| `UPLOAD_MAX_BYTES`                          | 20971520              | max upload size in bytes                                      |
+| `UPLOAD_MAX_BYTES`                          | 31457280              | max image upload size in bytes (30 MB)                        |
 | `UPLOAD_MIME_TYPES`                         | png,jpeg,webp         | comma-separated allowed upload MIME types (not empty)         |
 | `PROJECT_UPLOAD_URL_TTL_SECONDS`            | 86400                 | seconds a style reference's image link lasts (24 h)           |
 | `TIERED_CREDIT_MAPPING`                     | built-in              | JSON credit prices per model, replaces the default (below)    |
@@ -243,15 +243,59 @@ A job that breaks a limit returns `422 VALIDATION_FAILED` with a message that na
 
 Only a field that declares pixel or seconds keys pays for a header read (512 KB of an image, 1 MB from each end of a clip); total bytes use the sizes already read from storage and cost nothing extra.
 
-| Model                                                        | Field              | Limits                                   |
-| ------------------------------------------------------------ | ------------------ | ---------------------------------------- |
-| `veo31`, `veo31Fast`                                         | `reference_images` | at least 300 x 300 px, 20 MB in total    |
-| `seedance2`, `seedance2Fast`                                 | `reference_images` | 300 to 6000 px on each side              |
-| `seedance25`                                                 | `reference_images` | 300 to 6000 px on each side, 30 MB total |
-| `seedance25Flash`                                            | `reference_images` | 300 to 6000 px on each side, 64 MB total |
-| `nanoBanana`, `nanoBanana2`, `nanoBanana21`, `nanoBananaPro` | `images`           | 40 MB in total                           |
-| `kling4`                                                     | `video`            | 30 s a clip, 30 s and 200 MB in total    |
-| `kling4`, `hailuo3`                                          | `reference_images` | 60 MB in total                           |
+Every upload field declares `maxFileBytes`, and every field that takes several files declares `maxTotalBytes` (a single-file field has no total). Global ceilings: 30 MB for one image (`UPLOAD_MAX_BYTES`, 31457280) and 100 MB for one clip (`UPLOAD_VIDEO_MAX_BYTES`); a field's `maxFileBytes` never goes above its ceiling. A per-file cap is the provider's documented limit (the stricter of fal and the vendor), capped at the ceiling; where nothing is documented it is 20 MB for an image or 100 MB for a clip, our own pick. A combined cap is the provider's documented request cap when there is one, never above 100 MB; otherwise it is the smaller of `maxItems` x `maxFileBytes` and 100 MB. Nano Banana's 100 MB is the owner's pick (100 MB raw is about 133 MB as base64, and roughly 530 MiB peak per Vertex job). Aspect ratio is not checked. Each model's numbers sit in its own `schema.ts` with a comment naming the source.
+
+| Model | Field | Max per file | Max total | Pixels | Seconds | Source |
+| ----- | ----- | ------------ | --------- | ------ | ------- | ------ |
+| `flux2Pro_generate` | `images` | 20 MB |  |  |  | per file: our own pick (not documented) |
+| `nanoBananaPro_generate` | `images` | 20 MB | 100 MB |  |  | per file: our own pick (not documented); total: owner's pick |
+| `nanoBanana2_generate` | `images` | 20 MB | 100 MB |  |  | per file: our own pick (not documented); total: owner's pick |
+| `nanoBanana21_generate` | `images` | 20 MB | 100 MB |  |  | per file: our own pick (not documented); total: owner's pick |
+| `nanoBanana_generate` | `images` | 7 MB | 100 MB |  |  | per file: provider docs; total: owner's pick |
+| `gpt2_generate` | `images` | 20 MB | 100 MB |  |  | per file: our own pick (not documented); total: derived, 16 x 20 MB capped at 100 MB |
+| `gpt25Flare_generate` | `images` | 20 MB | 100 MB |  |  | per file: our own pick (not documented); total: derived, 8 x 20 MB capped at 100 MB |
+| `gpt25Sunburst_generate` | `images` | 20 MB | 100 MB |  |  | per file: our own pick (not documented); total: derived, 8 x 20 MB capped at 100 MB |
+| `seedream5Pro_generate` | `images` | 30 MB | 100 MB |  |  | per file: provider docs; total: derived, 10 x 30 MB capped at 100 MB |
+| `seedream5_generate` | `images` | 30 MB | 100 MB |  |  | per file: provider docs; total: derived, 10 x 30 MB capped at 100 MB |
+| `seedream55_generate` | `images` | 30 MB | 100 MB |  |  | per file: provider docs; total: derived, 10 x 30 MB capped at 100 MB |
+| `seedream45_generate` | `images` | 30 MB | 100 MB |  |  | per file: provider docs; total: derived, 14 x 30 MB capped at 100 MB |
+| `qwen3_generate` | `images` | 10 MB | 30 MB | 384 to 2048 px |  | per file: provider docs; total: derived, 3 x 10 MB |
+| `grokImagineImage_generate` | `images` | 20 MB | 60 MB |  |  | per file: our own pick (not documented); total: derived, 3 x 20 MB |
+| `krea2_generate` | `images` | 20 MB | 100 MB |  |  | per file: our own pick (not documented); total: derived, 10 x 20 MB capped at 100 MB |
+| `flux3Img_generate` | `images` | 20 MB | 100 MB | at least 256 px |  | per file: our own pick (not documented); total: derived, 10 x 20 MB capped at 100 MB |
+| `ideogramV4_generate` | `images` | 20 MB |  |  |  | per file: our own pick (not documented) |
+| `recraftV4_generate` | `images` | 20 MB | 64 MB |  |  | per file and total: provider docs (64 MB request body) |
+| `kling21_generate` | `image` | 10 MB |  | 300 to 3850 px |  | provider docs |
+| `kling25_generate` | `image`, `end_image` | 10 MB |  | at least 300 px |  | provider docs |
+| `kling26_generate` | `image`, `end_image` | 10 MB |  | 300 to 3850 px |  | provider docs |
+| `kling3_generate`, `klingv3_generate` | `image`, `end_image` | 30 MB |  | at least 300 px |  | provider docs (fal documents 50 MB, our ceiling is 30 MB) |
+| `kling3MC_generate` | `image` | 10 MB |  | 340 to 3850 px |  | provider docs |
+| `kling3MC_generate` | `video` | 100 MB |  |  | 30 s per clip | per file: our ceiling (fal documents more) |
+| `klingO3Ref_generate` | `reference_images` | 30 MB | 100 MB | at least 300 px |  | per file: provider docs (ceiling 30 MB); total: derived, 4 x 30 MB capped at 100 MB |
+| `kling4_generate` | `image`, `end_image` | 30 MB |  | at least 300 px |  | provider docs (ceiling 30 MB) |
+| `kling4_generate` | `reference_images` | 30 MB | 100 MB | at least 300 px |  | per file: provider docs (ceiling 30 MB); total: derived, 10 x 30 MB capped at 100 MB |
+| `kling4_generate` | `video` | 100 MB | 100 MB |  | 30 s per clip, 30 s total | per file: our ceiling (fal documents 300 MB); total: derived, 5 x 100 MB capped at 100 MB |
+| `seedance2`, `seedance2Fast`, `seedance25`, `seedance25Flash` (`_generate`) | `reference_images` | 30 MB | 64 MB | 300 to 6000 px |  | provider docs (BytePlus 64 MB request body) |
+| `seedance2`, `seedance2Fast`, `seedance25`, `seedance25Flash`, `seedancePro` (`_generate`) | `image`, `end_image` | 30 MB |  | 300 to 6000 px |  | provider docs |
+| `seedanceFast_generate` | `image` | 30 MB |  | 300 to 6000 px |  | provider docs |
+| `hailuo2_generate` | `image`, `end_image` | 20 MB |  | at least 300 px |  | provider docs |
+| `hailuo23_generate` | `image` | 20 MB |  | at least 300 px |  | provider docs |
+| `hailuo3_generate` | `image`, `end_image` | 30 MB |  | 256 to 5760 px |  | provider docs |
+| `hailuo3_generate` | `reference_images` | 30 MB | 64 MB | 256 to 5760 px |  | provider docs (64 MB request body) |
+| `veo31_generate`, `veo31Fast_generate` | `reference_images` | 20 MB | 60 MB | at least 300 px |  | per file: our own pick (not documented); total: derived, 3 x 20 MB; 300 px floor is our own pick |
+| `veo2`, `veo3Fast`, `veo31`, `veo31Fast` (`_generate`) | `image`, `end_image` (`veo31` only) | 20 MB |  |  |  | our own pick (not documented) |
+| `wan22_generate`, `wan27_generate` | `image`, `end_image` | 20 MB |  |  |  | provider docs |
+| `wan25_generate` | `image` | 10 MB |  | 360 to 2000 px |  | provider docs |
+| `wan26_generate` | `image` | 25 MB |  | 240 to 7680 px |  | provider docs |
+| `grokImagine15_generate` | `image` | 20 MB |  |  |  | our own pick (not documented) |
+| `grokImagine15_generate` | `reference_images` | 20 MB | 100 MB |  |  | per file: our own pick (not documented); total: derived, 7 x 20 MB capped at 100 MB |
+| `flux3_generate` | `image`, `end_image` | 20 MB |  |  |  | our own pick (not documented) |
+| `ltx2_generate`, `ltx2Fast_generate`, `pixverse6_generate`, `sora2_generate` | `image` | 20 MB |  |  |  | our own pick (not documented) |
+| `topaz_upscale`, `seedvr_upscale`, `ideogram_upscale` | `image` | 20 MB |  |  |  | our own pick (not documented) |
+| `recraftCreative_upscale` | `image` | 20 MB |  | 256 to 4096 px |  | provider docs |
+| `recraftCrisp_upscale` | `image` | 20 MB |  | 32 to 4096 px |  | provider docs |
+
+Image counts where the provider allows more or fewer than we do (our `maxItems` is unchanged): Nano Banana takes 3 from the provider and 10 from us (original); Seedream 5 lite 14 vs 10; Grok Imagine Image 5 vs 3; GPT Flare and Sunburst 16 vs 8; Seedance 2.5 references 30 vs 4; Hailuo 3 references 9 vs 5.
 
 ## Generation flow
 
@@ -302,7 +346,7 @@ fal webhooks carry `?jobId=<id>` in the URL. The normal path matches the request
 ## Supabase setup
 
 1. Storage: create two private buckets, `inputs` and `outputs` (the names are `STORAGE_BUCKET_INPUTS` and `STORAGE_BUCKET_OUTPUTS`).
-2. `inputs`: set `file_size_limit` to 20 MB (20971520) and `allowed_mime_types` to `image/png,image/jpeg,image/webp`.
+2. `inputs`: set `file_size_limit` to 30 MB (31457280) and `allowed_mime_types` to `image/png,image/jpeg,image/webp`.
 3. `SUPABASE_SECRET_KEY`: Project Settings > API Keys, the secret key (`sb_secret_...`). Server only; never ship it to a client.
 
 ## BytePlus models

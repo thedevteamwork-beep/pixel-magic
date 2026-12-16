@@ -1,13 +1,16 @@
-import { MAX_REFERENCE_BYTES, REFERENCE_MIME_TYPES } from "@/constants/image-generator";
+import { REFERENCE_MIME_TYPES } from "@/constants/image-generator";
 import { api } from "@/lib/api/client";
 import type { UploadResponse } from "@/lib/api/types";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isInRange, isOneOf, runValidators } from "@/lib/validation/validators";
 
+/** The AI influencer photo stays at 20 MB. */
+const MAX_PHOTO_BYTES = 20 * 1024 * 1024;
+
 /** Checks for a reference image (the face photo or a style), with the same generic validators as the text fields. */
 const imageRules = {
   type: [isOneOf<string>(REFERENCE_MIME_TYPES, "Use a JPEG, PNG or WebP photo.")],
-  size: [isInRange({ min: 1, max: MAX_REFERENCE_BYTES }, "Use a photo under 20 MB.")],
+  size: [isInRange({ min: 1, max: MAX_PHOTO_BYTES }, "Use a photo under 20 MB.")],
 };
 
 /** Why `file` can't be used as a reference image, or null when it can. */

@@ -172,7 +172,7 @@ Set in `infra/setup.sh`.
 | Setting                        | Value                                            | Where                                     |
 | ------------------------------ | ------------------------------------------------ | ----------------------------------------- |
 | Max active jobs per user       | 4 (`MAX_ACTIVE_JOBS_PER_USER`, env)              | `src/config.ts`                           |
-| Max upload size                | 20 MiB, 20971520 bytes (`UPLOAD_MAX_BYTES`, env) | `src/config.ts`                           |
+| Max image upload size          | 30 MiB, 31457280 bytes (`UPLOAD_MAX_BYTES`, env) | `src/config.ts`                           |
 | Allowed upload types           | png, jpeg, webp (`UPLOAD_MIME_TYPES`, env)       | `src/config.ts`                           |
 | Signed upload link lifetime    | 2 h                                              | `src/services/uploads.ts`                 |
 | Input image link given to fal  | 24 h                                             | `src/services/jobs/generate.ts`           |

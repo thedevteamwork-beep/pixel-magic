@@ -51,7 +51,7 @@ export function MediaGrid({ items, pickingKey, onUploadFile, uploading, disabled
               <CloudUpload size={22} aria-hidden="true" />
             )}
             <strong>{uploading ? "Uploading…" : "Upload media"}</strong>
-            <small>JPEG, PNG or WebP, up to 20 MB</small>
+            <small>JPEG, PNG or WebP, up to 30 MB</small>
           </button>
         </>
       )}

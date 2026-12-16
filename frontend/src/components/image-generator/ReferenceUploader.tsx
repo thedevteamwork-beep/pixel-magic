@@ -88,7 +88,7 @@ export const ReferenceUploader = forwardRef<ReferenceUploadHandle, ReferenceUplo
           continue;
         }
         if (!file.size || file.size > MAX_REFERENCE_BYTES) {
-          issues.push(`${file.name}: choose a file smaller than 20 MB.`);
+          issues.push(`${file.name}: choose a file smaller than 30 MB.`);
           continue;
         }
         if ([...items, ...accepted].some((item) => item.name === file.name && item.size === file.size)) {
@@ -267,7 +267,7 @@ export const ReferenceUploader = forwardRef<ReferenceUploadHandle, ReferenceUplo
                   : editing
                     ? "Add the image you want to edit"
                     : "Drop an image, or click to add"}
-              <small>JPG, PNG, WebP · up to 20 MB each</small>
+              <small>JPG, PNG, WebP · up to 30 MB each</small>
             </span>
           </button>
         )}

@@ -87,7 +87,7 @@ export const MAX_VIDEO_PROMPT_LENGTH = 2500;
 export const MAX_SHOT_PROMPT_LENGTH = 512;
 export const DEFAULT_SHOT_DURATION = 5;
 export const MAX_SHOTS = 6;
-export const MAX_FRAME_BYTES = 20 * 1024 * 1024;
+export const MAX_FRAME_BYTES = 30 * 1024 * 1024;
 export const FRAME_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const MAX_CLIP_BYTES = 100 * 1024 * 1024;
 /** MP4 and MOV: the server reads a clip's length from them, and motion control is priced on it. */
