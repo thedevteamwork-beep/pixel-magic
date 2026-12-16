@@ -80,16 +80,3 @@ export function hasReferences(
     (options.audioAlone === true && imageUrls(input.reference_audio).length > 0)
   );
 }
-
-/** Seedance 2.0, 2.0 Fast and 2.5 take reference audio only with a reference image or video (BytePlus rejects it otherwise). */
-export function checkSeedanceAudio(
-  input: Record<string, unknown>,
-): string | undefined {
-  if (imageUrls(input.reference_audio).length === 0) return undefined;
-  if (
-    imageUrls(input.reference_images).length > 0 ||
-    imageUrls(input.reference_videos).length > 0
-  )
-    return undefined;
-  return "Add a reference image or video to use reference audio.";
-}

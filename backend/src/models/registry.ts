@@ -1,4 +1,9 @@
-import type { FieldSchema, ModelDefinition, ModelKind } from "./types.js";
+import type {
+  FieldSchema,
+  ModelDefinition,
+  ModelKind,
+  SchemaRule,
+} from "./types.js";
 import { validateModelSchema } from "./metaSchema.js";
 import { publicInput } from "./schemaGenerator.js";
 import { flux2Pro } from "./plugins/flux2Pro/index.js";
@@ -173,6 +178,8 @@ export type PublicModel = {
   logo?: string;
   credits: { min: number; max: number };
   input: Record<string, FieldSchema>;
+  /** Cross-field rules (json-logic), see schemaLogic.ts. */
+  rules: SchemaRule[];
 };
 
 /** What `GET /v1/models` shows. Never includes the fal endpoint. */
@@ -191,5 +198,6 @@ export function publicModel(
     logo: m.schema.info.logo,
     credits,
     input: publicInput(m.schema),
+    rules: m.schema.rules ?? [],
   };
 }

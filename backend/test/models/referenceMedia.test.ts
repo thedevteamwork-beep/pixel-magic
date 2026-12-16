@@ -9,6 +9,7 @@ import { seedance2FastGenerate as seedance2Fast } from "../../src/models/plugins
 import { wan25Generate as wan25 } from "../../src/models/plugins/wan25/generate/index.js";
 import { wan26Generate as wan26 } from "../../src/models/plugins/wan26/generate/index.js";
 import { wan27Generate as wan27 } from "../../src/models/plugins/wan27/generate/index.js";
+import { ruleProblem } from "../../src/models/schemaLogic.js";
 import type { ModelDefinition } from "../../src/models/types.js";
 import { FakeBytePlus } from "../fakes/byteplus.js";
 import { FakeFal } from "../fakes/fal.js";
@@ -109,18 +110,23 @@ describe("reference audio needs a visual reference (Seedance 2, 2 Fast, 2.5)", (
     ["seedance25", seedance25],
   ] as const)("%s", (_name, model) => {
     const message = "Add a reference image or video to use reference audio.";
-    expect(model.checkInput!({ reference_audio: AUD })).toBe(message);
+    const problem = (input: Record<string, unknown>) =>
+      ruleProblem(model.schema, input);
+    expect(problem({ reference_audio: AUD })).toBe(message);
     expect(
-      model.checkInput!({ reference_audio: AUD, reference_images: IMG }),
+      problem({ reference_audio: AUD, reference_images: IMG }),
     ).toBeUndefined();
     expect(
-      model.checkInput!({ reference_audio: AUD, reference_videos: VID }),
+      problem({ reference_audio: AUD, reference_videos: VID }),
     ).toBeUndefined();
-    expect(model.checkInput!({})).toBeUndefined();
+    expect(problem({})).toBeUndefined();
   });
 
   it("Flash has no such rule: audio alone is a reference", async () => {
-    expect(seedance25Flash.checkInput).toBeUndefined();
+    expect(seedance25Flash.schema.rules).toBeUndefined();
+    expect(ruleProblem(seedance25Flash.schema, { reference_audio: AUD })).toBe(
+      undefined,
+    );
     const sent = await bytePlusBody(seedance25Flash, {
       reference_audio: AUD,
       image: "https://x/start.png",
@@ -239,23 +245,27 @@ describe("wan26 reference videos", () => {
     });
   });
 
-  it("checkInput: 5 or 10 seconds, and no audio", () => {
+  it("schema rules: 5 or 10 seconds, and no audio", () => {
+    const problem = (input: Record<string, unknown>) =>
+      ruleProblem(wan26.schema, input);
+    expect(problem({ reference_videos: VID, duration: "15" })).toMatch(
+      /5 or 10 second/,
+    );
     expect(
-      wan26.checkInput!({ reference_videos: VID, duration: "15" }),
-    ).toMatch(/5 or 10 second/);
-    expect(
-      wan26.checkInput!({
+      problem({
         reference_videos: VID,
         duration: "5",
         reference_audio: AUD,
       }),
     ).toMatch(/can't be used with reference videos/);
-    expect(
-      wan26.checkInput!({ reference_videos: VID, duration: "10" }),
-    ).toBeUndefined();
-    expect(
-      wan26.checkInput!({ reference_audio: AUD, duration: "15" }),
-    ).toBeUndefined();
+    expect(problem({ reference_videos: VID, duration: "10" })).toBeUndefined();
+    expect(problem({ reference_audio: AUD, duration: "15" })).toBeUndefined();
+  });
+
+  it("hides reference audio once there are reference videos", () => {
+    expect(wan26.schema.input.reference_audio!.visible).toEqual({
+      "!==": [{ var: "category" }, "reference-to-video"],
+    });
   });
 });
 

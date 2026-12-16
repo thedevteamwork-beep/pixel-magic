@@ -25,7 +25,34 @@ export class OutputInvalidError extends Error {
 }
 
 /** One input a model accepts, described the way the public API shows it. */
-export type FieldSchema =
+export type FieldSchema = FieldBase & FieldLogic;
+
+/**
+ * A json-logic expression (https://jsonlogic.com) as plain data. It is
+ * evaluated over the input's facts: see schemaLogic.ts for the context.
+ */
+export type JsonLogic =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonLogic[]
+  | { [operator: string]: JsonLogic };
+
+/**
+ * What any input field may add. `visible` is for the studio only: the server
+ * does not reject a value in a hidden field. `requiredWhen` makes the field
+ * required while it is truthy: the server rejects a job that leaves it out.
+ */
+export type FieldLogic = {
+  visible?: JsonLogic;
+  requiredWhen?: JsonLogic;
+};
+
+/** A rule across fields. The job is invalid while `when` is truthy; `message` tells the user what to do. */
+export type SchemaRule = { when: JsonLogic; message: string };
+
+type FieldBase =
   | {
       type: "string";
       description: string;
@@ -97,6 +124,8 @@ export type ModelSchema = {
     logo?: string;
   };
   input: Record<string, FieldSchema>;
+  /** Cross-field rules, checked by the server and live in the studio. */
+  rules?: SchemaRule[];
   output: { description: string; mimeTypes: readonly string[] };
   billing: { units: SupportedUnit[] };
 };
@@ -131,7 +160,8 @@ export type ModelDefinition<O extends z.ZodObject = z.ZodObject> = {
   /** Checks a job's input against every field in `schema.input`. */
   input: z.ZodObject;
   /**
-   * A rule that spans several fields, which `input` cannot state. Returns what
+   * A rule that spans several fields which `schema.rules` cannot express (use
+   * `rules` first: the studio sees them). Returns what
    * is wrong in words the user can act on, or undefined when the input is fine.
    */
   checkInput?(input: Record<string, unknown>): string | undefined;

@@ -1,11 +1,20 @@
 import { z } from "zod";
 import { UNIT_NAMES } from "../credits/units.js";
+import { ALLOWED_OPERATORS } from "./schemaLogic.js";
 import type { ModelSchema } from "./types.js";
 
 // The allowed properties of a model schema, in the same order as types.ts.
 // Every object is strict, so a typo in a model file stops the app at startup.
 
+// A json-logic expression; fieldLogic and the rules below are checked further in validateModelSchema.
+const logic = z.json();
+const fieldLogic = {
+  visible: logic.optional(),
+  requiredWhen: logic.optional(),
+};
+
 const stringField = z.strictObject({
+  ...fieldLogic,
   type: z.literal("string"),
   description: z.string(),
   enum: z.array(z.string()).optional(),
@@ -15,6 +24,7 @@ const stringField = z.strictObject({
 });
 
 const integerField = z.strictObject({
+  ...fieldLogic,
   type: z.literal("integer"),
   description: z.string(),
   minimum: z.number(),
@@ -23,6 +33,7 @@ const integerField = z.strictObject({
 });
 
 const booleanField = z.strictObject({
+  ...fieldLogic,
   type: z.literal("boolean"),
   description: z.string(),
   default: z.boolean(),
@@ -52,6 +63,7 @@ const limits = z.strictObject({
 
 const uploadField = z
   .strictObject({
+    ...fieldLogic,
     type: z.enum(["image", "video", "audio"]),
     description: z.string(),
     required: z.boolean(),
@@ -102,9 +114,12 @@ const billing = z.strictObject({
   units: z.array(z.enum(UNIT_NAMES)).min(1),
 });
 
+const rule = z.strictObject({ when: logic, message: z.string() });
+
 const modelSchema = z.strictObject({
   info,
   input: z.record(fieldKey, field),
+  rules: z.array(rule).optional(),
   output,
   billing,
 });
@@ -148,5 +163,55 @@ export function validateModelSchema(key: string, schema: unknown): ModelSchema {
       fail(`input.${name}.default`, "must be between minimum and maximum");
     }
   }
+  // 5. every expression uses only allowed operators and names real facts
+  const names = new Set([...Object.keys(parsed.input), "category"]);
+  const checkLogic = (path: string, expression: unknown): void => {
+    const problem = logicProblem(expression, names);
+    if (problem) fail(path, problem);
+  };
+  for (const [name, f] of Object.entries(parsed.input)) {
+    if (f.visible !== undefined) checkLogic(`input.${name}.visible`, f.visible);
+    if (f.requiredWhen !== undefined) {
+      checkLogic(`input.${name}.requiredWhen`, f.requiredWhen);
+    }
+  }
+  // 6. a rule's message is not blank
+  for (const [i, r] of (parsed.rules ?? []).entries()) {
+    checkLogic(`rules.${i}.when`, r.when);
+    if (r.message.trim().length === 0) {
+      fail(`rules.${i}.message`, "must not be blank");
+    }
+  }
   return parsed;
+}
+
+const OPERATORS: readonly string[] = ALLOWED_OPERATORS;
+
+/** What is wrong with a json-logic expression, or undefined when it is fine. */
+function logicProblem(
+  expression: unknown,
+  names: ReadonlySet<string>,
+): string | undefined {
+  if (Array.isArray(expression)) {
+    for (const item of expression) {
+      const problem = logicProblem(item, names);
+      if (problem) return problem;
+    }
+    return undefined;
+  }
+  if (typeof expression !== "object" || expression === null) return undefined;
+  const entries = Object.entries(expression);
+  if (entries.length !== 1) return "an operation has exactly one operator";
+  const [operator, args] = entries[0]!;
+  if (!OPERATORS.includes(operator)) {
+    return `operator "${operator}" is not allowed`;
+  }
+  if (operator === "var") {
+    const name = Array.isArray(args) ? args[0] : args;
+    if (typeof name !== "string" || !names.has(name)) {
+      return `var must name an input field or category, got ${JSON.stringify(name)}`;
+    }
+    return undefined;
+  }
+  return logicProblem(args, names);
 }

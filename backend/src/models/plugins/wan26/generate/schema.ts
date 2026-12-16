@@ -58,14 +58,18 @@ export const schema: ModelSchema = {
       maxSeconds: 30,
       maxTotalSeconds: 30,
     }),
-    reference_audio: referenceAudioField(
-      1,
-      {
-        // Pixelbin sets no size; 15 MB is the largest audio file we take for any model.
-        maxFileBytes: 15 * 1024 * 1024,
-      },
-      "Background music or sound for the video, MP3 or WAV. Optional. Not used with reference videos.",
-    ),
+    reference_audio: {
+      ...referenceAudioField(
+        1,
+        {
+          // Pixelbin sets no size; 15 MB is the largest audio file we take for any model.
+          maxFileBytes: 15 * 1024 * 1024,
+        },
+        "Background music or sound for the video, MP3 or WAV. Optional. Not used with reference videos.",
+      ),
+      // Reference-to-video sends no audio: the studio hides this field then.
+      visible: { "!==": [{ var: "category" }, "reference-to-video"] },
+    },
     duration: {
       type: "string",
       description: "Duration of the generated video in seconds.",
@@ -85,6 +89,28 @@ export const schema: ModelSchema = {
       default: "16:9",
     },
   },
+  rules: [
+    {
+      when: {
+        and: [
+          { ">": [{ var: "reference_videos" }, 0] },
+          { "!": { in: [{ var: "duration" }, ["5", "10"]] } },
+        ],
+      },
+      message:
+        "Reference videos need a 5 or 10 second video. Choose 5 or 10 seconds, or remove the reference videos.",
+    },
+    {
+      when: {
+        and: [
+          { ">": [{ var: "reference_videos" }, 0] },
+          { ">": [{ var: "reference_audio" }, 0] },
+        ],
+      },
+      message:
+        "Reference audio can't be used with reference videos. Remove one or the other.",
+    },
+  ],
   output: {
     description: "The generated video",
     mimeTypes: ["video/mp4"],

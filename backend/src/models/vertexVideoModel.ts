@@ -97,24 +97,6 @@ export async function veoRequest(
   };
 }
 
-/**
- * Veo 3.1 makes a video from reference images only at 8 seconds, and Google
- * does not say they can be combined with a start or end frame.
- */
-export function checkVeoReferences(
-  input: Record<string, unknown>,
-): string | undefined {
-  if (imageUrls(input.reference_images).length === 0) return undefined;
-  if (String(input.duration) !== "8")
-    return "Reference images need an 8 second video. Choose 8 seconds, or remove the reference images.";
-  if (
-    imageUrls(input.image).length > 0 ||
-    imageUrls(input.end_image).length > 0
-  )
-    return "Reference images can't be used with a start or end frame. Remove one or the other.";
-  return undefined;
-}
-
 const REFERENCE_PREFIX = "vertex:veo:";
 
 /**

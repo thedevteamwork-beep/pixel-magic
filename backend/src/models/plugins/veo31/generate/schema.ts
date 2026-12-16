@@ -1,5 +1,6 @@
 import type { ModelSchema } from "../../../types.js";
 import {
+  VEO_REFERENCE_RULES,
   endImageField,
   veoReferenceImagesField,
 } from "../../../videoInputs.js";
@@ -79,6 +80,7 @@ export const schema: ModelSchema = {
       default: "4",
     },
   },
+  rules: VEO_REFERENCE_RULES,
   output: {
     description: "The generated video",
     mimeTypes: ["video/mp4"],

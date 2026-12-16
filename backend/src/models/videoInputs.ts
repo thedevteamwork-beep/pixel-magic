@@ -1,4 +1,52 @@
-import type { UploadFieldSchema, UploadLimits } from "./types.js";
+import type { SchemaRule, UploadFieldSchema, UploadLimits } from "./types.js";
+
+/**
+ * Rules several video models share (json-logic over the field counts and
+ * option values; see schemaLogic.ts). A rule fails while its `when` is truthy.
+ */
+
+/** Veo 3.1 makes a video from reference images only at 8 seconds, with no start or end frame (Google does not say they can be combined). */
+export const VEO_REFERENCE_RULES: SchemaRule[] = [
+  {
+    when: {
+      and: [
+        { ">": [{ var: "reference_images" }, 0] },
+        { "!==": [{ var: "duration" }, "8"] },
+      ],
+    },
+    message:
+      "Reference images need an 8 second video. Choose 8 seconds, or remove the reference images.",
+  },
+  {
+    when: {
+      and: [
+        { ">": [{ var: "reference_images" }, 0] },
+        {
+          or: [
+            { ">": [{ var: "image" }, 0] },
+            { ">": [{ var: "end_image" }, 0] },
+          ],
+        },
+      ],
+    },
+    message:
+      "Reference images can't be used with a start or end frame. Remove one or the other.",
+  },
+];
+
+/** Seedance 2.0, 2.0 Fast and 2.5 take reference audio only with a reference image or video (BytePlus rejects it otherwise). */
+export const SEEDANCE_AUDIO_RULES: SchemaRule[] = [
+  {
+    when: {
+      and: [
+        { ">": [{ var: "reference_audio" }, 0] },
+        { "!": [{ ">": [{ var: "reference_images" }, 0] }] },
+        { "!": [{ ">": [{ var: "reference_videos" }, 0] }] },
+      ],
+    },
+    message: "Add a reference image or video to use reference audio.",
+  },
+];
 
 /**
  * The upload fields video models share, so every model names and describes

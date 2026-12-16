@@ -12,6 +12,7 @@ import {
   uploadIdsIn,
   uploadIdsOf,
 } from "../../models/schemaGenerator.js";
+import { schemaProblem } from "../../models/schemaLogic.js";
 import type { BillingFacts, ModelDefinition } from "../../models/types.js";
 
 /**
@@ -86,7 +87,8 @@ export function estimateCredits(
   images: number;
 } {
   const input = model.input.parse(rawInput);
-  const problem = model.checkInput?.(input);
+  const problem =
+    schemaProblem(model.schema, input) ?? model.checkInput?.(input);
   if (problem) throw new AppError(422, "VALIDATION_FAILED", problem);
   const {
     imageSize,

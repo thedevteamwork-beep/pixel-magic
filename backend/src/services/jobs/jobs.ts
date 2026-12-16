@@ -25,6 +25,7 @@ import { canonicalJson, sha256Hex } from "../../lib/hash.js";
 import { fieldLabel, limitProblem } from "../../models/uploadLimits.js";
 import type { MeasuredUpload } from "../../models/uploadLimits.js";
 import { getOperation } from "../../models/registry.js";
+import { schemaProblem } from "../../models/schemaLogic.js";
 import { uploadIdsIn, uploadIdsOf } from "../../models/schemaGenerator.js";
 import { estimateCredits } from "../credits/estimate.js";
 import { DOWNLOAD_URL_TTL_SECONDS, signObjects } from "../signing.js";
@@ -110,7 +111,8 @@ export async function createJob(
   if (!model) throw new AppError(404, "NOT_FOUND", "Plugin not found");
   // Every field is checked against its rules in the operation's `schema.input`.
   const input = model.input.parse(body.input);
-  const problem = model.checkInput?.(input);
+  const problem =
+    schemaProblem(model.schema, input) ?? model.checkInput?.(input);
   if (problem) throw new AppError(422, "VALIDATION_FAILED", problem);
   const uploadIds = uploadIdsIn(model.uploads, input);
 

@@ -1,6 +1,7 @@
 import type { ModelSchema } from "../../../types.js";
 import {
   BYTEDANCE_REFERENCE_PIXELS,
+  SEEDANCE_AUDIO_RULES,
   endImageField,
   referenceAudioField,
   referenceImagesField,
@@ -135,6 +136,7 @@ export const schema: ModelSchema = {
       default: true,
     },
   },
+  rules: SEEDANCE_AUDIO_RULES,
   output: {
     description: "The generated video",
     mimeTypes: ["video/mp4"],

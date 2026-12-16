@@ -6,7 +6,7 @@ import {
   type VertexVideoOperation,
 } from "../../src/clients/vertex.js";
 import { getOperation } from "../../src/models/registry.js";
-import { checkVeoReferences } from "../../src/models/vertexVideoModel.js";
+import { ruleProblem } from "../../src/models/schemaLogic.js";
 import { FakeFal } from "../fakes/fal.js";
 import { bytePlusStubs } from "../helpers/prediction.js";
 
@@ -245,36 +245,33 @@ describe("Veo 3.1 reference images", () => {
         maxItems: 3,
         supportedContentTypes: ["image/jpeg", "image/png"],
       });
-      expect(model.checkInput).toBe(checkVeoReferences);
+      expect(model.schema.rules).toHaveLength(2);
+      expect(model.checkInput).toBeUndefined();
     }
     expect(veo3Fast.schema.input.reference_images).toBeUndefined();
   });
 
+  // The rules are in the model schema; `ruleProblem` evaluates them as the job does.
+  const problem = (input: Record<string, unknown>) =>
+    ruleProblem(veo31Fast.schema, input);
+
   it("allows references at 8 seconds with no frames, and anything without references", () => {
-    expect(
-      checkVeoReferences({ ...base, reference_images: ["a", "b"] }),
-    ).toBeUndefined();
-    expect(checkVeoReferences({ ...base, duration: "4" })).toBeUndefined();
-    expect(
-      checkVeoReferences({ ...base, duration: "4", image: "a" }),
-    ).toBeUndefined();
+    expect(problem({ ...base, reference_images: ["a", "b"] })).toBeUndefined();
+    expect(problem({ ...base, duration: "4" })).toBeUndefined();
+    expect(problem({ ...base, duration: "4", image: ["a"] })).toBeUndefined();
   });
 
   it("asks for 8 seconds when references are used", () => {
     expect(
-      checkVeoReferences({ ...base, duration: "6", reference_images: ["a"] }),
+      problem({ ...base, duration: "6", reference_images: ["a"] }),
     ).toMatch(/8 second/);
   });
 
   it("does not combine references with a start or end frame", () => {
-    for (const frame of [
-      { image: "s" },
-      { end_image: "e" },
-      { image: ["s"] },
-    ]) {
-      expect(
-        checkVeoReferences({ ...base, reference_images: ["a"], ...frame }),
-      ).toMatch(/start or end frame/);
+    for (const frame of [{ image: ["s"] }, { end_image: ["e"] }]) {
+      expect(problem({ ...base, reference_images: ["a"], ...frame })).toMatch(
+        /start or end frame/,
+      );
     }
   });
 
