@@ -217,7 +217,7 @@ export async function createJob(
   const image = model.pricedByImageSize ? firstUpload("image") : undefined;
   const clip = model.pricedByVideoLength ? firstUpload("video") : undefined;
   // The reference videos' total length and the input images' total megapixels are
-  // read only for a model that declares the unit; each file is read once (the memos).
+  // read only for a model that is priced by them; each file is read once (the memos).
   const referenceClips = model.pricedByReferenceVideoLength
     ? await Promise.all(
         allUploads("video").map(({ rule, file }) => lengthOf(file, rule)),

@@ -18,8 +18,9 @@ import type { TieredCreditMapping } from "./tieredCredits.js";
 // `images` means OUTPUT images only. Krea 2 and Flux 2 Pro price an edit (the
 // `image` fact); Flux 2 Pro also adds 0.45 credits per input megapixel.
 // Reference video: the `video` fact picks the cheaper with-video tier. The Seedance
-// models and Kling 4 also bill the video's seconds (`video_seconds`) at the same rate as the
-// output seconds, as BytePlus and fal do.
+// models and Kling 4 also bill the video's seconds at the same rate as the output
+// seconds, as BytePlus and fal do: their `billing` folds the reference video's seconds
+// into `duration`, so the one `duration` meter prices input plus output seconds.
 // Not in the sheet, so still on the earlier Pixelbin rates: fluxSchnell,
 // seedvr, veo2, veo3Fast, nanoBanana and gpt25Flare.
 // The default is the unconditional fallback tier (the other tiers cover the
@@ -750,12 +751,6 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
             rate: 14,
             round: "ceil",
           },
-          {
-            metric: "video_seconds",
-            unitSize: 1,
-            rate: 14,
-            round: "ceil",
-          },
         ],
         conditions: {
           all: [
@@ -804,12 +799,6 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         meters: [
           {
             metric: "duration",
-            unitSize: 1,
-            rate: 7,
-            round: "ceil",
-          },
-          {
-            metric: "video_seconds",
             unitSize: 1,
             rate: 7,
             round: "ceil",
@@ -866,12 +855,6 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
             rate: 3,
             round: "ceil",
           },
-          {
-            metric: "video_seconds",
-            unitSize: 1,
-            rate: 3,
-            round: "ceil",
-          },
         ],
         conditions: {
           all: [
@@ -924,12 +907,6 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
             rate: 2,
             round: "ceil",
           },
-          {
-            metric: "video_seconds",
-            unitSize: 1,
-            rate: 2,
-            round: "ceil",
-          },
         ],
         conditions: {
           all: [
@@ -968,12 +945,6 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         meters: [
           {
             metric: "duration",
-            unitSize: 1,
-            rate: 5,
-            round: "ceil",
-          },
-          {
-            metric: "video_seconds",
             unitSize: 1,
             rate: 5,
             round: "ceil",
@@ -1026,12 +997,6 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         meters: [
           {
             metric: "duration",
-            unitSize: 1,
-            rate: 2,
-            round: "ceil",
-          },
-          {
-            metric: "video_seconds",
             unitSize: 1,
             rate: 2,
             round: "ceil",
@@ -1979,7 +1944,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       },
     ],
   },
-  // A reference video is cheaper per second (sheet KLING4_*_VP). fal bills output seconds only, so no video_seconds meter.
+  // A reference video is cheaper per second (sheet KLING4_*_VP). `duration` carries input plus output seconds (see the model's billing).
   kling4_generate: {
     tiers: [
       {
@@ -1988,7 +1953,6 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         // fal: $0.141 per billable second = input + output seconds (4.15 credits, sheet 5), so both at 5.
         meters: [
           { metric: "duration", unitSize: 1, rate: 5, round: "ceil" },
-          { metric: "video_seconds", unitSize: 1, rate: 5, round: "ceil" },
         ],
         conditions: {
           all: [
@@ -2001,10 +1965,9 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         name: "720p With input video",
         priority: 2,
         // fal: $0.094 per billable second = input + output seconds (2.76 credits, sheet 3), so both at 3.
-        // Not modelled: fal bills at least 2x the output seconds, so a reference clip shorter than the output under-charges.
+        // fal bills at least 2x the output seconds: the model's billing passes duration = output + max(output, input).
         meters: [
           { metric: "duration", unitSize: 1, rate: 3, round: "ceil" },
-          { metric: "video_seconds", unitSize: 1, rate: 3, round: "ceil" },
         ],
         conditions: {
           all: [
@@ -2096,7 +2059,6 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 1,
         meters: [
           { metric: "duration", unitSize: 1, rate: 3, round: "ceil" },
-          { metric: "video_seconds", unitSize: 1, rate: 3, round: "ceil" },
         ],
         conditions: {
           all: [
@@ -2120,7 +2082,6 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 3,
         meters: [
           { metric: "duration", unitSize: 1, rate: 1, round: "ceil" },
-          { metric: "video_seconds", unitSize: 1, rate: 1, round: "ceil" },
         ],
         conditions: {
           all: [
@@ -2144,7 +2105,6 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 1,
         meters: [
           { metric: "duration", unitSize: 1, rate: 3, round: "ceil" },
-          { metric: "video_seconds", unitSize: 1, rate: 3, round: "ceil" },
         ],
         conditions: {
           all: [

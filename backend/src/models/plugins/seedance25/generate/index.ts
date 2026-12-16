@@ -24,12 +24,17 @@ export const seedance25Generate = defineBytePlusVideoModel({
   }),
   // Reference audio needs a reference image or video.
   checkInput: checkSeedanceAudio,
-  // As Pixelbin bills it: a reference video makes it cheaper per second, and its seconds are billed too (`video_seconds`).
-  billing: ({ options, uploads }) => ({
-    ...options,
-    image: (uploads.image ?? 0) + (uploads.reference_images ?? 0) > 0,
-    output_resolution: String(options.resolution ?? "720p"),
-    video: (uploads.reference_videos ?? 0) > 0,
-    duration: Number(options.duration),
-  }),
+  // As Pixelbin bills it: a reference video picks the cheaper tier (`video`), and BytePlus bills input plus output seconds, so `duration` carries the sum.
+  pricedByReferenceVideoLength: true,
+  billing: ({ options, uploads, referenceVideoSeconds }) => {
+    const video = (uploads.reference_videos ?? 0) > 0;
+    return {
+      ...options,
+      image: (uploads.image ?? 0) + (uploads.reference_images ?? 0) > 0,
+      output_resolution: String(options.resolution ?? "720p"),
+      video,
+      duration:
+        Number(options.duration) + (video ? (referenceVideoSeconds ?? 0) : 0),
+    };
+  },
 });

@@ -147,8 +147,7 @@ export type ModelDefinition<O extends z.ZodObject = z.ZodObject> = {
    * `image`. `uploadCount` counts every upload, in every field; `uploads`
    * counts them field by field (left out means `{}`). A model priced by its
    * input's size also gets `imageSize`, and one priced by its input clip's
-   * length gets `videoSeconds`. A model that declares the unit `video_seconds`
-   * gets `referenceVideoSeconds` (the total of its videos), one with
+   * length gets `videoSeconds`. A model priced by its reference videos gets `referenceVideoSeconds` (the total of its videos), one with
    * `input_megapixels` gets `inputMegapixels`, and `inputImages` replaces the
    * count of input images that `input_images` would otherwise read from
    * `uploads` (an estimate's stand-in; a job never sets it).
@@ -174,9 +173,10 @@ export type ModelDefinition<O extends z.ZodObject = z.ZodObject> = {
    */
   pricedByVideoLength: boolean;
   /**
-   * Declares the unit `video_seconds`: priced by the total length of its
-   * reference videos (every upload in its video fields). Job creation
-   * measures each file in storage; an estimate is given the total.
+   * Priced by the total length of its reference videos (every upload in its
+   * video fields): set by the model's `pricedByReferenceVideoLength` flag, which
+   * folds the seconds into `duration` in its `billing`.
+   * Job creation measures each file in storage; an estimate is given the total.
    */
   pricedByReferenceVideoLength: boolean;
   /**

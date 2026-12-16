@@ -22,7 +22,7 @@ import type { BillingFacts, ModelDefinition } from "../../models/types.js";
 export type JobMeasures = {
   imageSize?: ImageSize;
   videoSeconds?: number;
-  /** Total seconds of the reference videos, for a model with the unit `video_seconds`. */
+  /** Total seconds of the reference videos, for a model priced by them (`pricedByReferenceVideoLength`). */
   referenceVideoSeconds?: number;
   /** Total megapixels of the input images, for a model with the unit `input_megapixels`. */
   inputMegapixels?: number;

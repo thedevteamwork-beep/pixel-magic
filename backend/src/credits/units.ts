@@ -6,8 +6,6 @@ export const SUPPORTED_UNITS = {
   images: { label: "images" },
   /** The images the job uploads, summed over the model's image fields. Counted from the job, never taken from the client. */
   input_images: { label: "input images" },
-  /** The total length of the job's reference videos, in seconds. Measured in storage at job creation, never taken from the client. */
-  video_seconds: { label: "input video seconds" },
   /** The total megapixels of the job's input images. Measured from their headers at job creation, never taken from the client. */
   input_megapixels: { label: "input megapixels" },
 } as const;

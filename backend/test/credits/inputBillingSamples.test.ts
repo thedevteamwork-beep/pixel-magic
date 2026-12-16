@@ -15,7 +15,6 @@ describe.each([
   ["seedance25", "video"],
   ["seedance25Flash", "video"],
   ["kling4", "video"],
-  ["kling4", "video_seconds"],
   ["seedream55", "input_images"],
   ["seedream5Pro", "input_images"],
   ["grokImagineImage", "input_images"],
@@ -46,3 +45,26 @@ describe.each([
     }
   });
 });
+
+// The with-video tiers price `duration` = output + reference-video seconds, so the samples must carry a nonzero clip length.
+describe.each(["seedance2", "seedance2Fast", "seedance25", "seedance25Flash", "kling4"])(
+  "%s with-video samples fold the clip's seconds into duration",
+  (plugin) => {
+    const model = getOperation(plugin, "generate")!;
+    const samples = billingSamples(model);
+
+    it("measures reference videos for the samples", () => {
+      expect(model.pricedByReferenceVideoLength).toBe(true);
+    });
+
+    it("has with-video samples whose duration exceeds any output length", () => {
+      const withVideo = samples.filter((s) => s.video === true);
+      const without = samples.filter((s) => s.video === false);
+      expect(withVideo.length).toBeGreaterThan(0);
+      const maxOutput = Math.max(...without.map((s) => Number(s.duration)));
+      expect(
+        Math.max(...withVideo.map((s) => Number(s.duration))),
+      ).toBeGreaterThan(maxOutput);
+    });
+  },
+);

@@ -21,12 +21,17 @@ export const seedance2FastGenerate = defineBytePlusVideoModel({
   }),
   // Reference audio needs a reference image or video.
   checkInput: checkSeedanceAudio,
-  // Billed like seedance2: a reference video makes it cheaper per second, and its seconds are billed too (`video_seconds`).
-  billing: ({ options, uploads }) => ({
-    ...options,
-    image: (uploads.image ?? 0) + (uploads.reference_images ?? 0) > 0,
-    output_resolution: String(options.resolution),
-    video: (uploads.reference_videos ?? 0) > 0,
-    duration: Number(options.duration),
-  }),
+  // Billed like seedance2: a reference video picks the cheaper tier (`video`), and `duration` carries input plus output seconds.
+  pricedByReferenceVideoLength: true,
+  billing: ({ options, uploads, referenceVideoSeconds }) => {
+    const video = (uploads.reference_videos ?? 0) > 0;
+    return {
+      ...options,
+      image: (uploads.image ?? 0) + (uploads.reference_images ?? 0) > 0,
+      output_resolution: String(options.resolution),
+      video,
+      duration:
+        Number(options.duration) + (video ? (referenceVideoSeconds ?? 0) : 0),
+    };
+  },
 });

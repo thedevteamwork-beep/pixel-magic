@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { modelBase } from "../../../src/models/modelBase.js";
+import {
+  modelBase,
+  type ModelBaseConfig,
+} from "../../../src/models/modelBase.js";
 import type {
   FieldSchema,
   ModelDefinition,
@@ -25,6 +28,7 @@ const upload = (
 function fixture(
   units: ModelSchema["billing"]["units"],
   input: Record<string, FieldSchema>,
+  extra: Partial<ModelBaseConfig> = {},
 ): ModelDefinition {
   const schema: ModelSchema = {
     info: {
@@ -44,14 +48,31 @@ function fixture(
   // The prediction methods are never reached: only creation and pricing run.
   return {
     ...flux,
-    ...modelBase({ plugin: "refs", operation: "generate", schema }, 30),
+    ...modelBase(
+      { plugin: "refs", operation: "generate", schema, ...extra },
+      30,
+    ),
   };
 }
 
-const priced = fixture(["input_images", "video_seconds", "input_megapixels"], {
-  reference_images: upload("image", ["image/png"]),
-  reference_videos: upload("video", ["video/mp4"]),
-});
+// Like Seedance and Kling 4: the model measures its reference videos and folds their seconds into `duration` (no output seconds here).
+const foldSeconds: Partial<ModelBaseConfig> = {
+  pricedByReferenceVideoLength: true,
+  billing: ({ options, uploads, referenceVideoSeconds }) => ({
+    ...options,
+    duration:
+      (uploads.reference_videos ?? 0) > 0 ? (referenceVideoSeconds ?? 0) : 0,
+  }),
+};
+
+const priced = fixture(
+  ["input_images", "duration", "input_megapixels"],
+  {
+    reference_images: upload("image", ["image/png"]),
+    reference_videos: upload("video", ["video/mp4"]),
+  },
+  foldSeconds,
+);
 // Declares only input_images: counting needs no reads.
 const countedOnly = fixture(["input_images"], {
   reference_images: upload("image", ["image/png"]),
@@ -65,9 +86,13 @@ const audioModel = fixture(["input_images"], {
   }),
 });
 // A video field that allows longer than the 30 s default.
-const longVideo = fixture(["video_seconds"], {
-  reference_videos: upload("video", ["video/mp4"], { maxSeconds: 60 }),
-});
+const longVideo = fixture(
+  ["duration"],
+  {
+    reference_videos: upload("video", ["video/mp4"], { maxSeconds: 60 }),
+  },
+  foldSeconds,
+);
 
 const fixtures: Record<string, ModelDefinition> = {
   refsPriced: { ...priced, plugin: "refsPriced" },
@@ -115,9 +140,9 @@ function mp4(seconds: number): Buffer {
   return Buffer.concat([Buffer.from("....ftypisom"), head, body]);
 }
 
-// base 1 + 2 per input image + 1 per reference video second + 1 per input megapixel
+// base 1 + 2 per input image + 1 per second (the reference videos' seconds, folded into `duration`) + 1 per input megapixel
 // Every fixture shares the key refs_generate; its entry meters the units it declares.
-const RATES = { input_images: 2, video_seconds: 1, input_megapixels: 1 };
+const RATES = { input_images: 2, duration: 1, input_megapixels: 1 };
 const mappingFor = (model: ModelDefinition): TieredCreditMapping => ({
   refs_generate: {
     tiers: [
@@ -204,7 +229,7 @@ describe("createJob: billing on the job's own uploads", () => {
     expect(reads()).toHaveLength(2);
   });
 
-  it("a model that declares only input_images reads nothing", async () => {
+  it("a model without the reference-video flag reads nothing", async () => {
     const a = await put(mp4(5), "video/mp4");
     const i1 = await put(pngHeader(1000, 1000), "image/png");
     const res = await run("refsCounted", {

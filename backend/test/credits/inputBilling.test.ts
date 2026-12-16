@@ -96,15 +96,18 @@ describe("Kling 4 with a reference video bills input + output seconds", () => {
     );
   });
 
-  it("known gap: fal bills at least 2x the output seconds, we do not", () => {
-    // A 1 s clip and a 5 s output: fal bills max(1 + 5, 2 x 5) = 10 s, we charge 6 s.
-    expect(
-      credits(
-        kling4,
-        { resolution: "720p", duration: "5", reference_videos: ids(1) },
-        { referenceVideoSeconds: 1 },
-      ),
-    ).toBe(3 * 6);
+  it("fal bills at least 2x the output seconds, and so do we", () => {
+    // A 1 s clip and a 5 s output: fal bills max(1 + 5, 2 x 5) = 10 s, and `duration` is 5 + max(5, 1) = 10.
+    const short = {
+      resolution: "720p",
+      duration: "5",
+      reference_videos: ids(1),
+    };
+    expect(credits(kling4, short, { referenceVideoSeconds: 1 })).toBe(3 * 10);
+    // A clip as long as the output sits exactly on the floor.
+    expect(credits(kling4, short, { referenceVideoSeconds: 5 })).toBe(3 * 10);
+    // Past the floor it is input + output again: 5 + 8 = 13 s.
+    expect(credits(kling4, short, { referenceVideoSeconds: 8 })).toBe(3 * 13);
   });
 });
 

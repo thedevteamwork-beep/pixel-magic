@@ -66,12 +66,18 @@ export const kling4Generate = defineFalModel({
     };
   },
   output: "video",
-  // A reference video makes it cheaper per second, but fal bills the video's seconds too (the `video_seconds` unit).
-  billing: ({ options, uploads }) => ({
-    ...options,
-    image: (uploads.image ?? 0) + (uploads.reference_images ?? 0) > 0,
-    video: (uploads.reference_videos ?? 0) > 0,
-    output_resolution: String(options.resolution),
-    duration: Number(options.duration),
-  }),
+  // A reference video picks the cheaper tier (`video`). fal bills input plus output seconds, but at
+  // least twice the output seconds, so `duration` carries output + max(output, input).
+  pricedByReferenceVideoLength: true,
+  billing: ({ options, uploads, referenceVideoSeconds }) => {
+    const video = (uploads.reference_videos ?? 0) > 0;
+    const output = Number(options.duration);
+    return {
+      ...options,
+      image: (uploads.image ?? 0) + (uploads.reference_images ?? 0) > 0,
+      video,
+      output_resolution: String(options.resolution),
+      duration: output + (video ? Math.max(output, referenceVideoSeconds ?? 0) : 0),
+    };
+  },
 });

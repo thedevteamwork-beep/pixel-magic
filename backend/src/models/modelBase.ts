@@ -20,6 +20,8 @@ export type BillingInput = {
   imageSize?: ImageSize;
   /** The input clip's length in seconds, for a model with `pricedByVideoLength`. */
   videoSeconds?: number;
+  /** The total seconds of the job's reference videos, for a model with `pricedByReferenceVideoLength`. Server-measured. */
+  referenceVideoSeconds?: number;
 };
 
 /** What every model states, whichever provider runs it. */
@@ -33,14 +35,21 @@ export type ModelBaseConfig = {
    * `image` (whether any image field has an upload; videos and audio do not
    * count). Add `images` or `duration` for the metered units, and rename
    * facts the mapping names differently. The units `input_images`,
-   * `video_seconds` and `input_megapixels` are added for you when the schema's
-   * `billing.units` declares them, so a billing function never sets them.
+   * `input_megapixels` are added for you when the schema's `billing.units`
+   * declares them, so a billing function never sets them.
+   * A model with `pricedByReferenceVideoLength` gets `referenceVideoSeconds`
+   * and folds it into `duration` itself.
    */
   billing?: (p: BillingInput) => BillingFacts;
   /** Priced by the input clip's length (see ModelDefinition). */
   pricedByVideoLength?: boolean;
   /** Priced by the input image's size (see ModelDefinition). */
   pricedByImageSize?: boolean;
+  /**
+   * Billed for the seconds of its reference videos (see ModelDefinition). The
+   * server measures them and `billing` gets them as `referenceVideoSeconds`.
+   */
+  pricedByReferenceVideoLength?: boolean;
   /**
    * The mapping prices one image and a job asking for several pays for each:
    * the option holding the count (e.g. "num_images"). Its value must be in the
@@ -120,15 +129,13 @@ export function modelBase(
           uploads: counts,
           imageSize,
           videoSeconds,
+          referenceVideoSeconds,
         }),
       };
       // The new units are added from what the job is, after the model's own
       // facts, so a model only declares them.
       if (units.includes("input_images")) {
         facts.input_images = inputImages ?? countOf("image", counts);
-      }
-      if (units.includes("video_seconds")) {
-        facts.video_seconds = referenceVideoSeconds ?? 0;
       }
       if (units.includes("input_megapixels")) {
         facts.input_megapixels = inputMegapixels ?? 0;
@@ -137,7 +144,7 @@ export function modelBase(
     },
     pricedByImageSize: config.pricedByImageSize ?? false,
     pricedByVideoLength: config.pricedByVideoLength ?? false,
-    pricedByReferenceVideoLength: units.includes("video_seconds"),
+    pricedByReferenceVideoLength: config.pricedByReferenceVideoLength ?? false,
     pricedByInputMegapixels: units.includes("input_megapixels"),
     priceMultiplier: (facts) => {
       if (!pricePerImage) return 1;

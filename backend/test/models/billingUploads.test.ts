@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { modelBase } from "../../src/models/modelBase.js";
+import type { ModelBaseConfig } from "../../src/models/modelBase.js";
 import type { ModelSchema } from "../../src/models/types.js";
 import { SUPPORTED_UNITS } from "../../src/credits/units.js";
 import { totalMegapixels } from "../../src/lib/imageSize.js";
@@ -40,16 +41,32 @@ function schemaWith(units: ModelSchema["billing"]["units"]): ModelSchema {
   };
 }
 
-const base = (units: ModelSchema["billing"]["units"], billing?: never) =>
+const base = (
+  units: ModelSchema["billing"]["units"],
+  extra: Partial<ModelBaseConfig> = {},
+) =>
   modelBase(
     {
       plugin: "refs",
       operation: "generate",
       schema: schemaWith(units),
-      billing,
+      ...extra,
     },
     30,
   );
+
+// How the Seedance models and Kling 4 fold the reference video's seconds into `duration`.
+const foldedDuration: Partial<ModelBaseConfig> = {
+  pricedByReferenceVideoLength: true,
+  billing: ({ options, uploads, referenceVideoSeconds }) => {
+    const video = (uploads.reference_videos ?? 0) > 0;
+    return {
+      ...options,
+      video,
+      duration: 5 + (video ? (referenceVideoSeconds ?? 0) : 0),
+    };
+  },
+};
 
 const args = { options: {}, uploadCount: 0 };
 
@@ -92,7 +109,6 @@ describe("units added for a model that declares them", () => {
       inputMegapixels: 2,
     });
     expect(facts).not.toHaveProperty("input_images");
-    expect(facts).not.toHaveProperty("video_seconds");
     expect(facts).not.toHaveProperty("input_megapixels");
   });
 
@@ -118,25 +134,39 @@ describe("units added for a model that declares them", () => {
     ).toMatchObject({ input_images: 5 });
   });
 
-  it("video_seconds and input_megapixels carry the measures, 0 when none", () => {
-    const model = base(["video_seconds", "input_megapixels"]);
+  it("input_megapixels carries the measure, 0 when none", () => {
+    const model = base(["input_megapixels"]);
+    expect(
+      model.billingInputs({ ...args, inputMegapixels: 2.5 }),
+    ).toMatchObject({ input_megapixels: 2.5 });
+    expect(model.billingInputs(args)).toMatchObject({ input_megapixels: 0 });
+  });
+
+  it("a model priced by its reference videos folds their seconds into duration", () => {
+    const model = base(["duration"], foldedDuration);
     expect(
       model.billingInputs({
         ...args,
-        referenceVideoSeconds: 12,
-        inputMegapixels: 2.5,
+        uploads: { reference_videos: 1 },
+        referenceVideoSeconds: 10,
       }),
-    ).toMatchObject({ video_seconds: 12, input_megapixels: 2.5 });
-    expect(model.billingInputs(args)).toMatchObject({
-      video_seconds: 0,
-      input_megapixels: 0,
+    ).toMatchObject({ duration: 15, video: true });
+    expect(model.billingInputs({ ...args, uploads: {} })).toMatchObject({
+      duration: 5,
+      video: false,
     });
+    // Seconds given without a reference video are not billed.
+    expect(
+      model.billingInputs({ ...args, uploads: {}, referenceVideoSeconds: 10 }),
+    ).toMatchObject({ duration: 5, video: false });
   });
 
-  it("sets the flags only for the units that need a measurement", () => {
+  it("sets the flags only for the models that need a measurement", () => {
     expect(base(["images"]).pricedByReferenceVideoLength).toBe(false);
     expect(base(["images"]).pricedByInputMegapixels).toBe(false);
-    expect(base(["video_seconds"]).pricedByReferenceVideoLength).toBe(true);
+    expect(base(["duration"], foldedDuration).pricedByReferenceVideoLength).toBe(
+      true,
+    );
     expect(base(["input_megapixels"]).pricedByInputMegapixels).toBe(true);
     // input_images is counted from the upload ids: nothing is read.
     expect(base(["input_images"]).pricedByInputMegapixels).toBe(false);
@@ -148,19 +178,18 @@ describe("units added for a model that declares them", () => {
         "duration",
         "images",
         "input_images",
-        "video_seconds",
         "input_megapixels",
       ]),
     );
+    expect(Object.keys(SUPPORTED_UNITS)).not.toContain("video_seconds");
   });
 });
 
 describe("estimateCredits with the new units", () => {
-  const model = base([
-    "input_images",
-    "video_seconds",
-    "input_megapixels",
-  ]) as unknown as ModelDefinition;
+  const model = base(
+    ["input_images", "duration", "input_megapixels"],
+    foldedDuration,
+  ) as unknown as ModelDefinition;
   const mapping = validateCreditMapping(
     {
       refs_generate: {
@@ -171,7 +200,7 @@ describe("estimateCredits with the new units", () => {
             credits: 1,
             meters: [
               { metric: "input_images", unitSize: 1, rate: 2, round: "ceil" },
-              { metric: "video_seconds", unitSize: 1, rate: 1, round: "ceil" },
+              { metric: "duration", unitSize: 1, rate: 1, round: "ceil" },
               {
                 metric: "input_megapixels",
                 unitSize: 1,
@@ -199,11 +228,11 @@ describe("estimateCredits with the new units", () => {
       referenceVideoSeconds: 12.2,
       inputMegapixels: 1.1,
     });
-    // 1 base + 2 images x 2 + ceil(12.2) + ceil(1.1)
-    expect(priced.creditsPerJob).toBe(1 + 4 + 13 + 2);
+    // 1 base + 2 images x 2 + ceil(5 + 12.2) + ceil(1.1)
+    expect(priced.creditsPerJob).toBe(1 + 4 + 18 + 2);
     expect(priced.breakdown.map((b) => b.unit)).toEqual([
       "input_images",
-      "video_seconds",
+      "duration",
       "input_megapixels",
     ]);
   });
