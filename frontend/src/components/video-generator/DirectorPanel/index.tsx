@@ -88,7 +88,7 @@ export function DirectorPanel(props: DirectorPanelProps) {
   const promptOptional = mode === "image" || mode === "motion";
   const sound = settings.audio && model.audio;
   const msOn = Boolean(props.multiShotEnabled && props.shots && props.shots.length >= 1);
-  const activeShot = msOn ? props.shots![(props.activeShotIndex ?? 0)] : undefined;
+  const activeShot = msOn ? props.shots![props.activeShotIndex ?? 0] : undefined;
   const promptValue = msOn && activeShot ? activeShot.prompt : settings.prompt;
   const limit = msOn ? MAX_SHOT_PROMPT_LENGTH : promptLimit(model);
   const blockers = props.blockers ?? [];
@@ -161,7 +161,9 @@ export function DirectorPanel(props: DirectorPanelProps) {
               value={promptValue}
               maxLength={limit}
               rows={4}
-              placeholder={msOn ? `Describe what happens in shot ${(props.activeShotIndex ?? 0) + 1}…` : placeholders[mode]}
+              placeholder={
+                msOn ? `Describe what happens in shot ${(props.activeShotIndex ?? 0) + 1}…` : placeholders[mode]
+              }
               aria-invalid={Boolean(error)}
               aria-describedby={error ? `${id}-error` : undefined}
               onChange={(event) => {
@@ -243,7 +245,9 @@ export function DirectorPanel(props: DirectorPanelProps) {
             model={model}
             value={settings.duration}
             onChange={(value) => onChange({ duration: value })}
-            lockedTo={msOn ? shotsTotalDuration(props.shots!) : panel === "motion" && inputs.clip ? duration : undefined}
+            lockedTo={
+              msOn ? shotsTotalDuration(props.shots!) : panel === "motion" && inputs.clip ? duration : undefined
+            }
           />
           {model.aspectRatios.length > 0 && (
             <ChoiceTile

@@ -255,7 +255,8 @@ function KeptNote({ label }: { label: string }) {
     <p className={styles.note}>
       <Info size={13} aria-hidden="true" />
       <span>
-        Your {label} stay here but aren’t sent with these settings. They’re sent again when the settings allow it.
+        Files in {label} are kept here but aren’t sent with these settings. They’re sent again when the settings allow
+        it.
       </span>
     </p>
   );
@@ -333,12 +334,7 @@ export function InputsSection({
     const keptReferences = panels.includes("reference") ? referenceCount : 0;
     return (
       <section className={styles.section} aria-label="Frames">
-        <Header
-          title="Frames"
-          tabs={tabs}
-          onClear={onClear}
-          canClear={Boolean(start || (model.endFrame && end))}
-        />
+        <Header title="Frames" tabs={tabs} onClear={onClear} canClear={Boolean(start || (model.endFrame && end))} />
         <div className={styles.pair} data-single={!model.endFrame}>
           <DropSlot
             title="Start image"
@@ -438,53 +434,53 @@ export function InputsSection({
         />
         {model.maxReferences > 0 && (
           <>
-        <div className={styles.grid}>
-          {references.map((reference, index) => (
-            <div key={reference.id} className={styles.thumb} data-unused={index >= model.maxReferences}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={reference.url} alt={`Reference ${index + 1}: ${reference.name}`} />
-              <span className={styles.index}>{index + 1}</span>
-              <button
-                type="button"
-                className={styles.remove}
-                onClick={() => onRemove("reference", reference.id)}
-                aria-label={`Remove reference ${index + 1}`}
-              >
-                <X size={12} aria-hidden="true" />
-              </button>
+            <div className={styles.grid}>
+              {references.map((reference, index) => (
+                <div key={reference.id} className={styles.thumb} data-unused={index >= model.maxReferences}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={reference.url} alt={`Reference ${index + 1}: ${reference.name}`} />
+                  <span className={styles.index}>{index + 1}</span>
+                  <button
+                    type="button"
+                    className={styles.remove}
+                    onClick={() => onRemove("reference", reference.id)}
+                    aria-label={`Remove reference ${index + 1}`}
+                  >
+                    <X size={12} aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+              {references.length < model.maxReferences && (
+                <DropSlot
+                  compact
+                  title="Add"
+                  label="reference images"
+                  accept={imageTypes}
+                  multiple
+                  busy={busy === "reference"}
+                  onFiles={(files) => onFiles("reference", files)}
+                />
+              )}
             </div>
-          ))}
-          {references.length < model.maxReferences && (
-            <DropSlot
-              compact
-              title="Add"
-              label="reference images"
-              accept={imageTypes}
-              multiple
-              busy={busy === "reference"}
-              onFiles={(files) => onFiles("reference", files)}
-            />
-          )}
-        </div>
-        {references.length === 0 ? (
-          <p className={styles.hint}>
-            <ImagePlus size={12} aria-hidden="true" />
-            Add people, products, places or a style. Refer to them in your prompt as image 1, image 2…
-          </p>
-        ) : over > 0 ? (
-          <p className={styles.note}>
-            <Info size={13} aria-hidden="true" />
-            <span>
-              {model.name} uses up to {model.maxReferences}. The last {over === 1 ? "one is" : `${over} are`} dimmed and
-              won’t be sent.
-            </span>
-          </p>
-        ) : (
-          <p className={styles.hint}>
-            <Info size={12} aria-hidden="true" />
-            Mention them in your prompt, e.g. “the person in image 1 holds the bottle from image 2”.
-          </p>
-        )}
+            {references.length === 0 ? (
+              <p className={styles.hint}>
+                <ImagePlus size={12} aria-hidden="true" />
+                Add people, products, places or a style. Refer to them in your prompt as image 1, image 2…
+              </p>
+            ) : over > 0 ? (
+              <p className={styles.note}>
+                <Info size={13} aria-hidden="true" />
+                <span>
+                  {model.name} uses up to {model.maxReferences}. The last {over === 1 ? "one is" : `${over} are`} dimmed
+                  and won’t be sent.
+                </span>
+              </p>
+            ) : (
+              <p className={styles.hint}>
+                <Info size={12} aria-hidden="true" />
+                Mention them in your prompt, e.g. “the person in image 1 holds the bottle from image 2”.
+              </p>
+            )}
           </>
         )}
         {!hidden.includes(VIDEO_FIELDS.referenceVideos) && (
@@ -519,7 +515,10 @@ export function InputsSection({
         {referenceAudio.length > 0 && references.length + referenceVideos.length === 0 && model.maxReferences > 0 && (
           <p className={styles.note}>
             <Info size={13} aria-hidden="true" />
-            <span>Audio usually needs a reference image{model.referenceVideos ? " or video" : ""} with it. Add one if Generate asks for it.</span>
+            <span>
+              Audio usually needs a reference image{model.referenceVideos ? " or video" : ""} with it. Add one if
+              Generate asks for it.
+            </span>
           </p>
         )}
         {keptFrames > 0 && (
