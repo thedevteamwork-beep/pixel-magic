@@ -1,4 +1,6 @@
+import { typeIssue } from "@/lib/generate/uploadLimits";
 import {
+  AUDIO_MIME_TYPES,
   CLIP_MIME_TYPES,
   FRAME_MIME_TYPES,
   MAX_CLIP_BYTES,
@@ -6,7 +8,7 @@ import {
   MAX_FRAME_BYTES,
   MIN_CLIP_SECONDS,
 } from "@/components/video-generator/constants";
-import type { FrameImage, MotionClip } from "@/types/video-generator";
+import type { AudioClip, FrameImage, MotionClip } from "@/types/video-generator";
 
 export class FrameError extends Error {}
 
@@ -106,6 +108,53 @@ export async function captureLastFrame(url: string, name: string): Promise<Frame
     video.removeAttribute("src");
     video.load();
   }
+}
+
+/**
+ * Read a local reference clip's length and shape. Its type must be one the model takes (`types`); size and length
+ * are left to the model's limits (`checkNewFile`). The object URL is owned by the caller.
+ */
+export async function loadReferenceClip(file: File, types: readonly string[] = CLIP_MIME_TYPES): Promise<MotionClip> {
+  const issue = typeIssue(file.name, file.type, types);
+  if (issue) throw new FrameError(issue);
+  if (!file.size) throw new FrameError(`${file.name} is empty. Choose another clip.`);
+  const url = URL.createObjectURL(file);
+  try {
+    const meta = await new Promise<{ duration: number; width: number; height: number }>((resolve, reject) => {
+      const video = document.createElement("video");
+      video.preload = "metadata";
+      video.muted = true;
+      video.onloadedmetadata = () =>
+        resolve({ duration: video.duration, width: video.videoWidth, height: video.videoHeight });
+      video.onerror = () => reject(new FrameError("Unreadable clip"));
+      video.src = url;
+    });
+    if (!Number.isFinite(meta.duration) || !meta.width) throw new FrameError("Unreadable clip");
+    return { id: crypto.randomUUID(), url, name: file.name, mimeType: file.type, size: file.size, ...meta };
+  } catch {
+    URL.revokeObjectURL(url);
+    throw new FrameError(`${file.name} couldn’t be opened. Try another clip.`);
+  }
+}
+
+/**
+ * Read a local sound file (MP3 or WAV). The length comes from the browser; when it can't be read the file is
+ * still added with `duration` 0 and the length checks are skipped, because the server measures the real length
+ * and says so if it breaks a limit. The object URL is owned by the caller.
+ */
+export async function loadAudioFile(file: File, types: readonly string[] = AUDIO_MIME_TYPES): Promise<AudioClip> {
+  const issue = typeIssue(file.name, file.type, types);
+  if (issue) throw new FrameError(issue);
+  if (!file.size) throw new FrameError(`${file.name} is empty. Choose another audio file.`);
+  const url = URL.createObjectURL(file);
+  const duration = await new Promise<number>((resolve) => {
+    const audio = document.createElement("audio");
+    audio.preload = "metadata";
+    audio.onloadedmetadata = () => resolve(Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0);
+    audio.onerror = () => resolve(0);
+    audio.src = url;
+  });
+  return { id: crypto.randomUUID(), url, name: file.name, mimeType: file.type, size: file.size, duration };
 }
 
 /** Read a local motion clip's length and shape. The object URL is owned by the caller. */

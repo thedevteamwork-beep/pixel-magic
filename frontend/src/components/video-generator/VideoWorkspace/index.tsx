@@ -17,14 +17,23 @@ import { useSignedIn } from "@/lib/auth/useSignedIn";
 import { isSessionEnded, messageForError, OUT_OF_CREDITS_MESSAGE } from "@/lib/generate/messages";
 import { isActiveJob } from "@/lib/image-generator/results";
 import { useIncomingImage } from "@/lib/handoff/useIncomingImage";
-import { checkNewFile, limitIssues, skippedNote } from "@/lib/generate/uploadLimits";
-import { jobToVideoResults, modeOfJob, uploadLimitsOf, VIDEO_FIELDS } from "@/lib/video-generator/models";
+import { checkNewFile, skippedNote, typeIssue, type UploadKind, type UploadLimits } from "@/lib/generate/uploadLimits";
+import {
+  hasStandaloneAudio,
+  jobToVideoResults,
+  modeOfJob,
+  uploadLimitsOf,
+  VIDEO_FIELDS,
+} from "@/lib/video-generator/models";
+import { localFile, missingUpload, promptIssue, uploadIssues } from "@/lib/video-generator/validate";
 import { listVideoProjects, settingsFromProject, uploadFieldsFromProject } from "@/lib/video-generator/projects";
 import {
   captureLastFrame,
   FrameError,
+  loadAudioFile,
   loadClipFile,
   loadFrameFile,
+  loadReferenceClip,
   loadSampleFrame,
 } from "@/lib/video-generator/frames";
 import {
@@ -38,7 +47,9 @@ import {
   unusedInputs,
 } from "@/lib/video-generator/settings";
 import type {
+  AudioClip,
   FrameImage,
+  MotionClip,
   RenderJob,
   VideoInputs,
   VideoMode,
@@ -91,11 +102,18 @@ type OpenIdea = { project: ProjectView; filesKey: string };
 type RowSize = "s" | "m" | "l";
 const rowHeights: Record<RowSize, string> = { s: "190px", m: "280px", l: "400px" };
 const MAX_ITEMS = 60;
-const emptyInputs: VideoInputs = { start: null, end: null, references: [], clip: null };
+const emptyInputs: VideoInputs = {
+  start: null,
+  end: null,
+  references: [],
+  clip: null,
+  referenceVideos: [],
+  referenceAudio: [],
+};
 /** What a model needs besides the prompt, for "Switched to X, which takes …". */
 const takes: Record<VideoMode, string> = {
   image: "a start image",
-  reference: "reference images",
+  reference: "reference images or videos",
   motion: "a motion clip",
   text: "a prompt alone",
 };
@@ -129,6 +147,49 @@ function initialSettings(
     },
     model,
   ).settings;
+}
+
+/**
+ * Adds files to a measured list (reference videos, audio) one by one: each is read, then checked against the
+ * model's limits as the new file alone, and the set for totals. Returns what was added and one plain message
+ * for everything left out. Files over a combined limit are named in a single note.
+ */
+async function addMeasured<T extends { id: string; url: string; name: string; size: number; duration: number }>(p: {
+  files: readonly File[];
+  kept: readonly T[];
+  max: number;
+  limits: UploadLimits | undefined;
+  label: string;
+  noun: string;
+  kind: UploadKind;
+  modelName: string;
+  load: (file: File) => Promise<T>;
+  track: (item: T) => T;
+}): Promise<{ added: T[]; issue: string }> {
+  const room = Math.max(0, p.max - p.kept.length);
+  const issues: string[] = [];
+  if (room === 0) issues.push(`${p.modelName} takes up to ${p.max} ${p.noun}. Remove one to add another.`);
+  else if (p.files.length > room) issues.push(`Only ${room} more ${room === 1 ? "file fits" : "files fit"}.`);
+  const added: T[] = [];
+  const skipped: { name: string; limit: string }[] = [];
+  const attempted = Math.min(p.files.length, room);
+  for (const file of p.files.slice(0, room)) {
+    try {
+      const loaded = await p.load(file);
+      const check = checkNewFile(p.label, p.limits, [...p.kept, ...added].map(localFile), localFile(loaded), p.kind);
+      if (!check.ok) {
+        URL.revokeObjectURL(loaded.url);
+        if (check.kind === "total") skipped.push({ name: file.name, limit: check.limit });
+        else issues.push(check.message);
+        continue;
+      }
+      added.push(p.track(loaded));
+    } catch (caught) {
+      issues.push(caught instanceof FrameError ? caught.message : `${file.name} couldn’t be added.`);
+    }
+  }
+  issues.push(skippedNote(p.noun, added.length, attempted, skipped));
+  return { added, issue: [...new Set(issues)].filter(Boolean).join(" ") };
 }
 
 function renderError(error: unknown): string {
@@ -208,7 +269,11 @@ function VideoStudio({
   const model = getVideoModel(models, settings.model);
   /** The mode a render sends now: an empty panel on a model that can work from text is Text to Video. */
   const mode = sendMode(model, settings.mode, inputs);
-  const credits = useVideoEstimate(model, { ...settings, mode }, inputs);
+  const estimate = useVideoEstimate(model, { ...settings, mode }, inputs);
+  const credits = estimate?.credits ?? null;
+  // Files that break the model's limits block Generate until they are fixed; each message says how.
+  const promptProblem = promptIssue(model, settings.prompt);
+  const blockers = [...uploadIssues(model, mode, inputs), ...(promptProblem ? [promptProblem] : [])];
 
   const notify = useCallback((text: string, action?: Toast["action"], tone: Toast["tone"] = "info") => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -224,6 +289,8 @@ function VideoStudio({
         inputs.end?.url,
         inputs.clip?.url,
         ...inputs.references.map((item) => item.url),
+        ...inputs.referenceVideos.map((item) => item.url),
+        ...inputs.referenceAudio.map((item) => item.url),
         ...jobs.map((job) => job.frameUrl),
       ].filter(Boolean),
     );
@@ -398,6 +465,17 @@ function VideoStudio({
         for (const file of files.slice(0, Math.max(0, room))) {
           try {
             const loaded = await loadFrameFile(file);
+            const referenceField = videoModel.source.input[VIDEO_FIELDS.references];
+            const wrongType = typeIssue(
+              file.name,
+              loaded.mimeType,
+              referenceField && "supportedContentTypes" in referenceField ? referenceField.supportedContentTypes : [],
+            );
+            if (wrongType) {
+              URL.revokeObjectURL(loaded.url);
+              issues.push(wrongType);
+              continue;
+            }
             const check = checkNewFile(
               "Reference images",
               limits,
@@ -418,6 +496,45 @@ function VideoStudio({
         issues.push(skippedNote("references", added.length, attempted, skipped));
         if (added.length) setInputs((current) => ({ ...current, references: [...current.references, ...added] }));
         if (issues.some(Boolean)) setInputError([...new Set(issues)].filter(Boolean).join(" "));
+      } else if (target === "referenceVideo" || target === "referenceAudio") {
+        const videoModel = getVideoModel(models, latest.current.settings.model);
+        if (target === "referenceVideo") {
+          const field = videoModel.referenceVideos;
+          if (!field) return setInputError(`${videoModel.name} takes no reference videos.`);
+          const result = await addMeasured<MotionClip>({
+            files,
+            kept: latest.current.inputs.referenceVideos,
+            max: field.max,
+            limits: uploadLimitsOf(videoModel, VIDEO_FIELDS.referenceVideos),
+            label: "Reference videos",
+            noun: "reference videos",
+            kind: "clip",
+            modelName: videoModel.name,
+            load: (file) => loadReferenceClip(file, field.types),
+            track,
+          });
+          if (result.added.length)
+            setInputs((current) => ({ ...current, referenceVideos: [...current.referenceVideos, ...result.added] }));
+          if (result.issue) setInputError(result.issue);
+        } else {
+          const field = videoModel.referenceAudio;
+          if (!field) return setInputError(`${videoModel.name} takes no audio. Choose Seedance, Hailuo or Wan.`);
+          const result = await addMeasured<AudioClip>({
+            files,
+            kept: latest.current.inputs.referenceAudio,
+            max: field.max,
+            limits: uploadLimitsOf(videoModel, VIDEO_FIELDS.referenceAudio),
+            label: "Reference audio",
+            noun: "audio files",
+            kind: "audio",
+            modelName: videoModel.name,
+            load: (file) => loadAudioFile(file, field.types),
+            track,
+          });
+          if (result.added.length)
+            setInputs((current) => ({ ...current, referenceAudio: [...current.referenceAudio, ...result.added] }));
+          if (result.issue) setInputError(result.issue);
+        }
       } else {
         const file = files.find((item) => item.type.startsWith("image/")) ?? files[0];
         const frame = track(await loadFrameFile(file));
@@ -436,7 +553,11 @@ function VideoStudio({
     setInputs((current) =>
       target === "reference"
         ? { ...current, references: current.references.filter((item) => item.id !== id) }
-        : { ...current, [target]: null },
+        : target === "referenceVideo"
+          ? { ...current, referenceVideos: current.referenceVideos.filter((item) => item.id !== id) }
+          : target === "referenceAudio"
+            ? { ...current, referenceAudio: current.referenceAudio.filter((item) => item.id !== id) }
+            : { ...current, [target]: null },
     );
     setInputError("");
   }
@@ -445,7 +566,7 @@ function VideoStudio({
     const mode = latest.current.settings.mode;
     setInputs((current) =>
       mode === "reference"
-        ? { ...current, references: [] }
+        ? { ...current, references: [], referenceVideos: [], referenceAudio: [] }
         : mode === "motion"
           ? { ...current, start: null, clip: null }
           : { ...current, start: null, end: null },
@@ -457,8 +578,25 @@ function VideoStudio({
   function routeFiles(files: readonly File[]) {
     const images = files.filter((file) => file.type.startsWith("image/"));
     const clips = files.filter((file) => file.type.startsWith("video/"));
-    if (!images.length && !clips.length) return false;
+    const sounds = files.filter((file) => file.type.startsWith("audio/"));
+    if (!images.length && !clips.length && !sounds.length) return false;
     const { settings: current, inputs: attached } = latest.current;
+    const active = getVideoModel(models, current.model);
+    if (sounds.length) {
+      if (!active.referenceAudio) {
+        notify("This model takes no audio. Choose Seedance, Hailuo or Wan.");
+        return true;
+      }
+      // A model that needs an image or video with its sound keeps it in the Reference panel.
+      if (!hasStandaloneAudio(active) && current.mode !== "reference") changeMode("reference");
+      void addFiles("referenceAudio", sounds);
+      return true;
+    }
+    if (clips.length && active.referenceVideos && current.mode !== "motion") {
+      if (current.mode !== "reference") changeMode("reference");
+      void addFiles("referenceVideo", clips);
+      return true;
+    }
     if (clips.length) {
       if (current.mode !== "motion" && !changeMode("motion")) {
         notify("None of the models take a video clip. Add an image instead.");
@@ -794,7 +932,7 @@ function VideoStudio({
     }
     const fitted = fitSettingsToModel(settings, model).settings;
     const prompt = fitted.prompt.trim();
-    const { start, end, references, clip } = inputs;
+    const { start, end, references, clip, referenceVideos, referenceAudio } = inputs;
     const mode = sendMode(model, fitted.mode, inputs);
     const needsPrompt = (message: string) => {
       setError(message);
@@ -816,28 +954,21 @@ function VideoStudio({
             : "Describe your scene in a few words first.",
       );
     if (mode === "image" && !start) return setInputError("Add a start image to animate.");
-    if (mode === "reference" && !references.length) return setInputError("Add at least one reference image.");
+    if (mode === "reference" && !references.length && !referenceVideos.length && !referenceAudio.length)
+      return setInputError(
+        model.referenceVideos ? "Add at least one reference image or video." : "Add at least one reference image.",
+      );
+    if (promptProblem) return needsPrompt(promptProblem);
     if (!multiShot.enabled && mode === "reference" && !prompt)
       return needsPrompt('Describe how your references come together, e.g. "@Image1 walks through @Image2…".');
     if (mode === "motion" && !start)
       return setInputError("Add your character: a photo with the head and body visible.");
     if (mode === "motion" && !clip) return setInputError("Add a clip whose movement your character copies.");
     // Files added before a model switch, or taken from a result, were not checked when they were added.
-    const tooBig = [
-      ...(mode === "reference"
-        ? limitIssues(
-            "Reference images",
-            uploadLimitsOf(model, VIDEO_FIELDS.references),
-            references.map((item) => ({ name: item.name, size: item.size, width: item.width, height: item.height })),
-          )
-        : []),
-      ...(mode === "motion" && clip
-        ? limitIssues("Clips", uploadLimitsOf(model, VIDEO_FIELDS.clip), [
-            { name: clip.name, size: clip.size, seconds: clip.duration },
-          ])
-        : []),
-    ];
+    const tooBig = uploadIssues(model, mode, inputs);
     if (tooBig.length) return setInputError(`${tooBig.join(" ")} Remove what doesn’t fit to continue.`);
+    const missing = missingUpload(model, mode, inputs);
+    if (missing) return setInputError(missing);
     setError(null);
     setInputError("");
     // Files uploaded for an earlier take are reused; new ones are read for upload.
@@ -1025,6 +1156,8 @@ function VideoStudio({
           models={models}
           model={model}
           creditsPerVideo={credits}
+          creditNote={estimate?.referenceSeconds ? `Includes ${estimate.referenceSeconds} s of reference video.` : null}
+          blockers={blockers}
           signedIn={sample ? true : signedIn}
           continuing={continuing && openIdea ? openIdea.project.title : null}
           onNewIdea={() => setOpenIdea(null)}

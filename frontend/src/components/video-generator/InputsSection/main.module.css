@@ -284,9 +284,110 @@
   height: 100%;
   object-fit: cover;
 }
-.thumb[data-unused="true"] img {
+.thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.thumb[data-unused="true"] img,
+.thumb[data-unused="true"] video {
   opacity: 0.3;
   filter: grayscale(1);
+}
+
+.group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--subtle);
+  font-size: 12px;
+  font-weight: 500;
+}
+.total {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.total[data-over="true"] {
+  color: var(--danger);
+}
+.addRow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--foreground);
+  font-size: 12px;
+}
+.addRow:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.addRow:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.rows {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--subtle);
+  font-size: 11px;
+}
+.row[data-unused="true"] {
+  opacity: 0.4;
+}
+.row audio {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 30px;
+}
+.rowName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rowLength {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.rowRemove {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+.rowRemove:hover {
+  background: var(--danger);
+  color: var(--media-ink);
 }
 .index {
   top: 5px;

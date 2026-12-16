@@ -7,7 +7,7 @@ import type {
   VideoResult,
   VideoSettings,
 } from "@/types/video-generator";
-import { resolutionRank } from "./models";
+import { hasStandaloneAudio, resolutionRank } from "./models";
 
 /** The model with this id, else the first: an old link or a removed model still opens the studio. */
 export function getVideoModel(models: readonly VideoModel[], id: string): VideoModel {
@@ -40,11 +40,16 @@ export function panelFor(model: VideoModel, mode: VideoMode): VideoMode {
 export function sendMode(
   model: VideoModel,
   panel: VideoMode,
-  inputs: Pick<VideoInputs, "start" | "references">,
+  inputs: Pick<VideoInputs, "start" | "references"> & Partial<Pick<VideoInputs, "referenceVideos" | "referenceAudio">>,
 ): VideoMode {
   if (!model.modes.includes("text")) return panel;
   if (panel === "image" && !inputs.start) return "text";
-  if (panel === "reference" && !inputs.references.length) return "text";
+  if (panel === "reference") {
+    // Videos alone, or audio with a model that needs it alongside images or videos, are still a reference job:
+    // dropping to text would silently leave them out. (A model with its own optional sound sends it with text.)
+    const hasAudio = Boolean(inputs.referenceAudio?.length) && !hasStandaloneAudio(model);
+    if (!inputs.references.length && !inputs.referenceVideos?.length && !hasAudio) return "text";
+  }
   return panel;
 }
 
@@ -57,6 +62,8 @@ export function unusedInputs(panel: VideoMode, model: VideoModel, inputs: VideoI
   if (panel === "image" && inputs.end && !model.endFrame) unused.push("end image");
   if (panel === "reference" && inputs.references.length && !panels.includes("reference"))
     unused.push("reference images");
+  if (panel === "reference" && inputs.referenceVideos.length && !model.referenceVideos) unused.push("reference videos");
+  if (panel === "reference" && inputs.referenceAudio.length && !model.referenceAudio) unused.push("reference audio");
   if (panel === "motion" && inputs.start && !takesStill) unused.push("character image");
   if (panel === "motion" && inputs.clip && !panels.includes("motion")) unused.push("motion clip");
   return unused;

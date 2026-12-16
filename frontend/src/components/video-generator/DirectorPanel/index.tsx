@@ -2,11 +2,13 @@
 
 import { Dices, Film, Info, Layers, LoaderCircle, Sparkles, Volume2, VolumeX, WandSparkles, X } from "lucide-react";
 import { useId, type FormEvent, type RefObject } from "react";
-import { MAX_ACTIVE_RENDERS, MAX_SHOT_PROMPT_LENGTH, MAX_VIDEO_PROMPT_LENGTH } from "@/components/video-generator/constants";
+import { MAX_ACTIVE_RENDERS, MAX_SHOT_PROMPT_LENGTH } from "@/components/video-generator/constants";
+import { hasStandaloneAudio } from "@/lib/video-generator/models";
 import { effectiveDuration, sendMode } from "@/lib/video-generator/settings";
+import { promptLimit } from "@/lib/video-generator/validate";
 import { totalDuration as shotsTotalDuration } from "@/lib/video-generator/multiShot";
 import type { VideoInputs, VideoMode, VideoModel, VideoSettings, VideoShot } from "@/types/video-generator";
-import { InputsSection, type InputTarget } from "../InputsSection";
+import { AudioOnlySection, InputsSection, type InputTarget } from "../InputsSection";
 import { ShotTabs } from "../ShotTabs";
 import { ChoiceTile, CountTile, DurationTile, ModelMenu, RatioShape } from "../PanelMenus";
 import styles from "./main.module.css";
@@ -36,6 +38,10 @@ type DirectorPanelProps = {
   settings: VideoSettings;
   /** Credits for one video with these settings, from the backend; null while it loads. */
   creditsPerVideo: number | null;
+  /** Why the price is what it is when the files change it ("Includes 10 s of reference video."). */
+  creditNote?: string | null;
+  /** What stops Generate: files or a prompt outside the model's limits, each with its fix. */
+  blockers?: readonly string[];
   /** False when signed out: Generate asks to sign in first. */
   signedIn: boolean | null;
   /** The video idea Generate adds a take to, by title; null when it starts a new one. */
@@ -80,7 +86,11 @@ export function DirectorPanel(props: DirectorPanelProps) {
   const msOn = Boolean(props.multiShotEnabled && props.shots && props.shots.length >= 1);
   const activeShot = msOn ? props.shots![(props.activeShotIndex ?? 0)] : undefined;
   const promptValue = msOn && activeShot ? activeShot.prompt : settings.prompt;
-  const promptLimit = msOn ? MAX_SHOT_PROMPT_LENGTH : MAX_VIDEO_PROMPT_LENGTH;
+  const limit = msOn ? MAX_SHOT_PROMPT_LENGTH : promptLimit(model);
+  const blockers = props.blockers ?? [];
+  const blocked = blockers.length > 0;
+  // A model with its own optional sound (Wan) shows one audio box with the text and frame inputs.
+  const standaloneAudio = hasStandaloneAudio(model) && (panel === "text" || panel === "image");
 
   return (
     <form className={styles.panel} onSubmit={props.onSubmit} aria-label="Video direction" noValidate>
@@ -101,6 +111,17 @@ export function DirectorPanel(props: DirectorPanelProps) {
             onSwap={props.onSwap}
             onClear={props.onClearInputs}
             onMatchRatio={(aspectRatio) => onChange({ aspectRatio })}
+          />
+        )}
+
+        {standaloneAudio && model.referenceAudio && (
+          <AudioOnlySection
+            model={model}
+            audio={inputs.referenceAudio}
+            busy={props.inputBusy === "referenceAudio"}
+            error={panel === "text" ? props.inputError : ""}
+            onFiles={(files) => props.onFiles("referenceAudio", files)}
+            onRemove={(audioId) => props.onRemove("referenceAudio", audioId)}
           />
         )}
 
@@ -131,7 +152,7 @@ export function DirectorPanel(props: DirectorPanelProps) {
               ref={promptRef}
               id={`${id}-prompt`}
               value={promptValue}
-              maxLength={promptLimit}
+              maxLength={limit}
               rows={4}
               placeholder={msOn ? `Describe what happens in shot ${(props.activeShotIndex ?? 0) + 1}…` : placeholders[mode]}
               aria-invalid={Boolean(error)}
@@ -184,7 +205,7 @@ export function DirectorPanel(props: DirectorPanelProps) {
               </button>
               <span className={styles.count}>
                 {promptValue.length}
-                <span>/{promptLimit}</span>
+                <span>/{limit}</span>
               </span>
               {promptValue && (
                 <button
@@ -256,7 +277,20 @@ export function DirectorPanel(props: DirectorPanelProps) {
             </button>
           </p>
         )}
-        <button type="submit" className={styles.generate} disabled={queueFull} aria-describedby={queueFull || activeRenders > 0 ? `${id}-generate-note` : undefined}>
+        {blocked && (
+          <p className={styles.blocked} id={`${id}-blocked`} role="alert">
+            <Info size={12} aria-hidden="true" />
+            <span>{blockers.join(" ")}</span>
+          </p>
+        )}
+        <button
+          type="submit"
+          className={styles.generate}
+          disabled={queueFull || blocked}
+          aria-describedby={
+            blocked ? `${id}-blocked` : queueFull || activeRenders > 0 ? `${id}-generate-note` : undefined
+          }
+        >
           <span>
             {queueFull
               ? "Queue full"
@@ -273,6 +307,7 @@ export function DirectorPanel(props: DirectorPanelProps) {
             </span>
           )}
         </button>
+        {props.creditNote && credits !== null && !blocked && <p className={styles.priceNote}>{props.creditNote}</p>}
         {(queueFull || activeRenders > 0) && (
           <p className={styles.summary} id={`${id}-generate-note`}>
             {queueFull && <span>Up to {MAX_ACTIVE_RENDERS} videos can render at once.</span>}

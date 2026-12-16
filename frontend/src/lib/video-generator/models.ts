@@ -200,8 +200,23 @@ const STAND_IN_CLIP_SECONDS = 5;
 export function estimateBody(
   model: VideoModel,
   settings: VideoSettings,
-  inputs: { start: unknown; end: unknown; references: readonly unknown[]; clip: { duration: number } | null },
-): { plugin: string; operation: string; input: Record<string, unknown>; videoSeconds?: number } {
+  inputs: {
+    start: unknown;
+    end: unknown;
+    references: readonly unknown[];
+    clip: { duration: number } | null;
+    referenceVideos?: readonly { duration: number }[];
+    referenceAudio?: readonly unknown[];
+  },
+): {
+  plugin: string;
+  operation: string;
+  input: Record<string, unknown>;
+  videoSeconds?: number;
+  referenceVideoSeconds?: number;
+  inputImages?: number;
+  inputMegapixels?: number;
+} {
   const input: Record<string, unknown> = { ...jobValues(model, settings) };
   if (model.source.input.prompt) input.prompt = ESTIMATE_PROMPT;
   // Every upload the job would have, as stand-ins: the price counts them, never reads them.
@@ -211,13 +226,47 @@ export function estimateBody(
     end: inputs.end,
     references: inputs.references.length ? inputs.references : [true],
     clip: inputs.clip ?? true,
+    referenceVideos: inputs.referenceVideos ?? [],
+    referenceAudio: inputs.referenceAudio ?? [],
   };
-  for (const [field, files] of Object.entries(uploadFieldsFor(model, settings.mode, stand)))
-    input[field] = files.map(() => placeholderUploadId(index++));
+  const sent = uploadFieldsFor(model, settings.mode, stand);
+  for (const [field, files] of Object.entries(sent)) input[field] = files.map(() => placeholderUploadId(index++));
+
+  // What the browser measured, for the estimate only: the job is priced from the files the server measures.
+  const imageFields = Object.keys(sent).filter((field) => model.source.input[field]?.type === "image");
+  const inputImages = imageFields.reduce((sum, field) => sum + sent[field].length, 0);
+  const real = uploadFieldsFor<unknown>(model, settings.mode, { ...inputs, referenceVideos: [], referenceAudio: [] });
+  const megapixels = imageFields.reduce(
+    (sum, field) => sum + (real[field] ?? []).reduce<number>((all, file) => all + megapixelsOf(file), 0),
+    0,
+  );
+  const videos = model.referenceVideos && settings.mode === "reference" ? (inputs.referenceVideos ?? []) : [];
+  const measures = {
+    ...(videos.length
+      ? { referenceVideoSeconds: roundTenth(videos.reduce((sum, video) => sum + (video.duration || 0), 0)) }
+      : {}),
+    ...(imageFields.length ? { inputImages } : {}),
+    ...(megapixels > 0 ? { inputMegapixels: Math.round(megapixels * 100) / 100 } : {}),
+  };
+
   const { plugin, operation } = model.source;
-  if (!model.clipTypes.length) return { plugin, operation, input };
+  if (!model.clipTypes.length) return { plugin, operation, input, ...measures };
   const seconds = inputs.clip?.duration ?? STAND_IN_CLIP_SECONDS;
-  return { plugin, operation, input, videoSeconds: Math.min(30, Math.max(0.1, Math.round(seconds * 10) / 10)) };
+  return {
+    plugin,
+    operation,
+    input,
+    videoSeconds: Math.min(30, Math.max(0.1, roundTenth(seconds))),
+    ...measures,
+  };
+}
+
+const roundTenth = (value: number) => Math.round(value * 10) / 10;
+
+/** Megapixels of an image attachment, 0 for anything without a size (a stand-in). */
+function megapixelsOf(file: unknown): number {
+  const { width, height } = (file ?? {}) as { width?: unknown; height?: unknown };
+  return typeof width === "number" && typeof height === "number" ? (width * height) / 1_000_000 : 0;
 }
 
 const has = (input: Record<string, unknown>, field: string) =>
@@ -226,7 +275,7 @@ const has = (input: Record<string, unknown>, field: string) =>
 /** The mode a job was made in, from the uploads it sent. */
 export function modeOfJob(input: Record<string, unknown>): VideoMode {
   if (has(input, VIDEO_FIELDS.clip)) return "motion";
-  if (has(input, VIDEO_FIELDS.references)) return "reference";
+  if (has(input, VIDEO_FIELDS.references) || has(input, VIDEO_FIELDS.referenceVideos)) return "reference";
   return has(input, VIDEO_FIELDS.image) ? "image" : "text";
 }
 

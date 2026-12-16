@@ -26,7 +26,14 @@ const clip: MotionClip = {
 };
 
 describe("render uploads", () => {
-  const inputs: VideoInputs = { start: frame("s"), end: frame("e"), references: [frame("a")], clip };
+  const inputs: VideoInputs = {
+    start: frame("s"),
+    end: frame("e"),
+    references: [frame("a")],
+    clip,
+    referenceVideos: [],
+    referenceAudio: [],
+  };
 
   it("keys a render's files the same way before and after they are uploaded", () => {
     const before = inputsKey(seedance, "image", inputs);

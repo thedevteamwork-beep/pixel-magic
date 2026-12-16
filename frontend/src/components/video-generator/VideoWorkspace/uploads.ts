@@ -1,8 +1,8 @@
 import { uploadFieldsFor } from "@/lib/video-generator/models";
-import type { FrameImage, MotionClip, VideoInputs, VideoMode, VideoModel } from "@/types/video-generator";
+import type { AudioClip, FrameImage, MotionClip, VideoInputs, VideoMode, VideoModel } from "@/types/video-generator";
 import type { RenderUpload } from "./renderVideos";
 
-type Attachment = FrameImage | MotionClip;
+type Attachment = FrameImage | MotionClip | AudioClip;
 
 /** An attachment's bytes, to upload: attachments are local object URLs or bundled samples. */
 async function fileOf(item: Attachment): Promise<File> {
@@ -69,10 +69,23 @@ export function markUploaded(inputs: VideoInputs, uploadIds: Record<string, stri
       ? { ...item, uploadId: uploadIds[item.id] }
       : item;
   const references = inputs.references.map((item) => mark(item)!);
+  const referenceVideos = inputs.referenceVideos.map((item) => mark(item)!);
+  const referenceAudio = inputs.referenceAudio.map((item) => mark(item)!);
   const changed =
     mark(inputs.start) !== inputs.start ||
     mark(inputs.end) !== inputs.end ||
     mark(inputs.clip) !== inputs.clip ||
-    references.some((item, index) => item !== inputs.references[index]);
-  return changed ? { start: mark(inputs.start), end: mark(inputs.end), clip: mark(inputs.clip), references } : inputs;
+    references.some((item, index) => item !== inputs.references[index]) ||
+    referenceVideos.some((item, index) => item !== inputs.referenceVideos[index]) ||
+    referenceAudio.some((item, index) => item !== inputs.referenceAudio[index]);
+  return changed
+    ? {
+        start: mark(inputs.start),
+        end: mark(inputs.end),
+        clip: mark(inputs.clip),
+        references,
+        referenceVideos,
+        referenceAudio,
+      }
+    : inputs;
 }

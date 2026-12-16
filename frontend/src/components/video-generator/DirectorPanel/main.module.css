@@ -357,3 +357,27 @@
   color: var(--primary);
 }
 
+.blocked {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  max-height: 6em;
+  margin: 0;
+  overflow-y: auto;
+  color: var(--danger);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+.blocked svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.priceNote {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+

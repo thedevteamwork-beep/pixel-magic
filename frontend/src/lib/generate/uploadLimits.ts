@@ -40,7 +40,8 @@ function fileIssue(limits: UploadLimits, file: LocalFile, kind?: UploadKind): st
   }
   const noun = NOUNS[kind ?? "clip"].one;
   if (limits.minSeconds !== undefined && file.seconds !== undefined && file.seconds < limits.minSeconds) {
-    return `${file.name} must be at least ${limits.minSeconds} seconds. It is ${secondsText(file.seconds)} seconds. Choose a longer ${noun}.`;
+    const actual = secondsText(file.seconds);
+    return `${file.name} must be at least ${limits.minSeconds} seconds. It is ${actual} ${actual === "1" ? "second" : "seconds"}. Choose a longer ${noun}.`;
   }
   if (limits.maxSeconds !== undefined && file.seconds !== undefined && file.seconds > limits.maxSeconds) {
     return `${file.name} must be ${limits.maxSeconds} seconds or shorter. It is ${Math.ceil(file.seconds)} seconds. Choose a shorter ${noun}.`;

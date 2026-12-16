@@ -23,9 +23,10 @@ import {
 } from "@/components/video-generator/constants";
 import { closestAspectRatio, inputPanels, ratioValue } from "@/lib/video-generator/settings";
 import type { FrameImage, VideoInputs, VideoMode, VideoModel } from "@/types/video-generator";
+import { AudioGroup, VideoGroup } from "./ReferenceGroups";
 import styles from "./main.module.css";
 
-export type InputTarget = "start" | "end" | "reference" | "clip";
+export type InputTarget = "start" | "end" | "reference" | "clip" | "referenceVideo" | "referenceAudio";
 type Panel = Exclude<VideoMode, "text">;
 
 type InputsSectionProps = {
@@ -243,6 +244,34 @@ function RatioNote({
   );
 }
 
+/** The optional sound of a model that has no reference mode (Wan): one box with the text and frame inputs. */
+export function AudioOnlySection({
+  model,
+  audio,
+  busy,
+  error,
+  onFiles,
+  onRemove,
+}: {
+  model: VideoModel;
+  audio: VideoInputs["referenceAudio"];
+  busy: boolean;
+  error: string;
+  onFiles: (files: readonly File[]) => void;
+  onRemove: (id: string) => void;
+}) {
+  return (
+    <section className={styles.section} aria-label="Audio">
+      <AudioGroup model={model} audio={audio} busy={busy} onFiles={onFiles} onRemove={onRemove} />
+      {error && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export function InputsSection({
   mode,
   model,
@@ -257,7 +286,8 @@ export function InputsSection({
   onClear,
   onMatchRatio,
 }: InputsSectionProps) {
-  const { start, end, references, clip } = inputs;
+  const { start, end, references, clip, referenceVideos, referenceAudio } = inputs;
+  const referenceCount = references.length + referenceVideos.length + referenceAudio.length;
   // A model that can work from the prompt alone treats every input as optional.
   const optional = model.modes.includes("text");
   const panels = inputPanels(model) as Panel[];
@@ -267,14 +297,14 @@ export function InputsSection({
       <PanelTabs
         panels={panels}
         mode={mode}
-        counts={{ image: frameCount, reference: references.length, motion: 0 }}
+        counts={{ image: frameCount, reference: referenceCount, motion: 0 }}
         onChange={onModeChange}
       />
     ) : undefined;
 
   if (mode === "image") {
     const mismatched = model.endFrame && start && end && differs(start.width / start.height, end.width / end.height);
-    const keptReferences = panels.includes("reference") ? references.length : 0;
+    const keptReferences = panels.includes("reference") ? referenceCount : 0;
     return (
       <section className={styles.section} aria-label="Frames">
         <Header
@@ -372,10 +402,16 @@ export function InputsSection({
         <Header
           title="References"
           tabs={tabs}
-          count={`${Math.min(references.length, model.maxReferences)}/${model.maxReferences}`}
+          count={
+            model.maxReferences > 0
+              ? `${Math.min(references.length, model.maxReferences)}/${model.maxReferences} images`
+              : undefined
+          }
           onClear={onClear}
-          canClear={references.length > 0}
+          canClear={referenceCount > 0}
         />
+        {model.maxReferences > 0 && (
+          <>
         <div className={styles.grid}>
           {references.map((reference, index) => (
             <div key={reference.id} className={styles.thumb} data-unused={index >= model.maxReferences}>
@@ -421,6 +457,28 @@ export function InputsSection({
           <p className={styles.hint}>
             <Info size={12} aria-hidden="true" />
             Mention them in your prompt, e.g. “the person in image 1 holds the bottle from image 2”.
+          </p>
+        )}
+          </>
+        )}
+        <VideoGroup
+          model={model}
+          videos={referenceVideos}
+          busy={busy === "referenceVideo"}
+          onFiles={(files) => onFiles("referenceVideo", files)}
+          onRemove={(id) => onRemove("referenceVideo", id)}
+        />
+        <AudioGroup
+          model={model}
+          audio={referenceAudio}
+          busy={busy === "referenceAudio"}
+          onFiles={(files) => onFiles("referenceAudio", files)}
+          onRemove={(id) => onRemove("referenceAudio", id)}
+        />
+        {referenceAudio.length > 0 && references.length + referenceVideos.length === 0 && model.maxReferences > 0 && (
+          <p className={styles.note}>
+            <Info size={13} aria-hidden="true" />
+            <span>Audio usually needs a reference image{model.referenceVideos ? " or video" : ""} with it. Add one if Generate asks for it.</span>
           </p>
         )}
         {keptFrames > 0 && (

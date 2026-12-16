@@ -26,6 +26,8 @@ export type VideoProjectData = {
   /** The other files the idea was made from, so it can be rendered again without uploading them. */
   endImageUploadId?: string;
   referenceUploadIds?: string[];
+  referenceVideoUploadIds?: string[];
+  referenceAudioUploadIds?: string[];
   clipUploadId?: string;
 };
 
@@ -45,6 +47,8 @@ export function videoProjectData(
   const [endImageUploadId] = fields[VIDEO_FIELDS.end] ?? [];
   const [clipUploadId] = fields[VIDEO_FIELDS.clip] ?? [];
   const references = fields[VIDEO_FIELDS.references] ?? [];
+  const referenceVideos = fields[VIDEO_FIELDS.referenceVideos] ?? [];
+  const referenceAudio = fields[VIDEO_FIELDS.referenceAudio] ?? [];
   return {
     prompt: settings.prompt.trim(),
     mode: settings.mode,
@@ -57,6 +61,8 @@ export function videoProjectData(
     ...(startImageUploadId ? { startImageUploadId } : {}),
     ...(endImageUploadId ? { endImageUploadId } : {}),
     ...(references.length ? { referenceUploadIds: [...references] } : {}),
+    ...(referenceVideos.length ? { referenceVideoUploadIds: [...referenceVideos] } : {}),
+    ...(referenceAudio.length ? { referenceAudioUploadIds: [...referenceAudio] } : {}),
     ...(clipUploadId ? { clipUploadId } : {}),
   };
 }
@@ -68,6 +74,8 @@ export function uploadFieldsFromProject(view: ProjectView): Record<string, strin
   if (data.startImageUploadId) fields[VIDEO_FIELDS.image] = [data.startImageUploadId];
   if (data.endImageUploadId) fields[VIDEO_FIELDS.end] = [data.endImageUploadId];
   if (data.referenceUploadIds?.length) fields[VIDEO_FIELDS.references] = [...data.referenceUploadIds];
+  if (data.referenceVideoUploadIds?.length) fields[VIDEO_FIELDS.referenceVideos] = [...data.referenceVideoUploadIds];
+  if (data.referenceAudioUploadIds?.length) fields[VIDEO_FIELDS.referenceAudio] = [...data.referenceAudioUploadIds];
   if (data.clipUploadId) fields[VIDEO_FIELDS.clip] = [data.clipUploadId];
   return fields;
 }

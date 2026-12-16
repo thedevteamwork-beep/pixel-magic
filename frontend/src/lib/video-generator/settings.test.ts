@@ -31,7 +31,7 @@ const clip = {
   width: 1,
   height: 1,
 };
-const none = { start: null, end: null, references: [], clip: null };
+const none = { start: null, end: null, references: [], clip: null, referenceVideos: [], referenceAudio: [] };
 
 describe("video settings", () => {
   it("fits settings to a model and explains every change", () => {
