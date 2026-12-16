@@ -46,7 +46,6 @@ export const videoModelPresentation: Record<string, VideoModelPresentation> = {
     description: "Veo's cinematic look with native dialogue and sound, at a lower cost.",
     speed: 4,
   },
-  sora2_generate: { maker: "OpenAI", symbol: "◯", description: "Realistic scenes with synced sound.", speed: 8 },
   hailuo23_generate: {
     maker: "MiniMax",
     symbol: "◎",

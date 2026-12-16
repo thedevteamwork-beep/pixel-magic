@@ -24,7 +24,6 @@ import { seedance2 } from "./plugins/seedance2/index.js";
 import { seedance25 } from "./plugins/seedance25/index.js";
 import { seedream5Pro } from "./plugins/seedream5Pro/index.js";
 import { seedvr } from "./plugins/seedvr/index.js";
-import { sora2 } from "./plugins/sora2/index.js";
 import { topaz } from "./plugins/topaz/index.js";
 import { veo31Fast } from "./plugins/veo31Fast/index.js";
 import { wan25 } from "./plugins/wan25/index.js";
@@ -92,7 +91,6 @@ const PLUGINS: Record<string, Record<string, ModelDefinition>> = {
   hailuo23,
   wan25,
   wan26,
-  sora2,
   ltx2Fast,
   pixverse6,
   klingO3Ref,

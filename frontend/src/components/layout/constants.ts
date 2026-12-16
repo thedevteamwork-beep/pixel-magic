@@ -77,7 +77,6 @@ export const footerContent: {
         { label: "Seedance 2.5", href: "/video?model=seedance25_generate" },
         { label: "Kling 3.0", href: "/video?model=klingv3_generate" },
         { label: "Veo 3.1 Fast", href: "/video?model=veo31Fast_generate" },
-        { label: "Sora 2", href: "/video?model=sora2_generate" },
         { label: "Wan 2.6", href: "/video?model=wan26_generate" },
       ],
     },

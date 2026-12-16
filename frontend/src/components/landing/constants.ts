@@ -754,7 +754,6 @@ export const modelRails: readonly { id: string; label: string; models: readonly 
         description: "Scenes with sound, quickly",
         href: "/video?model=veo31Fast_generate",
       },
-      { mark: "S", name: "Sora 2", description: "Story-driven scenes", href: "/video?model=sora2_generate" },
       {
         mark: "W",
         name: "Wan 2.6",

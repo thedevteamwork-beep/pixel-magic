@@ -55,7 +55,6 @@ describe("model registry", () => {
       "hailuo23",
       "wan25",
       "wan26",
-      "sora2",
       "ltx2Fast",
       "pixverse6",
       "klingO3Ref",

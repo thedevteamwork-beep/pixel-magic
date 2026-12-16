@@ -20,7 +20,7 @@ import type { TieredCreditMapping } from "./tieredCredits.js";
 // Reference video: the `video` fact picks the cheaper with-video tier. The Seedance
 // models and Kling 4 also bill the video's seconds (`video_seconds`) at the same rate as the
 // output seconds, as BytePlus and fal do.
-// Not in the sheet, so still on the earlier Pixelbin rates: fluxSchnell, sora2,
+// Not in the sheet, so still on the earlier Pixelbin rates: fluxSchnell,
 // seedvr, veo2, veo3Fast, nanoBanana and gpt25Flare.
 // The default is the unconditional fallback tier (the other tiers cover the
 // remaining values, which startup checks by pricing every job).
@@ -1290,22 +1290,6 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
             metric: "duration",
             unitSize: 1,
             rate: 3,
-            round: "ceil",
-          },
-        ],
-      },
-    ],
-  },
-  sora2_generate: {
-    tiers: [
-      {
-        name: "Basic",
-        isDefault: true,
-        meters: [
-          {
-            metric: "duration",
-            unitSize: 1,
-            rate: 8,
             round: "ceil",
           },
         ],

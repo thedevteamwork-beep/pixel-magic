@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { ModelDefinition } from "../../src/models/types.js";
 import { ltx2FastGenerate } from "../../src/models/plugins/ltx2Fast/generate/index.js";
 import { pixverse6Generate } from "../../src/models/plugins/pixverse6/generate/index.js";
-import { sora2Generate } from "../../src/models/plugins/sora2/generate/index.js";
 import { wan25Generate } from "../../src/models/plugins/wan25/generate/index.js";
 import { wan26Generate } from "../../src/models/plugins/wan26/generate/index.js";
 import { FakeFal } from "../fakes/fal.js";
@@ -136,51 +135,6 @@ describe("wan26", () => {
       aspect_ratio: "16:9",
       output_resolution: "720p",
       image: false,
-    }));
-
-  it("parseOutput", () =>
-    expect(model.parseOutput(falVideo)).toEqual(parsedVideo));
-});
-
-describe("sora2", () => {
-  const model = sora2Generate;
-
-  it("text-to-video sends duration as a number", async () =>
-    expect(await submit(model, { duration: "8" })).toEqual([
-      "fal-ai/sora-2/text-to-video",
-      {
-        prompt: "a cat",
-        resolution: "720p",
-        aspect_ratio: "16:9",
-        duration: 8,
-      },
-      HOOK,
-    ]));
-
-  it("image-to-video", async () =>
-    expect(await submit(model, { image: IMAGE })).toEqual([
-      "fal-ai/sora-2/image-to-video",
-      {
-        prompt: "a cat",
-        resolution: "720p",
-        aspect_ratio: "16:9",
-        duration: 4,
-        image_url: IMAGE,
-      },
-      HOOK,
-    ]));
-
-  it("billing facts", () =>
-    expect(
-      model.billingInputs({
-        options: model.options.parse({ duration: "12", aspect_ratio: "9:16" }),
-        uploadCount: 1,
-      }),
-    ).toEqual({
-      resolution: "720p",
-      aspect_ratio: "9:16",
-      duration: 12,
-      image: true,
     }));
 
   it("parseOutput", () =>
