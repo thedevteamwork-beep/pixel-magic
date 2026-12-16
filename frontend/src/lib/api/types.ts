@@ -2,7 +2,7 @@
 
 export type ModelKind = "image" | "video" | "upscale";
 
-/** Per-field limits on uploads. Pixel keys are for images, second keys for video. */
+/** Per-field limits on uploads. Pixel keys are for images, second keys for video and audio. */
 export type UploadLimits = {
   maxFileBytes?: number;
   maxTotalBytes?: number;
@@ -10,6 +10,7 @@ export type UploadLimits = {
   minHeight?: number;
   maxWidth?: number;
   maxHeight?: number;
+  minSeconds?: number;
   maxSeconds?: number;
   maxTotalSeconds?: number;
 };
@@ -32,8 +33,8 @@ export type FieldSchema =
     }
   | { type: "boolean"; description: string; default: boolean }
   | {
-      /** Uploaded files: images, or a video clip (motion control). A job sends upload ids. */
-      type: "image" | "video";
+      /** Uploaded files: images, video clips or audio. A job sends upload ids. */
+      type: "image" | "video" | "audio";
       description: string;
       required: boolean;
       maxItems: number;

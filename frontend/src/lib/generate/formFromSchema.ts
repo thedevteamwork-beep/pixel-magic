@@ -1,6 +1,6 @@
 import type { FieldSchema, PublicModel } from "@/lib/api/types";
 
-type ImageField = Extract<FieldSchema, { type: "image" | "video" }>;
+type ImageField = Extract<FieldSchema, { type: "image" | "video" | "audio" }>;
 
 const IMAGE_TYPE = "image";
 
@@ -23,7 +23,8 @@ export function imageFieldName(model: PublicModel): string | undefined {
 /** Every input except the prompt and the image: the fields shown as options. */
 export function optionFields(model: PublicModel): [string, FieldSchema][] {
   return Object.entries(model.input).filter(
-    ([name, field]) => name !== "prompt" && field.type !== IMAGE_TYPE && field.type !== "video",
+    ([name, field]) =>
+      name !== "prompt" && field.type !== IMAGE_TYPE && field.type !== "video" && field.type !== "audio",
   );
 }
 

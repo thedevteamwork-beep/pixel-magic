@@ -91,6 +91,8 @@ export const FRAME_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"] as con
 export const MAX_CLIP_BYTES = 100 * 1024 * 1024;
 /** MP4 and MOV: the server reads a clip's length from them, and motion control is priced on it. */
 export const CLIP_MIME_TYPES = ["video/mp4", "video/quicktime"] as const;
+/** MP3 and WAV, as browsers name them; the server reads the length from them. */
+export const AUDIO_MIME_TYPES = ["audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/wave"] as const;
 export const MIN_CLIP_SECONDS = 2;
 export const MAX_CLIP_SECONDS = 30;
 

@@ -21,8 +21,12 @@ export const VIDEO_FIELDS = {
   end: "end_image",
   /** People, products or styles to keep (Reference to Video). */
   references: "reference_images",
-  /** The clip whose movement is copied (Motion Control). */
+  /** The clip whose movement is copied (Motion Control only: a field named `video` means Motion Control). */
   clip: "video",
+  /** Clips to keep a person, motion or style from (Reference to Video); never Motion Control. */
+  referenceVideos: "reference_videos",
+  /** Sound to use in the video (MP3 or WAV). */
+  referenceAudio: "reference_audio",
   /** Multi-shot toggle. */
   multiShot: "multi_shot",
   /** JSON-encoded array of shots. */
@@ -57,10 +61,10 @@ function marksFor(durations: readonly number[]): number[] | undefined {
   return [...new Set(marks)];
 }
 
-type UploadField = Extract<FieldSchema, { type: "image" | "video" }>;
+export type UploadField = Extract<FieldSchema, { type: "image" | "video" | "audio" }>;
 
-function uploadField(field: FieldSchema | undefined): UploadField | undefined {
-  return field?.type === "image" || field?.type === "video" ? field : undefined;
+export function uploadField(field: FieldSchema | undefined): UploadField | undefined {
+  return field?.type === "image" || field?.type === "video" || field?.type === "audio" ? field : undefined;
 }
 
 /** A model's upload limits for one of its upload fields (a `VIDEO_FIELDS` name), if it has any. */
@@ -80,7 +84,8 @@ function modesOf(input: PublicModel["input"]): VideoMode[] {
   const modes: VideoMode[] = [];
   if (!uploads.some((field) => uploadField(field)?.required)) modes.push("text");
   if (uploadField(input[VIDEO_FIELDS.image])) modes.push("image");
-  if (uploadField(input[VIDEO_FIELDS.references])) modes.push("reference");
+  if (uploadField(input[VIDEO_FIELDS.references]) || uploadField(input[VIDEO_FIELDS.referenceVideos]))
+    modes.push("reference");
   return modes;
 }
 
@@ -94,6 +99,8 @@ export function toVideoModel(model: PublicModel, presentation?: VideoModelPresen
   const modes = modesOf(input);
   const references = uploadField(input[VIDEO_FIELDS.references]);
   const clip = uploadField(input[VIDEO_FIELDS.clip]);
+  const takes = (field: UploadField | undefined) =>
+    field ? { max: field.maxItems, types: [...field.supportedContentTypes] } : null;
   return {
     id: model.key,
     name: model.name,
@@ -108,6 +115,8 @@ export function toVideoModel(model: PublicModel, presentation?: VideoModelPresen
     aspectRatios: enumOf(input[VIDEO_FIELDS.aspectRatio]),
     endFrame: Boolean(uploadField(input[VIDEO_FIELDS.end])),
     maxReferences: references?.maxItems ?? 0,
+    referenceVideos: takes(uploadField(input[VIDEO_FIELDS.referenceVideos])),
+    referenceAudio: takes(uploadField(input[VIDEO_FIELDS.referenceAudio])),
     clipTypes: clip ? [...clip.supportedContentTypes] : [],
     audio: input[VIDEO_FIELDS.audio]?.type === "boolean",
     multiShot: input[VIDEO_FIELDS.multiShot]?.type === "boolean" && VIDEO_FIELDS.multiPrompt in input,
@@ -145,17 +154,37 @@ export function jobValues(
   return values;
 }
 
+/**
+ * A model whose sound is its own optional extra (Wan): it takes audio but no reference images, so the audio sits
+ * with the text and frame inputs instead of the Reference panel only. Other models need an image or video with it.
+ */
+export function hasStandaloneAudio(model: VideoModel): boolean {
+  return Boolean(model.referenceAudio) && model.maxReferences === 0;
+}
+
 /** The uploads a job of this mode sends, by field: only what the mode and the model use. */
 export function uploadFieldsFor<T>(
   model: VideoModel,
   mode: VideoMode,
-  inputs: { start: T | null; end: T | null; references: readonly T[]; clip: T | null },
+  inputs: {
+    start: T | null;
+    end: T | null;
+    references: readonly T[];
+    clip: T | null;
+    referenceVideos?: readonly T[];
+    referenceAudio?: readonly T[];
+  },
 ): Record<string, T[]> {
   const fields: Record<string, T[]> = {};
   if ((mode === "image" || mode === "motion") && inputs.start) fields[VIDEO_FIELDS.image] = [inputs.start];
   if (mode === "image" && inputs.start && inputs.end && model.endFrame) fields[VIDEO_FIELDS.end] = [inputs.end];
-  if (mode === "reference" && inputs.references.length)
+  if (mode === "reference" && inputs.references.length && model.maxReferences)
     fields[VIDEO_FIELDS.references] = inputs.references.slice(0, model.maxReferences);
+  if (mode === "reference" && inputs.referenceVideos?.length && model.referenceVideos)
+    fields[VIDEO_FIELDS.referenceVideos] = inputs.referenceVideos.slice(0, model.referenceVideos.max);
+  const audioHere = mode === "reference" || ((mode === "text" || mode === "image") && hasStandaloneAudio(model));
+  if (audioHere && inputs.referenceAudio?.length && model.referenceAudio)
+    fields[VIDEO_FIELDS.referenceAudio] = inputs.referenceAudio.slice(0, model.referenceAudio.max);
   if (mode === "motion" && inputs.clip) fields[VIDEO_FIELDS.clip] = [inputs.clip];
   return fields;
 }

@@ -11,7 +11,8 @@ import type { ProjectTypeDefinition } from "../registry.js";
 export const video: ProjectTypeDefinition = {
   type: "video",
   data: z.strictObject({
-    prompt: z.string().max(2500).default(""), // MAX_VIDEO_PROMPT_LENGTH on the frontend
+    // The longest prompt any video model takes (Hailuo 3: 7000); a model's own limit is checked when the job is created.
+    prompt: z.string().max(7000).default(""),
     mode: z.enum(["text", "image", "reference", "motion"]).default("text"),
     model: z.string().max(80),
     duration: z.number().int().min(1).max(120).optional(),
@@ -27,6 +28,9 @@ export const video: ProjectTypeDefinition = {
     endImageUploadId: z.string().uuid().optional(),
     referenceUploadIds: z.array(z.string().uuid()).max(10).optional(),
     clipUploadId: z.string().uuid().optional(),
+    // Reference videos and reference audio (Seedance 2.5 takes up to 10 of each).
+    referenceVideoUploadIds: z.array(z.string().uuid()).max(10).optional(),
+    referenceAudioUploadIds: z.array(z.string().uuid()).max(10).optional(),
   }),
   modelKinds: ["video"],
   uploadField: "startImageUploadId",

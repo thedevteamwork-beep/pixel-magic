@@ -61,12 +61,28 @@ export type MotionClip = {
 };
 export type ClipDescriptor = Pick<MotionClip, "id" | "mimeType" | "size" | "duration">;
 
+/** A sound file (MP3 or WAV) used as a reference. `duration` is the browser's reading, in seconds; 0 when it could not be read. */
+export type AudioClip = {
+  id: string;
+  url: string;
+  name: string;
+  mimeType: string;
+  size: number;
+  duration: number;
+  /** Already uploaded (an earlier take used it): reused, not uploaded again. */
+  uploadId?: string;
+};
+
 /** Everything a user can attach. Only the parts the mode and model use are sent. */
 export type VideoInputs = {
   start: FrameImage | null;
   end: FrameImage | null;
   references: FrameImage[];
   clip: MotionClip | null;
+  /** Clips to keep a person, motion or style from (Reference to Video). */
+  referenceVideos: MotionClip[];
+  /** Sound to use in the video. */
+  referenceAudio: AudioClip[];
 };
 
 export type VideoResult = {
@@ -109,6 +125,10 @@ export type VideoModel = {
   endFrame: boolean;
   /** Reference to video accepts up to this many images. */
   maxReferences: number;
+  /** Reference videos the model takes, and their content types; null when it takes none. */
+  referenceVideos: { max: number; types: readonly string[] } | null;
+  /** Reference audio the model takes, and its content types; null when it takes none. */
+  referenceAudio: { max: number; types: readonly string[] } | null;
   /** Motion control's clip types (e.g. MP4, MOV); empty for a model without one. */
   clipTypes: readonly string[];
   audio: boolean;
