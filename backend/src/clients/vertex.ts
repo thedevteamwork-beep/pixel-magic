@@ -13,6 +13,9 @@ export class VertexError extends FalError {
 }
 
 export type VertexImage = { mimeType: string; data: string };
+
+/** A reference for a Gemini Omni interaction: an image or a clip, base64 inline. */
+export type VertexOmniReference = VertexImage & { type: "image" | "video" };
 export type VertexGeneratedImage = { gcsUri: string; mimeType: string };
 export type VertexVideoOperation = {
   name?: string;
@@ -86,6 +89,8 @@ export interface VertexClient {
     aspectRatio: string;
     resolution: string;
     duration: string;
+    /** Reference images and clips, sent inline (base64) before the prompt. */
+    references?: VertexOmniReference[];
     outputGcsUri: string;
   }): Promise<VertexInteraction>;
   getInteraction(id: string): Promise<VertexInteraction>;
@@ -337,11 +342,20 @@ export function createVertexClient(
     },
     generateOmniVideo(input) {
       const url = `https://aiplatform.googleapis.com/v1beta1/projects/${encodeURIComponent(project())}/locations/global/interactions`;
+      const references = input.references ?? [];
       return request<VertexInteraction>(url, {
         model: input.model,
         background: true,
         store: true,
-        input: [{ type: "text", text: input.prompt }],
+        // Pixelbin sends the media first, then the prompt (geminiOmniFlash/generate/requests.js:118).
+        input: [
+          ...references.map((r) => ({
+            type: r.type,
+            data: r.data,
+            mime_type: r.mimeType,
+          })),
+          { type: "text", text: input.prompt },
+        ],
         response_format: [
           {
             type: "video",
@@ -352,7 +366,10 @@ export function createVertexClient(
             duration: input.duration,
           },
         ],
-        generation_config: { video_config: { task: "text_to_video" } },
+        // Pixelbin sends no generation_config (requests.js:142-152); with media the text_to_video task would be wrong.
+        ...(references.length > 0
+          ? {}
+          : { generation_config: { video_config: { task: "text_to_video" } } }),
       });
     },
     getInteraction(id) {

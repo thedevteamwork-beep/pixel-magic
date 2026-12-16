@@ -20,6 +20,17 @@ function pixels(min: number, max: number) {
 
 // Numbers a provider documents, written out so a change to one is a visible diff.
 const rows: [string, string, Record<string, number>][] = [
+  // Gemini Omni Flash: Pixelbin documents 25 MB for the reference images in total; the clip is one file up to 10.5 s.
+  [
+    "geminiOmniFlash",
+    "reference_images",
+    { maxFileBytes: 25 * MB, maxTotalBytes: 25 * MB },
+  ],
+  [
+    "geminiOmniFlash",
+    "reference_videos",
+    { maxFileBytes: 30 * MB, maxSeconds: 10.5 },
+  ],
   // Seedance: 30 MB per image, 300 to 6000 px, a 64 MB request body for every model.
   [
     "seedance2",
@@ -336,6 +347,7 @@ describe("derived combined caps follow the formula", () => {
     "hailuo3 reference_videos",
     "wan26 reference_videos",
     "recraftV4 images",
+    "geminiOmniFlash reference_images",
   ]);
   const derived = listModels().flatMap((model) =>
     model.uploads

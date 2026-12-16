@@ -51,6 +51,25 @@ export async function imageFromUrl(
   };
 }
 
+/** A reference clip read the same way as an image, base64 inline (Pixelbin's readImageAsBase64 does the same for videos). */
+export async function videoFromUrl(
+  url: unknown,
+): Promise<VertexImage | undefined> {
+  if (typeof url !== "string") return undefined;
+  const response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+  if (!response.ok)
+    throw new VertexError(
+      `Could not read an input video: HTTP ${response.status}`,
+      response.status >= 500,
+      response.status,
+    );
+  const type = response.headers.get("content-type")?.split(";")[0];
+  return {
+    mimeType: type?.startsWith("video/") ? type : "video/mp4",
+    data: Buffer.from(await response.arrayBuffer()).toString("base64"),
+  };
+}
+
 /**
  * The common Veo request. A parameter the model's schema has no field for is
  * left out, since Vertex rejects one the model does not take (Veo 2 has no
