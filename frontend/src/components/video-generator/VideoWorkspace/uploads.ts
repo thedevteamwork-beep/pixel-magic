@@ -19,8 +19,9 @@ export async function renderUploads(
   model: VideoModel,
   mode: VideoMode,
   inputs: VideoInputs,
+  values?: Record<string, unknown>,
 ): Promise<Record<string, RenderUpload[]>> {
-  const fields = uploadFieldsFor<Attachment>(model, mode, inputs);
+  const fields = uploadFieldsFor<Attachment>(model, mode, inputs, values);
   const uploads: Record<string, RenderUpload[]> = {};
   for (const [field, items] of Object.entries(fields)) {
     uploads[field] = await Promise.all(
@@ -51,10 +52,15 @@ export function uploadsKey(uploads: Record<string, readonly RenderUpload[]>): st
 }
 
 /** Which files the panel's attachments would send now, the same way. */
-export function inputsKey(model: VideoModel, mode: VideoMode, inputs: VideoInputs): string {
+export function inputsKey(
+  model: VideoModel,
+  mode: VideoMode,
+  inputs: VideoInputs,
+  values?: Record<string, unknown>,
+): string {
   return idsKey(
     Object.fromEntries(
-      Object.entries(uploadFieldsFor<Attachment>(model, mode, inputs)).map(([field, items]) => [
+      Object.entries(uploadFieldsFor<Attachment>(model, mode, inputs, values)).map(([field, items]) => [
         field,
         items.map((item) => item.uploadId ?? item.id),
       ]),

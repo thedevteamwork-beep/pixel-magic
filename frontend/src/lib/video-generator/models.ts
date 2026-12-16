@@ -1,5 +1,6 @@
 import type { FieldSchema, JobView, PublicModel, UploadLimits } from "@/lib/api/types";
 import { ESTIMATE_PROMPT, placeholderUploadId } from "@/lib/generate/estimate";
+import { visibleFields } from "@/lib/generate/schemaLogic";
 import type {
   VideoMode,
   VideoModel,
@@ -162,8 +163,36 @@ export function hasStandaloneAudio(model: VideoModel): boolean {
   return Boolean(model.referenceAudio) && model.maxReferences === 0;
 }
 
-/** The uploads a job of this mode sends, by field: only what the mode and the model use. */
+/**
+ * The uploads a job of this mode sends, by field: only what the mode and the model use. With the job's option
+ * `values`, a field the schema hides for these inputs (`visible`) is left out: its files are kept in the studio
+ * but not sent.
+ */
 export function uploadFieldsFor<T>(
+  model: VideoModel,
+  mode: VideoMode,
+  inputs: {
+    start: T | null;
+    end: T | null;
+    references: readonly T[];
+    clip: T | null;
+    referenceVideos?: readonly T[];
+    referenceAudio?: readonly T[];
+  },
+  values?: Record<string, unknown>,
+): Record<string, T[]> {
+  const fields = modeUploads(model, mode, inputs);
+  if (!values) return fields;
+  const shown = visibleFields(model.source, values, countsOf(fields));
+  return Object.fromEntries(Object.entries(fields).filter(([field]) => shown[field] !== false));
+}
+
+/** The number of files per field. */
+export function countsOf(fields: Record<string, readonly unknown[]>): Record<string, number> {
+  return Object.fromEntries(Object.entries(fields).map(([field, files]) => [field, files.length]));
+}
+
+function modeUploads<T>(
   model: VideoModel,
   mode: VideoMode,
   inputs: {
@@ -229,13 +258,18 @@ export function estimateBody(
     referenceVideos: inputs.referenceVideos ?? [],
     referenceAudio: inputs.referenceAudio ?? [],
   };
-  const sent = uploadFieldsFor(model, settings.mode, stand);
+  const sent = uploadFieldsFor(model, settings.mode, stand, input);
   for (const [field, files] of Object.entries(sent)) input[field] = files.map(() => placeholderUploadId(index++));
 
   // What the browser measured, for the estimate only: the job is priced from the files the server measures.
   const imageFields = Object.keys(sent).filter((field) => model.source.input[field]?.type === "image");
   const inputImages = imageFields.reduce((sum, field) => sum + sent[field].length, 0);
-  const real = uploadFieldsFor<unknown>(model, settings.mode, { ...inputs, referenceVideos: [], referenceAudio: [] });
+  const real = uploadFieldsFor<unknown>(
+    model,
+    settings.mode,
+    { ...inputs, referenceVideos: [], referenceAudio: [] },
+    input,
+  );
   const megapixels = imageFields.reduce(
     (sum, field) => sum + (real[field] ?? []).reduce<number>((all, file) => all + megapixelsOf(file), 0),
     0,

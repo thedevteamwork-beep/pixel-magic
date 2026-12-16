@@ -1,7 +1,8 @@
 import { MAX_VIDEO_PROMPT_LENGTH } from "@/components/video-generator/constants";
 import { limitIssues, typeIssue, type LocalFile, type UploadKind } from "@/lib/generate/uploadLimits";
 import type { VideoInputs, VideoMode, VideoModel, VideoSettings } from "@/types/video-generator";
-import { uploadFieldsFor, uploadLimitsOf, VIDEO_FIELDS } from "./models";
+import { checkSchema } from "@/lib/generate/schemaLogic";
+import { countsOf, jobValues, uploadFieldsFor, uploadLimitsOf, VIDEO_FIELDS } from "./models";
 
 // Client-side checks driven by the model's schema (`GET /v1/models`), never by rules written for one model.
 // The server checks the same things again and answers 422 with a plain message; these only say it sooner.
@@ -48,8 +49,8 @@ export function optionIssues(model: VideoModel, settings: VideoSettings): string
 type Group = { field: string; label: string; kind: UploadKind; files: Attached[] };
 
 /** Every upload group a job of this mode would send, with the files attached to it. */
-function groups(model: VideoModel, mode: VideoMode, inputs: VideoInputs): Group[] {
-  const sent = uploadFieldsFor<Attached>(model, mode, inputs);
+function groups(model: VideoModel, mode: VideoMode, inputs: VideoInputs, settings?: VideoSettings): Group[] {
+  const sent = uploadFieldsFor<Attached>(model, mode, inputs, settings && jobValues(model, settings));
   const all: Group[] = [
     { field: VIDEO_FIELDS.image, label: mode === "motion" ? "Character" : "Start image", kind: "image", files: [] },
     { field: VIDEO_FIELDS.end, label: "End image", kind: "image", files: [] },
@@ -66,9 +67,14 @@ function groups(model: VideoModel, mode: VideoMode, inputs: VideoInputs): Group[
  * size, pixels and length, and each field's combined size and length. Files added before a model switch
  * are judged here too. Each message names the file and says the fix.
  */
-export function uploadIssues(model: VideoModel, mode: VideoMode, inputs: VideoInputs): string[] {
+export function uploadIssues(
+  model: VideoModel,
+  mode: VideoMode,
+  inputs: VideoInputs,
+  settings?: VideoSettings,
+): string[] {
   const issues: string[] = [];
-  for (const group of groups(model, mode, inputs)) {
+  for (const group of groups(model, mode, inputs, settings)) {
     const schema = model.source.input[group.field];
     const types = schema && "supportedContentTypes" in schema ? schema.supportedContentTypes : [];
     for (const file of group.files) {
@@ -93,12 +99,39 @@ const FIELD_NAMES: Record<string, string> = {
 };
 
 /** The first upload field the model requires that this job would leave empty, as an instruction. */
-export function missingUpload(model: VideoModel, mode: VideoMode, inputs: VideoInputs): string | undefined {
-  const sent = uploadFieldsFor<unknown>(model, mode, inputs);
+export function missingUpload(
+  model: VideoModel,
+  mode: VideoMode,
+  inputs: VideoInputs,
+  settings?: VideoSettings,
+): string | undefined {
+  const sent = uploadFieldsFor<unknown>(model, mode, inputs, settings && jobValues(model, settings));
   for (const [field, schema] of Object.entries(model.source.input)) {
     const upload = schema.type === "image" || schema.type === "video" || schema.type === "audio";
     if (upload && schema.required && !sent[field]?.length)
       return `Add ${FIELD_NAMES[field] ?? field.replaceAll("_", " ")}.`;
   }
   return undefined;
+}
+
+/**
+ * What the model's schema says about this job: the `visible`, `requiredWhen` and `rules` json-logic, evaluated
+ * on what the studio would send. `hidden` lists fields that hold files but are hidden now (kept, not sent);
+ * `problems` are the messages that block Generate: each required field to add, then the failing rule.
+ */
+export function schemaState(
+  model: VideoModel,
+  mode: VideoMode,
+  inputs: VideoInputs,
+  settings: VideoSettings,
+): { hidden: string[]; problems: string[] } {
+  const counts = countsOf(uploadFieldsFor<unknown>(model, mode, inputs));
+  const check = checkSchema(model.source, jobValues(model, settings), counts);
+  return {
+    hidden: check.hidden.filter((field) => counts[field] > 0),
+    problems: [
+      ...check.missing.map((field) => `Add ${FIELD_NAMES[field] ?? field.replaceAll("_", " ")} to continue.`),
+      ...(check.message ? [check.message] : []),
+    ],
+  };
 }

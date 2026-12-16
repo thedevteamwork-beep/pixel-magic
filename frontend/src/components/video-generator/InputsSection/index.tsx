@@ -21,6 +21,7 @@ import {
   MAX_CLIP_SECONDS,
   MIN_CLIP_SECONDS,
 } from "@/components/video-generator/constants";
+import { VIDEO_FIELDS } from "@/lib/video-generator/models";
 import { closestAspectRatio, inputPanels, ratioValue } from "@/lib/video-generator/settings";
 import type { FrameImage, VideoInputs, VideoMode, VideoModel } from "@/types/video-generator";
 import { AudioGroup, VideoGroup } from "./ReferenceGroups";
@@ -42,6 +43,10 @@ type InputsSectionProps = {
   onSwap: () => void;
   onClear: () => void;
   onMatchRatio: (ratio: string) => void;
+  /** Upload fields the model's schema hides for these inputs (`visible`). */
+  hidden?: readonly string[];
+  /** What the schema's rules and required fields say is wrong, in plain words. */
+  notes?: readonly string[];
 };
 
 const panelTabs: Record<Panel, { label: string; icon: typeof ImageIcon }> = {
@@ -244,12 +249,25 @@ function RatioNote({
   );
 }
 
+/** A field the model's schema hides for these inputs: its files stay here, they are just not sent. */
+function KeptNote({ label }: { label: string }) {
+  return (
+    <p className={styles.note}>
+      <Info size={13} aria-hidden="true" />
+      <span>
+        Your {label} stay here but aren’t sent with these settings. They’re sent again when the settings allow it.
+      </span>
+    </p>
+  );
+}
+
 /** The optional sound of a model that has no reference mode (Wan): one box with the text and frame inputs. */
 export function AudioOnlySection({
   model,
   audio,
   busy,
   error,
+  hidden = false,
   onFiles,
   onRemove,
 }: {
@@ -257,12 +275,18 @@ export function AudioOnlySection({
   audio: VideoInputs["referenceAudio"];
   busy: boolean;
   error: string;
+  /** The schema hides the audio field for these inputs. */
+  hidden?: boolean;
   onFiles: (files: readonly File[]) => void;
   onRemove: (id: string) => void;
 }) {
   return (
     <section className={styles.section} aria-label="Audio">
-      <AudioGroup model={model} audio={audio} busy={busy} onFiles={onFiles} onRemove={onRemove} />
+      {hidden ? (
+        audio.length > 0 && <KeptNote label="reference audio" />
+      ) : (
+        <AudioGroup model={model} audio={audio} busy={busy} onFiles={onFiles} onRemove={onRemove} />
+      )}
       {error && (
         <p className={styles.error} role="alert">
           {error}
@@ -285,6 +309,8 @@ export function InputsSection({
   onSwap,
   onClear,
   onMatchRatio,
+  hidden = [],
+  notes = [],
 }: InputsSectionProps) {
   const { start, end, references, clip, referenceVideos, referenceAudio } = inputs;
   const referenceCount = references.length + referenceVideos.length + referenceAudio.length;
@@ -461,20 +487,35 @@ export function InputsSection({
         )}
           </>
         )}
-        <VideoGroup
-          model={model}
-          videos={referenceVideos}
-          busy={busy === "referenceVideo"}
-          onFiles={(files) => onFiles("referenceVideo", files)}
-          onRemove={(id) => onRemove("referenceVideo", id)}
-        />
-        <AudioGroup
-          model={model}
-          audio={referenceAudio}
-          busy={busy === "referenceAudio"}
-          onFiles={(files) => onFiles("referenceAudio", files)}
-          onRemove={(id) => onRemove("referenceAudio", id)}
-        />
+        {!hidden.includes(VIDEO_FIELDS.referenceVideos) && (
+          <VideoGroup
+            model={model}
+            videos={referenceVideos}
+            busy={busy === "referenceVideo"}
+            onFiles={(files) => onFiles("referenceVideo", files)}
+            onRemove={(id) => onRemove("referenceVideo", id)}
+          />
+        )}
+        {hidden.includes(VIDEO_FIELDS.referenceVideos) && referenceVideos.length > 0 && (
+          <KeptNote label="reference videos" />
+        )}
+        {!hidden.includes(VIDEO_FIELDS.referenceAudio) && (
+          <AudioGroup
+            model={model}
+            audio={referenceAudio}
+            busy={busy === "referenceAudio"}
+            onFiles={(files) => onFiles("referenceAudio", files)}
+            onRemove={(id) => onRemove("referenceAudio", id)}
+          />
+        )}
+        {hidden.includes(VIDEO_FIELDS.referenceAudio) && referenceAudio.length > 0 && (
+          <KeptNote label="reference audio" />
+        )}
+        {notes.map((note) => (
+          <p key={note} className={styles.error} role="alert">
+            {note}
+          </p>
+        ))}
         {referenceAudio.length > 0 && references.length + referenceVideos.length === 0 && model.maxReferences > 0 && (
           <p className={styles.note}>
             <Info size={13} aria-hidden="true" />

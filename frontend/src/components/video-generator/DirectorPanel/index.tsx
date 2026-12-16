@@ -42,6 +42,10 @@ type DirectorPanelProps = {
   creditNote?: string | null;
   /** What stops Generate: files or a prompt outside the model's limits, each with its fix. */
   blockers?: readonly string[];
+  /** Upload fields the model's schema hides for these inputs: kept, not sent. */
+  hiddenFields?: readonly string[];
+  /** The schema's rule and required-field messages, shown next to the inputs. */
+  schemaNotes?: readonly string[];
   /** False when signed out: Generate asks to sign in first. */
   signedIn: boolean | null;
   /** The video idea Generate adds a take to, by title; null when it starts a new one. */
@@ -111,6 +115,8 @@ export function DirectorPanel(props: DirectorPanelProps) {
             onSwap={props.onSwap}
             onClear={props.onClearInputs}
             onMatchRatio={(aspectRatio) => onChange({ aspectRatio })}
+            hidden={props.hiddenFields}
+            notes={props.schemaNotes}
           />
         )}
 
@@ -120,6 +126,7 @@ export function DirectorPanel(props: DirectorPanelProps) {
             audio={inputs.referenceAudio}
             busy={props.inputBusy === "referenceAudio"}
             error={panel === "text" ? props.inputError : ""}
+            hidden={props.hiddenFields?.includes("reference_audio")}
             onFiles={(files) => props.onFiles("referenceAudio", files)}
             onRemove={(audioId) => props.onRemove("referenceAudio", audioId)}
           />

@@ -1,0 +1,336 @@
+[
+  {
+    "name": "wan26: 8 seconds with a reference video",
+    "schema": {
+      "input": {
+        "reference_videos": { "type": "video" },
+        "reference_audio": { "type": "audio" },
+        "duration": { "type": "string" }
+      },
+      "rules": [
+        {
+          "when": {
+            "and": [
+              { ">": [{ "var": "reference_videos" }, 0] },
+              { "!": { "in": [{ "var": "duration" }, ["5", "10"]] } }
+            ]
+          },
+          "message": "Reference videos need a 5 or 10 second video. Choose 5 or 10 seconds, or remove the reference videos."
+        },
+        {
+          "when": {
+            "and": [
+              { ">": [{ "var": "reference_videos" }, 0] },
+              { ">": [{ "var": "reference_audio" }, 0] }
+            ]
+          },
+          "message": "Reference audio can't be used with reference videos. Remove one or the other."
+        }
+      ]
+    },
+    "counts": { "reference_videos": 1 },
+    "options": { "duration": "15" },
+    "message": "Reference videos need a 5 or 10 second video. Choose 5 or 10 seconds, or remove the reference videos."
+  },
+  {
+    "name": "wan26: audio with a reference video",
+    "schema": {
+      "input": {
+        "reference_videos": { "type": "video" },
+        "reference_audio": { "type": "audio" },
+        "duration": { "type": "string" }
+      },
+      "rules": [
+        {
+          "when": {
+            "and": [
+              { ">": [{ "var": "reference_videos" }, 0] },
+              { "!": { "in": [{ "var": "duration" }, ["5", "10"]] } }
+            ]
+          },
+          "message": "Reference videos need a 5 or 10 second video. Choose 5 or 10 seconds, or remove the reference videos."
+        },
+        {
+          "when": {
+            "and": [
+              { ">": [{ "var": "reference_videos" }, 0] },
+              { ">": [{ "var": "reference_audio" }, 0] }
+            ]
+          },
+          "message": "Reference audio can't be used with reference videos. Remove one or the other."
+        }
+      ]
+    },
+    "counts": { "reference_videos": 2, "reference_audio": 1 },
+    "options": { "duration": "5" },
+    "message": "Reference audio can't be used with reference videos. Remove one or the other."
+  },
+  {
+    "name": "wan26: 5 seconds, a video, no audio is fine",
+    "schema": {
+      "input": {
+        "reference_videos": { "type": "video" },
+        "reference_audio": { "type": "audio" },
+        "duration": { "type": "string" }
+      },
+      "rules": [
+        {
+          "when": {
+            "and": [
+              { ">": [{ "var": "reference_videos" }, 0] },
+              { "!": { "in": [{ "var": "duration" }, ["5", "10"]] } }
+            ]
+          },
+          "message": "Reference videos need a 5 or 10 second video. Choose 5 or 10 seconds, or remove the reference videos."
+        },
+        {
+          "when": {
+            "and": [
+              { ">": [{ "var": "reference_videos" }, 0] },
+              { ">": [{ "var": "reference_audio" }, 0] }
+            ]
+          },
+          "message": "Reference audio can't be used with reference videos. Remove one or the other."
+        }
+      ]
+    },
+    "counts": { "reference_videos": 1 },
+    "options": { "duration": "5" },
+    "message": null
+  },
+  {
+    "name": "veo31: references need 8 seconds",
+    "schema": {
+      "input": {
+        "image": { "type": "image" },
+        "end_image": { "type": "image" },
+        "reference_images": { "type": "image" },
+        "duration": { "type": "string" }
+      },
+      "rules": [
+        {
+          "when": {
+            "and": [
+              { ">": [{ "var": "reference_images" }, 0] },
+              { "!==": [{ "var": "duration" }, "8"] }
+            ]
+          },
+          "message": "Reference images need an 8 second video. Choose 8 seconds, or remove the reference images."
+        },
+        {
+          "when": {
+            "and": [
+              { ">": [{ "var": "reference_images" }, 0] },
+              {
+                "or": [
+                  { ">": [{ "var": "image" }, 0] },
+                  { ">": [{ "var": "end_image" }, 0] }
+                ]
+              }
+            ]
+          },
+          "message": "Reference images can't be used with a start or end frame. Remove one or the other."
+        }
+      ]
+    },
+    "counts": { "reference_images": 2 },
+    "options": { "duration": "6" },
+    "message": "Reference images need an 8 second video. Choose 8 seconds, or remove the reference images."
+  },
+  {
+    "name": "veo31: references with a start frame",
+    "schema": {
+      "input": {
+        "image": { "type": "image" },
+        "end_image": { "type": "image" },
+        "reference_images": { "type": "image" },
+        "duration": { "type": "string" }
+      },
+      "rules": [
+        {
+          "when": {
+            "and": [
+              { ">": [{ "var": "reference_images" }, 0] },
+              { "!==": [{ "var": "duration" }, "8"] }
+            ]
+          },
+          "message": "Reference images need an 8 second video. Choose 8 seconds, or remove the reference images."
+        },
+        {
+          "when": {
+            "and": [
+              { ">": [{ "var": "reference_images" }, 0] },
+              {
+                "or": [
+                  { ">": [{ "var": "image" }, 0] },
+                  { ">": [{ "var": "end_image" }, 0] }
+                ]
+              }
+            ]
+          },
+          "message": "Reference images can't be used with a start or end frame. Remove one or the other."
+        }
+      ]
+    },
+    "counts": { "reference_images": 1, "end_image": 1 },
+    "options": { "duration": "8" },
+    "message": "Reference images can't be used with a start or end frame. Remove one or the other."
+  },
+  {
+    "name": "veo31: a start frame alone at 4 seconds is fine",
+    "schema": {
+      "input": {
+        "image": { "type": "image" },
+        "end_image": { "type": "image" },
+        "reference_images": { "type": "image" },
+        "duration": { "type": "string" }
+      },
+      "rules": [
+        {
+          "when": {
+            "and": [
+              { ">": [{ "var": "reference_images" }, 0] },
+              { "!==": [{ "var": "duration" }, "8"] }
+            ]
+          },
+          "message": "Reference images need an 8 second video. Choose 8 seconds, or remove the reference images."
+        }
+      ]
+    },
+    "counts": { "image": 1 },
+    "options": { "duration": "4" },
+    "message": null
+  },
+  {
+    "name": "seedance: audio without an image or video",
+    "schema": {
+      "input": {
+        "reference_images": { "type": "image" },
+        "reference_videos": { "type": "video" },
+        "reference_audio": { "type": "audio" }
+      },
+      "rules": [
+        {
+          "when": {
+            "and": [
+              { ">": [{ "var": "reference_audio" }, 0] },
+              { "!": [{ ">": [{ "var": "reference_images" }, 0] }] },
+              { "!": [{ ">": [{ "var": "reference_videos" }, 0] }] }
+            ]
+          },
+          "message": "Add a reference image or video to use reference audio."
+        }
+      ]
+    },
+    "counts": { "reference_audio": 1 },
+    "options": {},
+    "message": "Add a reference image or video to use reference audio."
+  },
+  {
+    "name": "seedance: audio with a reference video is fine",
+    "schema": {
+      "input": {
+        "reference_images": { "type": "image" },
+        "reference_videos": { "type": "video" },
+        "reference_audio": { "type": "audio" }
+      },
+      "rules": [
+        {
+          "when": {
+            "and": [
+              { ">": [{ "var": "reference_audio" }, 0] },
+              { "!": [{ ">": [{ "var": "reference_images" }, 0] }] },
+              { "!": [{ ">": [{ "var": "reference_videos" }, 0] }] }
+            ]
+          },
+          "message": "Add a reference image or video to use reference audio."
+        }
+      ]
+    },
+    "counts": { "reference_audio": 1, "reference_videos": 1 },
+    "options": {},
+    "message": null
+  },
+  {
+    "name": "visible: audio is hidden in reference-to-video",
+    "schema": {
+      "input": {
+        "reference_videos": { "type": "video" },
+        "reference_audio": {
+          "type": "audio",
+          "visible": { "!==": [{ "var": "category" }, "reference-to-video"] }
+        }
+      }
+    },
+    "counts": { "reference_videos": 1 },
+    "options": {},
+    "message": null,
+    "visible": { "reference_videos": true, "reference_audio": false }
+  },
+  {
+    "name": "visible: audio shows in text-to-video",
+    "schema": {
+      "input": {
+        "reference_videos": { "type": "video" },
+        "reference_audio": {
+          "type": "audio",
+          "visible": { "!==": [{ "var": "category" }, "reference-to-video"] }
+        }
+      }
+    },
+    "counts": {},
+    "options": {},
+    "message": null,
+    "visible": { "reference_videos": true, "reference_audio": true }
+  },
+  {
+    "name": "requiredWhen: end frame needs a start frame",
+    "schema": {
+      "input": {
+        "image": {
+          "type": "image",
+          "requiredWhen": { ">": [{ "var": "end_image" }, 0] }
+        },
+        "end_image": { "type": "image" }
+      }
+    },
+    "counts": { "end_image": 1 },
+    "options": {},
+    "message": null,
+    "missing": ["image"]
+  },
+  {
+    "name": "requiredWhen: satisfied",
+    "schema": {
+      "input": {
+        "image": {
+          "type": "image",
+          "requiredWhen": { ">": [{ "var": "end_image" }, 0] }
+        },
+        "end_image": { "type": "image" }
+      }
+    },
+    "counts": { "end_image": 1, "image": 1 },
+    "options": {},
+    "message": null,
+    "missing": []
+  },
+  {
+    "name": "category: references win over a start image",
+    "schema": {
+      "input": {
+        "image": { "type": "image" },
+        "reference_images": { "type": "image" }
+      },
+      "rules": [
+        {
+          "when": { "===": [{ "var": "category" }, "reference-to-video"] },
+          "message": "reference"
+        }
+      ]
+    },
+    "counts": { "image": 1, "reference_images": 1 },
+    "options": {},
+    "message": "reference"
+  }
+]

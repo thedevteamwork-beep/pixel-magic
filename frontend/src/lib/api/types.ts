@@ -15,7 +15,18 @@ export type UploadLimits = {
   maxTotalSeconds?: number;
 };
 
-export type FieldSchema =
+export type FieldSchema = FieldBase & FieldLogic;
+
+/** A json-logic expression, plain data. See `lib/generate/schemaLogic.ts`. */
+export type JsonLogic = string | number | boolean | null | JsonLogic[] | { [operator: string]: JsonLogic };
+
+/** What any field may add: whether the studio shows it, and when it must be filled. */
+export type FieldLogic = { visible?: JsonLogic; requiredWhen?: JsonLogic };
+
+/** A rule across fields: the job is invalid while `when` is truthy; `message` says what to do. */
+export type SchemaRule = { when: JsonLogic; message: string };
+
+type FieldBase =
   | {
       type: "string";
       description: string;
@@ -57,6 +68,8 @@ export type PublicModel = {
   logo?: string;
   credits: { min: number; max: number };
   input: Record<string, FieldSchema>;
+  /** Cross-field rules; a failing one blocks Generate. */
+  rules?: SchemaRule[];
 };
 
 /** `GET /v1/me`, the parts the app uses. */

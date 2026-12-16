@@ -21,11 +21,12 @@ import { checkNewFile, skippedNote, typeIssue, type UploadKind, type UploadLimit
 import {
   hasStandaloneAudio,
   jobToVideoResults,
+  jobValues,
   modeOfJob,
   uploadLimitsOf,
   VIDEO_FIELDS,
 } from "@/lib/video-generator/models";
-import { localFile, missingUpload, promptIssue, uploadIssues } from "@/lib/video-generator/validate";
+import { localFile, missingUpload, promptIssue, schemaState, uploadIssues } from "@/lib/video-generator/validate";
 import { listVideoProjects, settingsFromProject, uploadFieldsFromProject } from "@/lib/video-generator/projects";
 import {
   captureLastFrame,
@@ -273,7 +274,13 @@ function VideoStudio({
   const credits = estimate?.credits ?? null;
   // Files that break the model's limits block Generate until they are fixed; each message says how.
   const promptProblem = promptIssue(model, settings.prompt);
-  const blockers = [...uploadIssues(model, mode, inputs), ...(promptProblem ? [promptProblem] : [])];
+  // The model's schema rules (json-logic) are checked live: a failing rule blocks Generate and says how to fix it.
+  const schema = schemaState(model, mode, inputs, settings);
+  const blockers = [
+    ...uploadIssues(model, mode, inputs, settings),
+    ...schema.problems,
+    ...(promptProblem ? [promptProblem] : []),
+  ];
 
   const notify = useCallback((text: string, action?: Toast["action"], tone: Toast["tone"] = "info") => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -965,16 +972,20 @@ function VideoStudio({
       return setInputError("Add your character: a photo with the head and body visible.");
     if (mode === "motion" && !clip) return setInputError("Add a clip whose movement your character copies.");
     // Files added before a model switch, or taken from a result, were not checked when they were added.
-    const tooBig = uploadIssues(model, mode, inputs);
+    const sending = { ...fitted, mode };
+    const tooBig = uploadIssues(model, mode, inputs, sending);
     if (tooBig.length) return setInputError(`${tooBig.join(" ")} Remove what doesn’t fit to continue.`);
-    const missing = missingUpload(model, mode, inputs);
+    const missing = missingUpload(model, mode, inputs, sending);
     if (missing) return setInputError(missing);
+    // The schema's rules and required fields, the same ones the server checks.
+    const [schemaProblem] = schemaState(model, mode, inputs, sending).problems;
+    if (schemaProblem) return setInputError(schemaProblem);
     setError(null);
     setInputError("");
     // Files uploaded for an earlier take are reused; new ones are read for upload.
     let uploads: Record<string, RenderUpload[]>;
     try {
-      uploads = await renderUploads(model, mode, inputs);
+      uploads = await renderUploads(model, mode, inputs, jobValues(model, sending));
     } catch {
       setInputError("One of your files couldn’t be read. Please add it again.");
       return;
@@ -1131,7 +1142,7 @@ function VideoStudio({
   const continuing = Boolean(
     openIdea &&
     openIdea.project.data.prompt === settings.prompt.trim() &&
-    openIdea.filesKey === inputsKey(model, mode, inputs),
+    openIdea.filesKey === inputsKey(model, mode, inputs, jobValues(model, { ...settings, mode })),
   );
   const favorites = items.filter((item) => item.favorite).length;
   const visible = filter === "favorites" ? items.filter((item) => item.favorite) : items;
@@ -1158,6 +1169,8 @@ function VideoStudio({
           creditsPerVideo={credits}
           creditNote={estimate?.referenceSeconds ? `Includes ${estimate.referenceSeconds} s of reference video.` : null}
           blockers={blockers}
+          hiddenFields={schema.hidden}
+          schemaNotes={schema.problems}
           signedIn={sample ? true : signedIn}
           continuing={continuing && openIdea ? openIdea.project.title : null}
           onNewIdea={() => setOpenIdea(null)}
