@@ -138,6 +138,7 @@ describe("Seedream 5.0 Pro", () => {
       aspect_ratio: "auto",
       output_resolution: "1K",
       image: false,
+      input_images: 0,
     });
     expect(
       priceTier(DEFAULT_TIERED_CREDIT_MAPPING[model.key]!, facts).tier,

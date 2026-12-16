@@ -95,10 +95,11 @@ describe("defineBytePlusVideoModel", () => {
     expect(video.priceMultiplier({})).toBe(1);
   });
 
-  it("prices on the options plus whether there is an upload", () => {
+  it("prices on the options plus whether there is an image upload", () => {
+    // `image` follows the model's own image fields, and this model has none, so no upload makes it an image job.
     expect(
       video.billingInputs({ options: { duration: "5" }, uploadCount: 1 }),
-    ).toEqual({ duration: "5", image: true });
+    ).toEqual({ duration: "5", image: false });
   });
 
   it("creates a task from the payload and adds the callback URL", async () => {

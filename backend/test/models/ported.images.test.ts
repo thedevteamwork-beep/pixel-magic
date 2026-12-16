@@ -402,8 +402,14 @@ describe("flux2Pro", () => {
 
   it("bills on output_resolution", () => {
     expect(bill(model, { output_resolution: "2K" }, 1)).toEqual({
-      facts: { aspect_ratio: "4:3", output_resolution: "2K", image: true },
-      tier: "2K",
+      facts: {
+        aspect_ratio: "4:3",
+        output_resolution: "2K",
+        image: true,
+        input_megapixels: 0,
+      },
+      // An input image makes it an edit, which has its own tier.
+      tier: "2K With input",
     });
   });
 });
@@ -515,6 +521,7 @@ describe("grokImagineImage", () => {
         output_format: "png",
         quality: "medium",
         image: true,
+        input_images: 1,
       },
       tier: "2K",
     });

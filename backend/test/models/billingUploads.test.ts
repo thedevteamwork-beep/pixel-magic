@@ -164,9 +164,9 @@ describe("units added for a model that declares them", () => {
   it("sets the flags only for the models that need a measurement", () => {
     expect(base(["images"]).pricedByReferenceVideoLength).toBe(false);
     expect(base(["images"]).pricedByInputMegapixels).toBe(false);
-    expect(base(["duration"], foldedDuration).pricedByReferenceVideoLength).toBe(
-      true,
-    );
+    expect(
+      base(["duration"], foldedDuration).pricedByReferenceVideoLength,
+    ).toBe(true);
     expect(base(["input_megapixels"]).pricedByInputMegapixels).toBe(true);
     // input_images is counted from the upload ids: nothing is read.
     expect(base(["input_images"]).pricedByInputMegapixels).toBe(false);
@@ -241,7 +241,8 @@ describe("estimateCredits with the new units", () => {
     const priced = estimateCredits({ creditMapping: mapping }, model, input, {
       inputImages: 0,
     });
-    expect(priced.creditsPerJob).toBe(1);
+    // 1 base + 0 images + the 5 output seconds (no reference video seconds measured) + 0 megapixels
+    expect(priced.creditsPerJob).toBe(1 + 5);
   });
 });
 

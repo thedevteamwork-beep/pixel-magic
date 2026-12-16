@@ -196,8 +196,8 @@ describe("Grok Imagine Image charges per input image", () => {
 
 // +$0.005 on every job because we never send style_id: $0.040 = 1.18 credits, inside the 2-credit base.
 describe("Recraft V4", () => {
-  it("costs 2 credits with or without input images", () => {
-    expect(credits(recraftV4, {})).toBe(2);
+  it("costs 2 credits whatever the number of style images", () => {
+    // The style images are required, so there is no job without one.
     expect(credits(recraftV4, { images: ids(1) })).toBe(2);
     expect(credits(recraftV4, { images: ids(10) })).toBe(2);
   });
