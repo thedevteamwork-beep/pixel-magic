@@ -20,7 +20,8 @@ function pixels(min: number, max: number) {
 
 // Numbers a provider documents, written out so a change to one is a visible diff.
 const rows: [string, string, Record<string, number>][] = [
-  // Gemini Omni Flash: Pixelbin documents 25 MB for the reference images in total; the clip is one file up to 10.5 s.
+  // Gemini Omni Flash: Pixelbin documents 25 MB for the reference images in total (Google: up to 6 images);
+  // Google's Vertex AI page: up to 3 videos per prompt, 15 seconds each as an input video.
   [
     "geminiOmniFlash",
     "reference_images",
@@ -29,7 +30,7 @@ const rows: [string, string, Record<string, number>][] = [
   [
     "geminiOmniFlash",
     "reference_videos",
-    { maxFileBytes: 30 * MB, maxSeconds: 10.5 },
+    { maxFileBytes: 20 * MB, maxTotalBytes: 60 * MB, maxSeconds: 15 },
   ],
   // Seedance: 30 MB per image, 300 to 6000 px, a 64 MB request body for every model.
   [

@@ -23,16 +23,22 @@ export const schema: ModelSchema = {
       required: true,
       maxLength: 5000,
     },
-    reference_images: referenceImagesField(10, false, {
-      // Pixelbin documents 25 MB in total (high confidence); one file cannot exceed that, and 25 MB is under our 30 MB ceiling.
+    // Google's docs (aistudio.google.com/docs/omni): up to 6 reference images per request. Pixelbin allows 10, which Google rejects.
+    reference_images: referenceImagesField(6, false, {
+      // Pixelbin documents 25 MB in total; one file cannot exceed that, and 25 MB is under our 30 MB ceiling.
       maxFileBytes: 25 * 1024 * 1024,
       maxTotalBytes: 25 * 1024 * 1024,
     }),
-    reference_videos: referenceVideosField(1, {
-      // Not documented by Pixelbin. Our own pick: the clip is sent inline as base64 and 10.5 s is a few MB.
-      maxFileBytes: 30 * 1024 * 1024,
-      // Pixelbin: maxDuration 10.5 seconds, no minimum ("Up to 10 seconds").
-      maxSeconds: 10.5,
+    // Google's Vertex AI model page (docs.cloud.google.com/gemini/platform/models/gemini/omni-1-2-flash): up to 3 videos per
+    // prompt, each up to 15 seconds as an input video for editing. The AI Studio page (aistudio.google.com/docs/omni) says
+    // reference clips are up to 3 seconds and a 11 to 15 second output takes one; the Vertex page, which is what we call,
+    // does not say so, so we follow it. A clip Google rejects fails the job and the credits are refunded.
+    reference_videos: referenceVideosField(3, {
+      // Google documents no size limit. Our own pick: the clip is sent inline as base64.
+      maxFileBytes: 20 * 1024 * 1024,
+      // Derived: 3 clips x 20 MB.
+      maxTotalBytes: 60 * 1024 * 1024,
+      maxSeconds: 15,
     }),
     aspect_ratio: {
       type: "string",

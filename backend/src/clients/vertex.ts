@@ -356,20 +356,22 @@ export function createVertexClient(
           })),
           { type: "text", text: input.prompt },
         ],
-        response_format: [
-          {
-            type: "video",
-            delivery: "uri",
-            gcs_uri: input.outputGcsUri,
-            aspect_ratio: input.aspectRatio,
-            resolution: input.resolution,
-            duration: input.duration,
+        // Google's docs (aistudio.google.com/docs/omni) show response_format as one object, as Pixelbin sends it.
+        response_format: {
+          type: "video",
+          delivery: "uri",
+          gcs_uri: input.outputGcsUri,
+          aspect_ratio: input.aspectRatio,
+          resolution: input.resolution,
+          duration: input.duration,
+        },
+        // The task is documented as a fallback for when the prompt does not pick the mode; say it when we know it.
+        generation_config: {
+          video_config: {
+            task:
+              references.length > 0 ? "reference_to_video" : "text_to_video",
           },
-        ],
-        // Pixelbin sends no generation_config (requests.js:142-152); with media the text_to_video task would be wrong.
-        ...(references.length > 0
-          ? {}
-          : { generation_config: { video_config: { task: "text_to_video" } } }),
+        },
       });
     },
     getInteraction(id) {
