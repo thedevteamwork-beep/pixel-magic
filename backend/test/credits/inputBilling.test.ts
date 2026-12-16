@@ -3,6 +3,12 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_TIERED_CREDIT_MAPPING } from "../../src/credits/defaultTieredCreditMapping.js";
 import { flux2ProGenerate as flux2Pro } from "../../src/models/plugins/flux2Pro/generate/index.js";
 import { gpt2Generate as gpt2 } from "../../src/models/plugins/gpt2/generate/index.js";
+import { gpt25FlareGenerate as gpt25Flare } from "../../src/models/plugins/gpt25Flare/generate/index.js";
+import { gpt25SunburstGenerate as gpt25Sunburst } from "../../src/models/plugins/gpt25Sunburst/generate/index.js";
+import { grokImagine15Generate as grokImagine15 } from "../../src/models/plugins/grokImagine15/generate/index.js";
+import { grokImagineImageGenerate as grokImagineImage } from "../../src/models/plugins/grokImagineImage/generate/index.js";
+import { recraftV4Generate as recraftV4 } from "../../src/models/plugins/recraftV4/generate/index.js";
+import { seedream5ProGenerate as seedream5Pro } from "../../src/models/plugins/seedream5Pro/generate/index.js";
 import { kling4Generate as kling4 } from "../../src/models/plugins/kling4/generate/index.js";
 import { krea2Generate as krea2 } from "../../src/models/plugins/krea2/generate/index.js";
 import { seedance25Generate as seedance25 } from "../../src/models/plugins/seedance25/generate/index.js";
@@ -70,62 +76,164 @@ describe("Seedance with a reference video bills its seconds", () => {
   });
 });
 
-describe("Kling 4 with a reference video", () => {
+// fal bills the reference video's seconds on top of the output seconds (input + output), at the same per-second rate.
+describe("Kling 4 with a reference video bills input + output seconds", () => {
   it.each([
     ["720p", 3, 5],
     ["1080p", 5, 7],
-  ] as const)(
-    "%s: output seconds only, at the lower rate",
-    (resolution, withVideo, without) => {
-      const options = { resolution, duration: "5" };
-      expect(credits(kling4, options)).toBe(without * 5);
-      // fal bills output seconds only: the video's length is not metered.
-      expect(
-        credits(kling4, { ...options, reference_videos: ids(1) }, {
-          referenceVideoSeconds: 20,
-        } as never),
-      ).toBe(withVideo * 5);
-    },
-  );
+  ] as const)("%s", (resolution, withVideo, without) => {
+    const options = { resolution, duration: "5" };
+    const video = { ...options, reference_videos: ids(1) };
+    // No video: the plain rate on the 5 output seconds.
+    expect(credits(kling4, options)).toBe(without * 5);
+    // A 10 s clip and a 5 s output: rate x (5 + 10).
+    expect(credits(kling4, video, { referenceVideoSeconds: 10 })).toBe(
+      withVideo * 15,
+    );
+    // The measured length is what is charged.
+    expect(credits(kling4, video, { referenceVideoSeconds: 20 })).toBe(
+      withVideo * 25,
+    );
+  });
+
+  it("known gap: fal bills at least 2x the output seconds, we do not", () => {
+    // A 1 s clip and a 5 s output: fal bills max(1 + 5, 2 x 5) = 10 s, we charge 6 s.
+    expect(
+      credits(
+        kling4,
+        { resolution: "720p", duration: "5", reference_videos: ids(1) },
+        { referenceVideoSeconds: 1 },
+      ),
+    ).toBe(3 * 6);
+  });
 });
 
-describe("Seedream 5.5 adds 1 credit per input image", () => {
+// $0.008 per input image = 0.235 credits, charged as 0.25; the sum is rounded up once.
+describe("Seedream 5.5 adds 0.25 credits per input image", () => {
   it.each([
-    ["2K", 2],
-    ["1.5K", 1],
-    ["1K", 1],
-  ] as const)("%s", (output_resolution, base) => {
+    ["2K", 2, 3, 5],
+    ["1.5K", 1, 2, 4],
+    ["1K", 1, 2, 4],
+  ] as const)("%s", (output_resolution, base, one, ten) => {
     const at = (n: number) =>
       credits(seedream55, { output_resolution, images: ids(n) });
     expect(at(0)).toBe(base);
-    expect(at(1)).toBe(base + 1);
-    expect(at(3)).toBe(base + 3);
+    // base + 0.25, rounded up
+    expect(at(1)).toBe(one);
+    // base + 10 x 0.25 = base + 2.5, rounded up
+    expect(at(10)).toBe(ten);
+  });
+
+  it("four images are exactly one more credit", () => {
+    expect(
+      credits(seedream55, { output_resolution: "1K", images: ids(4) }),
+    ).toBe(2);
   });
 });
 
-describe("GPT Image 2 adds 1.5 credits per reference image", () => {
-  it("2K Low: 1 base", () => {
+// First image free, $0.003 (0.09 credits) from the 2nd on. 1K output $0.045 = 1.32 credits, 2K $0.09 = 2.65.
+describe("Seedream 5.0 Pro: the first input image is free", () => {
+  it.each([
+    ["1K", 2, 2, 3],
+    ["1.5K", 2, 2, 3],
+    ["2K", 3, 3, 4],
+  ] as const)("%s", (output_resolution, none, two, ten) => {
     const at = (n: number) =>
-      credits(gpt2, {
-        output_resolution: "2K",
-        quality: "low",
-        images: ids(n),
-      });
-    expect(at(0)).toBe(1);
-    // 1 + 2 x 1.5 = 4
-    expect(at(2)).toBe(4);
+      credits(seedream5Pro, { output_resolution, images: ids(n) });
+    expect(at(0)).toBe(none);
+    // 1 image is the plain tier: no charge for it.
+    expect(at(1)).toBe(none);
+    // 1K: 1.32 + 0.09 = 1.41 -> 2; 2K: 2.65 + 0.09 = 2.74 -> 3
+    expect(at(2)).toBe(two);
+    // 1K: 1.32 + 9 x 0.09 = 2.13 -> 3; 2K: 2.65 + 0.81 = 3.46 -> 4
+    expect(at(10)).toBe(ten);
+  });
+});
+
+// +$0.01 per reference image (1-7) = 0.30 credits; a start frame and text-to-video add nothing.
+describe("Grok Imagine Video 1.5 charges per reference image", () => {
+  const options = { resolution: "720p", duration: "5" };
+
+  it("no images: 25 (5 s at 5)", () => {
+    expect(credits(grokImagine15, options)).toBe(25);
   });
 
-  it("4K Medium has no separate over-charge: 3 base, then 1.5 each", () => {
+  it("a start frame is not a reference", () => {
+    expect(credits(grokImagine15, { ...options, image: ids(1) })).toBe(25);
+  });
+
+  it("1 reference: 25 + 0.30 = 25.30 -> 26", () => {
+    expect(
+      credits(grokImagine15, { ...options, reference_images: ids(1) }),
+    ).toBe(26);
+  });
+
+  it("7 references: 25 + 7 x 0.30 = 27.10 -> 28", () => {
+    expect(
+      credits(grokImagine15, { ...options, reference_images: ids(7) }),
+    ).toBe(28);
+  });
+});
+
+// Edit adds $0.01 per input image (0.30 credits). Bases are unrounded: medium 1K $0.06 = 1.76, 2K $0.08 = 2.35.
+describe("Grok Imagine Image charges per input image", () => {
+  it.each([
+    ["1k", 2, 3, 3],
+    ["2k", 3, 3, 4],
+  ] as const)("%s", (output_resolution, none, one, three) => {
     const at = (n: number) =>
-      credits(gpt2, {
-        output_resolution: "4K",
+      credits(grokImagineImage, { output_resolution, images: ids(n) });
+    expect(at(0)).toBe(none);
+    // 1K: 1.76 + 0.30 = 2.06 -> 3; 2K: 2.35 + 0.30 = 2.65 -> 3
+    expect(at(1)).toBe(one);
+    // 1K: 1.76 + 0.90 = 2.66 -> 3; 2K: 2.35 + 0.90 = 3.25 -> 4
+    expect(at(3)).toBe(three);
+  });
+});
+
+// +$0.005 on every job because we never send style_id: $0.040 = 1.18 credits, inside the 2-credit base.
+describe("Recraft V4", () => {
+  it("costs 2 credits with or without input images", () => {
+    expect(credits(recraftV4, {})).toBe(2);
+    expect(credits(recraftV4, { images: ids(1) })).toBe(2);
+    expect(credits(recraftV4, { images: ids(10) })).toBe(2);
+  });
+});
+
+// fal bills a reference image as image input tokens at $8 per 1M: $0.008 = 0.24 credits (0.35 at 4K, $0.012).
+describe("GPT Image 2, 2.5 Flare and 2.5 Sunburst charge 0.24 credits per reference image", () => {
+  it.each([
+    // [model, resolution, quality, base, credits for 2 references]
+    // gpt2 2K Low: 1 + 0.48 = 1.48 -> 2
+    ["gpt2", gpt2, "2K", "low", 1, 2],
+    // gpt2 4K Medium: 3 + 2 x 0.35 = 3.70 -> 4
+    ["gpt2", gpt2, "4K", "medium", 3, 4],
+    // Flare 1K Medium: 4 + 0.48 = 4.48 -> 5
+    ["gpt25Flare", gpt25Flare, "1K", "medium", 4, 5],
+    // Flare 4K Medium: 8 + 0.70 = 8.70 -> 9
+    ["gpt25Flare", gpt25Flare, "4K", "medium", 8, 9],
+    // Sunburst 1K Medium: 1 + 0.48 = 1.48 -> 2 (it was 1 + 3 = 4 at 1.5 each)
+    ["gpt25Sunburst", gpt25Sunburst, "1K", "medium", 1, 2],
+    // Sunburst 4K Medium: 1 + 0.70 = 1.70 -> 2
+    ["gpt25Sunburst", gpt25Sunburst, "4K", "medium", 1, 2],
+  ] as const)(
+    "%s %s %s",
+    (_name, model, output_resolution, quality, base, two) => {
+      const at = (n: number) =>
+        credits(model, { output_resolution, quality, images: ids(n) });
+      expect(at(0)).toBe(base);
+      expect(at(2)).toBe(two);
+    },
+  );
+
+  it("a full set of 8 references stays small: Sunburst 1K Medium 1 + 8 x 0.24 = 2.92 -> 3", () => {
+    expect(
+      credits(gpt25Sunburst, {
+        output_resolution: "1K",
         quality: "medium",
-        images: ids(n),
-      });
-    expect(at(0)).toBe(3);
-    // 3 + 2 x 1.5 = 6
-    expect(at(2)).toBe(6);
+        images: ids(8),
+      }),
+    ).toBe(3);
   });
 });
 

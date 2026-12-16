@@ -7,13 +7,19 @@ import type { TieredCreditMapping } from "./tieredCredits.js";
 // list price / $0.034 per credit, rounded up under 5 credits and to the nearest
 // credit from 5 on. Video is credits per second; a tier that covers several
 // sheet rows takes the highest, so no variant sells below its sheet price.
-// Input images: GPT Image 2, 2.5 Flare and 2.5 Sunburst add 1.5 credits per input
-// image (the unit `input_images`, counted from the job); Seedream 5.5 adds 1.
+// Input images (the unit `input_images`, counted from the job, rates = provider USD / 0.034 and
+// summed unrounded with the base, so the job is rounded up once): GPT Image 2, 2.5 Flare and
+// 2.5 Sunburst add 0.24 credits per reference ($0.008 of image input tokens; 0.35 on the 4K
+// tiers, $0.012); Seedream 5.5 adds 0.25 ($0.008 = 0.235); Seedream 5.0 Pro adds 0.09 from the
+// 2nd image; Grok Imagine Image 0.30 and Grok Imagine Video 1.5 (references only) 0.30.
+// Nano Banana (all four) adds nothing: its real input cost is under 1 credit even at 14 images
+// (0.14 / 0.23 / 0.69 / 0.46 credits for nanoBanana / 2 / 2.1 / Pro), and a sub-credit meter on
+// integer credits would round up to +1 credit and over-charge the common case. Accepted under-charge.
 // `images` means OUTPUT images only. Krea 2 and Flux 2 Pro price an edit (the
 // `image` fact); Flux 2 Pro also adds 0.45 credits per input megapixel.
 // Reference video: the `video` fact picks the cheaper with-video tier. The Seedance
-// models also bill the video's seconds (`video_seconds`) at the same rate as the
-// output seconds, as BytePlus does; Kling 4 (fal) bills output seconds only.
+// models and Kling 4 also bill the video's seconds (`video_seconds`) at the same rate as the
+// output seconds, as BytePlus and fal do.
 // Not in the sheet, so still on the earlier Pixelbin rates: fluxSchnell, sora2,
 // seedvr, veo2, veo3Fast, nanoBanana and gpt25Flare.
 // The default is the unconditional fallback tier (the other tiers cover the
@@ -136,8 +142,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "input_images",
             unitSize: 1,
-            rate: 1.5,
-            round: "ceil",
+            rate: 0.35,
+            round: "precise",
           },
         ],
         conditions: {
@@ -163,8 +169,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "input_images",
             unitSize: 1,
-            rate: 1.5,
-            round: "ceil",
+            rate: 0.35,
+            round: "precise",
           },
         ],
         conditions: {
@@ -190,8 +196,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "input_images",
             unitSize: 1,
-            rate: 1.5,
-            round: "ceil",
+            rate: 0.35,
+            round: "precise",
           },
         ],
         conditions: {
@@ -217,8 +223,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "input_images",
             unitSize: 1,
-            rate: 1.5,
-            round: "ceil",
+            rate: 0.24,
+            round: "precise",
           },
         ],
         conditions: {
@@ -244,8 +250,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "input_images",
             unitSize: 1,
-            rate: 1.5,
-            round: "ceil",
+            rate: 0.24,
+            round: "precise",
           },
         ],
         conditions: {
@@ -271,8 +277,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "input_images",
             unitSize: 1,
-            rate: 1.5,
-            round: "ceil",
+            rate: 0.24,
+            round: "precise",
           },
         ],
         conditions: {
@@ -298,8 +304,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "input_images",
             unitSize: 1,
-            rate: 1.5,
-            round: "ceil",
+            rate: 0.24,
+            round: "precise",
           },
         ],
         conditions: {
@@ -325,8 +331,8 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "input_images",
             unitSize: 1,
-            rate: 1.5,
-            round: "ceil",
+            rate: 0.24,
+            round: "precise",
           },
         ],
         conditions: {
@@ -352,18 +358,62 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           {
             metric: "input_images",
             unitSize: 1,
-            rate: 1.5,
-            round: "ceil",
+            rate: 0.24,
+            round: "precise",
           },
         ],
       },
     ],
   },
+  // Seedream 5.0 Pro (BytePlus): the first input image is free, each one from the 2nd on costs $0.003 = 0.09 credits
+  // ($0.003 / $0.034 = 0.088). A meter charges every image, so the "2+ images" tiers take the single-image output price
+  // unrounded ($0.045 = 1.32 credits, $0.09 = 2.65) minus one image's 0.09 (1.23 and 2.56): N images then cost
+  // base + 0.09 x N = output + 0.09 x (N - 1), rounded up once. With 0 or 1 image the plain tiers below apply.
   seedream5Pro_generate: {
     tiers: [
       {
-        name: "1K",
+        name: "1K or 1.5K, 2+ images",
         priority: 1,
+        credits: 1.23,
+        meters: [
+          { metric: "input_images", unitSize: 1, rate: 0.09, round: "precise" },
+        ],
+        conditions: {
+          all: [
+            {
+              fact: "output_resolution",
+              operator: "in",
+              value: ["1K", "1.5K"],
+            },
+            {
+              fact: "input_images",
+              operator: "greaterThanInclusive",
+              value: 2,
+            },
+          ],
+        },
+      },
+      {
+        name: "2K, 2+ images",
+        priority: 2,
+        credits: 2.56,
+        meters: [
+          { metric: "input_images", unitSize: 1, rate: 0.09, round: "precise" },
+        ],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "2K" },
+            {
+              fact: "input_images",
+              operator: "greaterThanInclusive",
+              value: 2,
+            },
+          ],
+        },
+      },
+      {
+        name: "1K",
+        priority: 3,
         credits: 2,
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "1K" }],
@@ -371,7 +421,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       },
       {
         name: "1.5K",
-        priority: 2,
+        priority: 4,
         credits: 2,
         conditions: {
           all: [
@@ -467,12 +517,18 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       },
     ],
   },
+  // Grok Imagine Image 2.0 (fal): medium quality $0.06 at 1K and $0.08 at 2K, plus $0.01 per input image when editing
+  // ($0.01 / $0.034 = 0.29, kept at 0.30 credits). The bases are the unrounded prices (1.76 and 2.35 credits, which round up
+  // to the sheet's 2 and 3 with no input) so each input image adds its real 0.30 and not a whole credit.
   grokImagineImage_generate: {
     tiers: [
       {
         name: "2K",
         priority: 1,
-        credits: 3,
+        credits: 2.35,
+        meters: [
+          { metric: "input_images", unitSize: 1, rate: 0.3, round: "precise" },
+        ],
         conditions: {
           any: [
             {
@@ -486,10 +542,15 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1K",
         isDefault: true,
-        credits: 2,
+        credits: 1.76,
+        meters: [
+          { metric: "input_images", unitSize: 1, rate: 0.3, round: "precise" },
+        ],
       },
     ],
   },
+  // Krea 2 (fal): medium $0.030 (0.88 credits -> 1), large $0.060 (1.76 -> 2); a style reference adds $0.005 once
+  // (0.15 credits), not per image: medium $0.035 = 1.03 -> 2 credits, large $0.065 = 1.91 -> 2. Checked against fal's llms.txt.
   krea2_generate: {
     tiers: [
       {
@@ -1940,7 +2001,11 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1080p With input video",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 5, round: "ceil" }],
+        // fal: $0.141 per billable second = input + output seconds (4.15 credits, sheet 5), so both at 5.
+        meters: [
+          { metric: "duration", unitSize: 1, rate: 5, round: "ceil" },
+          { metric: "video_seconds", unitSize: 1, rate: 5, round: "ceil" },
+        ],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1080p" },
@@ -1951,7 +2016,12 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p With input video",
         priority: 2,
-        meters: [{ metric: "duration", unitSize: 1, rate: 3, round: "ceil" }],
+        // fal: $0.094 per billable second = input + output seconds (2.76 credits, sheet 3), so both at 3.
+        // Not modelled: fal bills at least 2x the output seconds, so a reference clip shorter than the output under-charges.
+        meters: [
+          { metric: "duration", unitSize: 1, rate: 3, round: "ceil" },
+          { metric: "video_seconds", unitSize: 1, rate: 3, round: "ceil" },
+        ],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "720p" },
@@ -2135,11 +2205,56 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       },
     ],
   },
+  // Grok Imagine Video 1.5 (fal): reference-to-video adds $0.01 per reference image (1-7) = 0.29, kept at 0.30 credits
+  // each. A start frame (image-to-video) and text-to-video add nothing, so only the `references` tiers carry the meter.
+  // (If a job sends both a start frame and references, the start frame is counted too; the plugin drops it.)
   grokImagine15_generate: {
     tiers: [
       {
-        name: "1080p",
+        name: "1080p With references",
         priority: 1,
+        meters: [
+          { metric: "duration", unitSize: 1, rate: 7, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.3, round: "precise" },
+        ],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "1080p" },
+            { fact: "references", operator: "equal", value: true },
+          ],
+        },
+      },
+      {
+        name: "720p With references",
+        priority: 2,
+        meters: [
+          { metric: "duration", unitSize: 1, rate: 5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.3, round: "precise" },
+        ],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "720p" },
+            { fact: "references", operator: "equal", value: true },
+          ],
+        },
+      },
+      {
+        name: "480p With references",
+        priority: 3,
+        meters: [
+          { metric: "duration", unitSize: 1, rate: 4, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.3, round: "precise" },
+        ],
+        conditions: {
+          all: [
+            { fact: "output_resolution", operator: "equal", value: "480p" },
+            { fact: "references", operator: "equal", value: true },
+          ],
+        },
+      },
+      {
+        name: "1080p",
+        priority: 4,
         meters: [{ metric: "duration", unitSize: 1, rate: 7, round: "ceil" }],
         conditions: {
           all: [
@@ -2149,7 +2264,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       },
       {
         name: "720p",
-        priority: 2,
+        priority: 5,
         meters: [{ metric: "duration", unitSize: 1, rate: 5, round: "ceil" }],
         conditions: {
           all: [
@@ -2197,7 +2312,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 1,
         credits: 2,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.25, round: "precise" },
         ],
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "2K" }],
@@ -2208,7 +2323,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 2,
         credits: 1,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.25, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2221,7 +2336,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         isDefault: true,
         credits: 1,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.25, round: "precise" },
         ],
       },
     ],
@@ -2268,6 +2383,9 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       { name: "Low", isDefault: true, credits: 1 },
     ],
   },
+  // Recraft V4 (fal): $0.035 with a `style_id`, +$0.005 when none is sent and a style is built from the input images.
+  // We never send `style_id`, so every job pays $0.040 = 1.18 credits. That is folded into the base (2 credits is
+  // already above it, so no meter and no change in credits).
   recraftV4_generate: {
     tiers: [{ name: "Basic", isDefault: true, credits: 2 }],
   },
@@ -2308,7 +2426,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           all: [{ fact: "quality", operator: "equal", value: "max" }],
         },
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
       },
       {
@@ -2319,7 +2437,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           all: [{ fact: "quality", operator: "equal", value: "xhigh" }],
         },
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
       },
       {
@@ -2327,7 +2445,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 3,
         credits: 29,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.35, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2341,7 +2459,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 4,
         credits: 8,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.35, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2355,7 +2473,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 5,
         credits: 4,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.35, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2369,7 +2487,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 6,
         credits: 16,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2383,7 +2501,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 7,
         credits: 4,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2397,7 +2515,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 8,
         credits: 4,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2411,7 +2529,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 9,
         credits: 16,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2425,7 +2543,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 10,
         credits: 4,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2439,7 +2557,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         isDefault: true,
         credits: 4,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
       },
     ],
@@ -2454,7 +2572,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           all: [{ fact: "quality", operator: "equal", value: "max" }],
         },
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
       },
       {
@@ -2465,7 +2583,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
           all: [{ fact: "quality", operator: "equal", value: "xhigh" }],
         },
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
       },
       {
@@ -2473,7 +2591,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 3,
         credits: 3,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.35, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2487,7 +2605,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 4,
         credits: 1,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.35, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2501,7 +2619,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 5,
         credits: 1,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.35, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2515,7 +2633,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 6,
         credits: 2,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2529,7 +2647,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 7,
         credits: 1,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2543,7 +2661,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 8,
         credits: 1,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2557,7 +2675,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 9,
         credits: 2,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2571,7 +2689,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 10,
         credits: 1,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
         conditions: {
           all: [
@@ -2585,7 +2703,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         isDefault: true,
         credits: 1,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 1.5, round: "ceil" },
+          { metric: "input_images", unitSize: 1, rate: 0.24, round: "precise" },
         ],
       },
     ],

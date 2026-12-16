@@ -5,7 +5,8 @@ import { schema } from "./schema.js";
 const APP = "kling/v4";
 
 const mode = (input: Record<string, unknown>) =>
-  imageUrls(input.reference_images).length || imageUrls(input.reference_videos).length
+  imageUrls(input.reference_images).length ||
+  imageUrls(input.reference_videos).length
     ? "reference-to-video"
     : input.image
       ? "image-to-video"
@@ -23,33 +24,49 @@ export const kling4Generate = defineFalModel({
     const references = imageUrls(input.reference_images);
     const clips = imageUrls(input.reference_videos);
 
-    const imageFields = references.length || clips.length
-      ? {
-          aspect_ratio: input.aspect_ratio,
-          ...(references.length ? { image_urls: references } : {}),
-          ...(clips.length ? { video_urls: clips } : {}),
-        }
-      : input.image
+    const imageFields =
+      references.length || clips.length
         ? {
-            start_image_url: input.image,
-            ...(input.end_image ? { end_image_url: input.end_image } : {}),
+            aspect_ratio: input.aspect_ratio,
+            ...(references.length ? { image_urls: references } : {}),
+            ...(clips.length ? { video_urls: clips } : {}),
           }
-        : { aspect_ratio: input.aspect_ratio };
+        : input.image
+          ? {
+              start_image_url: input.image,
+              ...(input.end_image ? { end_image_url: input.end_image } : {}),
+            }
+          : { aspect_ratio: input.aspect_ratio };
 
-    if (input.multi_shot && typeof input.multi_prompt === "string" && input.multi_prompt) {
-      const shots = JSON.parse(input.multi_prompt) as { prompt: string; duration: number }[];
+    if (
+      input.multi_shot &&
+      typeof input.multi_prompt === "string" &&
+      input.multi_prompt
+    ) {
+      const shots = JSON.parse(input.multi_prompt) as {
+        prompt: string;
+        duration: number;
+      }[];
       return {
-        multi_prompt: shots.map((s) => ({ prompt: s.prompt, duration: Number(s.duration) })),
+        multi_prompt: shots.map((s) => ({
+          prompt: s.prompt,
+          duration: Number(s.duration),
+        })),
         duration,
         resolution: input.resolution,
         ...imageFields,
       };
     }
 
-    return { prompt: input.prompt, duration, resolution: input.resolution, ...imageFields };
+    return {
+      prompt: input.prompt,
+      duration,
+      resolution: input.resolution,
+      ...imageFields,
+    };
   },
   output: "video",
-  // A reference video makes it cheaper per second (fal bills output seconds only, so no video_seconds).
+  // A reference video makes it cheaper per second, but fal bills the video's seconds too (the `video_seconds` unit).
   billing: ({ options, uploads }) => ({
     ...options,
     image: (uploads.image ?? 0) + (uploads.reference_images ?? 0) > 0,

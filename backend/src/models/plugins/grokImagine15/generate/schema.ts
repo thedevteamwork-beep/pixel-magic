@@ -91,5 +91,5 @@ export const schema: ModelSchema = {
     description: "The generated video",
     mimeTypes: ["video/mp4"],
   },
-  billing: { units: ["duration"] },
+  billing: { units: ["duration", "input_images"] },
 };

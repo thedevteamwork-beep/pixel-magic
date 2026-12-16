@@ -44,9 +44,11 @@ export const grokImagine15Generate = defineFalModel({
   },
   output: "video",
   // The resolution and the length in seconds are what the mapping prices on.
-  billing: ({ options, uploadCount }) => ({
+  // `references` (reference-to-video) is what adds the per-image fee, a start frame does not.
+  billing: ({ options, uploadCount, uploads }) => ({
     ...options,
     image: uploadCount > 0,
+    references: (uploads.reference_images ?? 0) > 0,
     output_resolution: String(options.resolution),
     duration: Number(options.duration),
   }),

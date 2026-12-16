@@ -74,5 +74,5 @@ export const schema: ModelSchema = {
     description: "The generated images",
     mimeTypes: ["image/png", "image/jpeg", "image/webp"],
   },
-  billing: { units: ["images"] },
+  billing: { units: ["images", "input_images"] },
 };
