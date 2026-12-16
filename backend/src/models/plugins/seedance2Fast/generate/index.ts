@@ -1,5 +1,8 @@
 import { defineBytePlusVideoModel } from "../../../bytePlusModel.js";
-import { seedanceContent } from "../../../bytePlusContent.js";
+import {
+  checkSeedanceAudio,
+  seedanceContent,
+} from "../../../bytePlusContent.js";
 import { schema } from "./schema.js";
 
 // Runs on BytePlus (dreamina-seedance-2-0-fast). Sound is off unless asked for.
@@ -16,12 +19,14 @@ export const seedance2FastGenerate = defineBytePlusVideoModel({
     generate_audio: input.audio ?? false,
     watermark: false,
   }),
-  // Billed like seedance2. There is no reference-video input here, so `video` is always false.
-  billing: ({ options, uploadCount }) => ({
+  // Reference audio needs a reference image or video.
+  checkInput: checkSeedanceAudio,
+  // Billed like seedance2: a reference video makes it cheaper per second, and its seconds are billed too (`video_seconds`).
+  billing: ({ options, uploads }) => ({
     ...options,
-    image: uploadCount > 0,
+    image: (uploads.image ?? 0) + (uploads.reference_images ?? 0) > 0,
     output_resolution: String(options.resolution),
-    video: false,
+    video: (uploads.reference_videos ?? 0) > 0,
     duration: Number(options.duration),
   }),
 });

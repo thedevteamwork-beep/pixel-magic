@@ -6,11 +6,15 @@ import type { UploadFieldSchema, UploadLimits } from "./types.js";
  *   image             the start frame (each model's own field)
  *   end_image         the frame to land on (needs a start frame)
  *   reference_images  people, products or styles to keep (Reference to Video)
+ *   reference_videos  clips to keep a person, motion or style from (Reference to Video)
+ *   reference_audio   sound to match or use (voice, music)
  *   video             a clip whose movement is copied (Motion Control)
  */
 export const VIDEO_UPLOAD_FIELDS = {
   end: "end_image",
   references: "reference_images",
+  referenceVideos: "reference_videos",
+  referenceAudio: "reference_audio",
   clip: "video",
 } as const;
 
@@ -69,6 +73,42 @@ export function referenceImagesField(
     required,
     maxItems,
     supportedContentTypes: [...FRAME_TYPES],
+    limits,
+  };
+}
+
+/**
+ * Clips to keep a person, motion or style from. MP4 or MOV only (their length
+ * can be read). `mention` is how the prompt names them: @Video1, @Video2…
+ * Pixel and frame-rate limits on a clip are not checked: the provider rejects those.
+ */
+export function referenceVideosField(
+  maxItems: number,
+  limits: UploadLimits,
+  mention = "@Video",
+): UploadFieldSchema {
+  return {
+    type: "video",
+    description: `Clips to keep a person, motion or style from: up to ${maxItems}, MP4 or MOV. Refer to them in the prompt as ${mention}1, ${mention}2…`,
+    required: false,
+    maxItems,
+    supportedContentTypes: [...CLIP_TYPES],
+    limits,
+  };
+}
+
+/** Sound to match or use: MP3 or WAV. A model that takes one unnamed track (Wan) passes its own description. */
+export function referenceAudioField(
+  maxItems: number,
+  limits: UploadLimits,
+  description = `Sound to use in the video, such as a voice or music: up to ${maxItems}, MP3 or WAV. Refer to them in the prompt as @Audio1, @Audio2…`,
+): UploadFieldSchema {
+  return {
+    type: "audio",
+    description,
+    required: false,
+    maxItems,
+    supportedContentTypes: [...AUDIO_TYPES],
     limits,
   };
 }

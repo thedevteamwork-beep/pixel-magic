@@ -8,10 +8,15 @@ export const seedance25FlashGenerate = defineBytePlusVideoModel({
   operation: "generate",
   schema,
   payload: (input) => {
-    const references = hasReferences(input);
+    // Reference audio alone counts as a reference here.
+    const references = hasReferences(input, { audioAlone: true });
     return {
       model: "dreamina-seedance-2-5-flash-261115",
-      content: seedanceContent(input, { references: true, endFrame: true }),
+      content: seedanceContent(input, {
+        references: true,
+        endFrame: true,
+        audioAlone: true,
+      }),
       resolution: input.resolution,
       // Only text-to-video takes the requested shape; with an image or references BytePlus follows the media.
       ratio: references || input.image ? "adaptive" : input.aspect_ratio,
@@ -22,12 +27,12 @@ export const seedance25FlashGenerate = defineBytePlusVideoModel({
       ...(references ? { omni_reference_task_type: "reference" } : {}),
     };
   },
-  // Billed like seedance25. There is no reference-video input here, so `video` is always false.
-  billing: ({ options, uploadCount }) => ({
+  // Billed like seedance25: a reference video makes it cheaper per second, and its seconds are billed too (`video_seconds`).
+  billing: ({ options, uploads }) => ({
     ...options,
-    image: uploadCount > 0,
+    image: (uploads.image ?? 0) + (uploads.reference_images ?? 0) > 0,
     output_resolution: String(options.resolution ?? "720p"),
-    video: false,
+    video: (uploads.reference_videos ?? 0) > 0,
     duration: Number(options.duration),
   }),
 });

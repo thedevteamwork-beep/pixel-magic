@@ -2,11 +2,14 @@ import type { ModelSchema } from "../../../types.js";
 import {
   BYTEDANCE_REFERENCE_PIXELS,
   endImageField,
+  referenceAudioField,
   referenceImagesField,
+  referenceVideosField,
 } from "../../../videoInputs.js";
 
 // Ported from Pixelbin's seedance2Fast_generate transformation schema.
-// end_image is sent as end_image_url; reference_images use fal's reference-to-video (image_urls). Not ported: video_urls, audio_urls.
+// Runs on BytePlus: reference_images, reference_videos (Pixelbin's video_urls) and reference_audio (audio_urls) are content items.
+// Audio needs at least one reference image or video (checked when the job is created).
 export const schema: ModelSchema = {
   info: {
     name: "seedance2Fast_generate",
@@ -59,6 +62,26 @@ export const schema: ModelSchema = {
       // BytePlus documents 300 to 6000 px on each side (also for start and end frames).
       ...BYTEDANCE_REFERENCE_PIXELS,
     }),
+    reference_videos: referenceVideosField(3, {
+      // Pixelbin documents 200 MB per clip; our ceiling for one clip is 100 MB, so 100 MB applies.
+      maxFileBytes: 100 * 1024 * 1024,
+      // Derived (no documented combined cap): maxItems x maxFileBytes = 3 x 100 MB = 300 MB, capped at 100 MB.
+      maxTotalBytes: 100 * 1024 * 1024,
+      // Pixelbin: each clip 2 to 15 seconds, 15 seconds in all (its 24 to 60 fps range is not checked).
+      minSeconds: 2,
+      maxSeconds: 15,
+      maxTotalSeconds: 15,
+    }),
+    reference_audio: referenceAudioField(3, {
+      // Pixelbin documents 15 MB per file.
+      maxFileBytes: 15 * 1024 * 1024,
+      // Derived (no documented combined cap): maxItems x maxFileBytes = 3 x 15 MB = 45 MB.
+      maxTotalBytes: 45 * 1024 * 1024,
+      // Pixelbin: each file 2 to 15 seconds, 15 seconds in all.
+      minSeconds: 2,
+      maxSeconds: 15,
+      maxTotalSeconds: 15,
+    }),
     resolution: {
       type: "string",
       description:
@@ -88,5 +111,5 @@ export const schema: ModelSchema = {
     description: "The generated video",
     mimeTypes: ["video/mp4"],
   },
-  billing: { units: ["duration"] },
+  billing: { units: ["duration", "video_seconds"] },
 };
