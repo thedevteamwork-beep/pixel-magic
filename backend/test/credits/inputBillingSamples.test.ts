@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import {
+  MAX_BILLING_SAMPLES,
+  billingSamples,
+} from "../../src/credits/billingSamples.js";
+import { DEFAULT_TIERED_CREDIT_MAPPING } from "../../src/credits/defaultTieredCreditMapping.js";
+import { priceTier } from "../../src/credits/tieredCredits.js";
+import { getOperation } from "../../src/models/registry.js";
+
+// The startup pricing check must reach every new tier: a job with and without a reference video, and with 0 and
+// several input images, each priced above 0 and within the sample budget.
+describe.each([
+  ["seedance2", "video"],
+  ["seedance2Fast", "video"],
+  ["seedance25", "video"],
+  ["seedance25Flash", "video"],
+  ["kling4", "video"],
+  ["seedream55", "input_images"],
+  ["gpt2", "input_images"],
+  ["gpt25Flare", "input_images"],
+  ["gpt25Sunburst", "input_images"],
+  ["krea2", "image"],
+  ["flux2Pro", "image"],
+] as const)("%s samples", (plugin, fact) => {
+  const model = getOperation(plugin, "generate")!;
+  const samples = billingSamples(model);
+
+  it("stays within the budget", () => {
+    expect(samples.length).toBeLessThanOrEqual(MAX_BILLING_SAMPLES);
+  });
+
+  it(`covers ${fact} both absent and present`, () => {
+    const values = new Set(samples.map((s) => Boolean(s[fact])));
+    expect(values).toEqual(new Set([true, false]));
+  });
+
+  it("prices every sample above 0", () => {
+    const entry = DEFAULT_TIERED_CREDIT_MAPPING[model.key]!;
+    for (const facts of samples) {
+      expect(priceTier(entry, facts).total).toBeGreaterThan(0);
+    }
+  });
+});

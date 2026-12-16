@@ -348,7 +348,7 @@ describe("gpt2", () => {
         output_resolution: "4K",
         quality: "medium",
         image: true,
-        images: 3,
+        input_images: 3,
       },
       tier: "4K Medium",
     });

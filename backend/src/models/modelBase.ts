@@ -4,7 +4,12 @@ import {
   optionsValidator,
   uploadRules,
 } from "./schemaGenerator.js";
-import type { BillingFacts, ModelDefinition, ModelSchema } from "./types.js";
+import type {
+  BillingFacts,
+  ModelDefinition,
+  ModelSchema,
+  UploadRule,
+} from "./types.js";
 
 export type BillingInput = {
   options: Record<string, unknown>;
@@ -58,6 +63,14 @@ export type ModelBase = Omit<
   | "parseOutput"
 >;
 
+function legacyCounts(
+  rules: readonly UploadRule[],
+  uploadCount: number,
+): Record<string, number> {
+  const rule = rules.find((r) => r.kind === "image") ?? rules[0];
+  return rule && uploadCount > 0 ? { [rule.field]: uploadCount } : {};
+}
+
 export function modelBase(
   config: ModelBaseConfig,
   defaultTimeoutMinutes: number,
@@ -92,7 +105,8 @@ export function modelBase(
     billingInputs: ({
       options,
       uploadCount,
-      uploads: counts = {},
+      // A caller that gives only the total (`uploadCount`) has them in the model's first image field, or its first field.
+      uploads: counts = legacyCounts(uploads, uploadCount),
       imageSize,
       videoSeconds,
       referenceVideoSeconds,

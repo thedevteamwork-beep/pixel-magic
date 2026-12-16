@@ -71,9 +71,5 @@ export const gpt2Generate = defineFalModel({
   // The mapping prices one image; each extra image costs the same again.
   pricePerImage: { countField: "num_images" },
   // As Pixelbin bills it: resolution and quality pick the tier, and each reference image is metered.
-  billing: ({ options, uploadCount }) => ({
-    ...options,
-    image: uploadCount > 0,
-    images: uploadCount,
-  }),
+  // Priced on the options, `image` and the unit `input_images` (the reference images, counted from the job).
 });
