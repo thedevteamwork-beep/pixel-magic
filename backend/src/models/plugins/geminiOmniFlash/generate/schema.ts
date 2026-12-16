@@ -23,10 +23,12 @@ export const schema: ModelSchema = {
       required: true,
       maxLength: 5000,
     },
-    // Google's docs (aistudio.google.com/docs/omni): up to 6 reference images per request. Pixelbin allows 10, which Google rejects.
-    reference_images: referenceImagesField(6, false, {
-      // Pixelbin documents 25 MB in total; one file cannot exceed that, and 25 MB is under our 30 MB ceiling.
-      maxFileBytes: 25 * 1024 * 1024,
+    // Google's Vertex AI model page: up to 10 images per prompt, 20 MB per file for inline data (30 MB from Cloud Storage;
+    // we send inline). The AI Studio page says 6, the Vertex page, which we call, says 10. HEIC and HEIF are also listed there,
+    // but our uploads take only JPEG, PNG and WebP.
+    reference_images: referenceImagesField(10, false, {
+      maxFileBytes: 20 * 1024 * 1024,
+      // Pixelbin documents 25 MB in total; Google's page gives no total.
       maxTotalBytes: 25 * 1024 * 1024,
     }),
     // Google's Vertex AI model page (docs.cloud.google.com/gemini/platform/models/gemini/omni-1-2-flash): up to 3 videos per

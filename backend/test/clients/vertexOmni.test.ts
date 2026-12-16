@@ -91,10 +91,14 @@ describe("generateOmniVideo, as Google documents the Interactions API", () => {
 describe("Gemini Omni reference limits, from Google's Vertex AI model page", () => {
   const omni = getOperation("geminiOmniFlash", "generate")!;
 
-  it("takes up to 6 reference images", () =>
-    expect(
-      (omni.schema.input.reference_images as { maxItems: number }).maxItems,
-    ).toBe(6));
+  it("takes up to 10 reference images of up to 20 MB each", () => {
+    const images = omni.schema.input.reference_images as {
+      maxItems: number;
+      limits: { maxFileBytes: number };
+    };
+    expect(images.maxItems).toBe(10);
+    expect(images.limits.maxFileBytes).toBe(20 * 1024 * 1024);
+  });
 
   it("takes up to 3 reference videos of up to 15 seconds each", () => {
     const clips = omni.schema.input.reference_videos as {
