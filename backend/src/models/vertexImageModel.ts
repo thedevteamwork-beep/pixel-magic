@@ -80,6 +80,8 @@ export function defineVertexImageModel(config: Config): ModelDefinition {
     }),
     pricedByImageSize: false,
     pricedByVideoLength: false,
+    pricedByReferenceVideoLength: false,
+    pricedByInputMegapixels: false,
     priceMultiplier: (facts) => {
       if (!config.pricePerImage) return 1;
       const count = Number(facts[config.pricePerImage.countField]);

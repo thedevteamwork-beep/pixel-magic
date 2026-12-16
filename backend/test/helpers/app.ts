@@ -99,6 +99,14 @@ export function makeDeps(overrides: Partial<Deps> = {}): {
     UPLOAD_MIME_TYPES: ["image/png", "image/jpeg", "image/webp"],
     UPLOAD_VIDEO_MAX_BYTES: 104857600,
     UPLOAD_VIDEO_MIME_TYPES: ["video/mp4", "video/quicktime"],
+    UPLOAD_AUDIO_MAX_BYTES: 15728640,
+    UPLOAD_AUDIO_MIME_TYPES: [
+      "audio/mpeg",
+      "audio/mp3",
+      "audio/wav",
+      "audio/x-wav",
+      "audio/wave",
+    ],
     PROJECT_UPLOAD_URL_TTL_SECONDS: 86400,
   };
   const deps: Deps = {

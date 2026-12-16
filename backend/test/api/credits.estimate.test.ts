@@ -400,6 +400,45 @@ describe("POST /v1/credits/estimate", () => {
     expect(byKey.kling21_generate.creditCost).toBeUndefined();
   });
 
+  it("takes optional referenceVideoSeconds, inputMegapixels and inputImages, ignored by a model not priced on them", async () => {
+    const send = (extra: Record<string, unknown>) =>
+      request(app())
+        .post("/v1/credits/estimate")
+        .send({
+          plugin: "kling21",
+          operation: "generate",
+          input: { prompt: "waves", duration: "10" },
+          ...extra,
+        });
+    const plain = await send({});
+    const measured = await send({
+      referenceVideoSeconds: 12.5,
+      inputMegapixels: 3.2,
+      inputImages: 2,
+    });
+    expect(measured.status).toBe(200);
+    expect(measured.body.creditsPerJob).toBe(plain.body.creditsPerJob);
+  });
+
+  it("rejects negative or fractional new measures with 422", async () => {
+    for (const extra of [
+      { referenceVideoSeconds: -1 },
+      { inputMegapixels: -0.5 },
+      { inputImages: 1.5 },
+      { inputImages: -1 },
+    ]) {
+      const res = await request(app())
+        .post("/v1/credits/estimate")
+        .send({
+          plugin: "kling21",
+          operation: "generate",
+          input: { prompt: "waves", duration: "10" },
+          ...extra,
+        });
+      expect(res.status).toBe(422);
+    }
+  });
+
   it("GET /v1/models counts image jobs in the range", async () => {
     const { deps } = makeDeps({ creditMapping: readmeExampleMapping() });
     const res = await request(createApp(deps)).get("/v1/models");

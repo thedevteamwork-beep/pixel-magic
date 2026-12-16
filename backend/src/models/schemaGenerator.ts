@@ -12,7 +12,9 @@ type OptionField = Exclude<FieldSchema, UploadFieldSchema>;
 const NO_LIMIT = Number.MAX_SAFE_INTEGER;
 
 export function isUploadField(field: FieldSchema): field is UploadFieldSchema {
-  return field.type === "image" || field.type === "video";
+  return (
+    field.type === "image" || field.type === "video" || field.type === "audio"
+  );
 }
 
 function notBlank(value: string): boolean {

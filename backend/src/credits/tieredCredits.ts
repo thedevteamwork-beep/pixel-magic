@@ -111,6 +111,7 @@ function factTypes(model: ModelDefinition): Record<string, FactType> {
   const produced = model.billingInputs({
     options: model.options.parse({}),
     uploadCount: 0,
+    uploads: {},
   });
   for (const [name, value] of Object.entries(produced)) {
     const type = typeof value;

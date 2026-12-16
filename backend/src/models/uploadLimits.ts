@@ -10,10 +10,11 @@ export type MeasuredUpload = {
   seconds?: number;
 };
 
-/** "reference_images" -> "Reference images"; a singular field ("video") is made plural so messages read "Videos come to ...". */
+/** "reference_images" -> "Reference images"; a singular field ("video") is made plural so messages read "Videos come to ...". "audio" has no plural, so "reference_audio" -> "Reference audio". */
 export function fieldLabel(field: string): string {
   const name = field.replace(/_/g, " ").trim();
-  const words = name.endsWith("s") ? name : `${name}s`;
+  const plural = name.endsWith("s") || name.endsWith("audio");
+  const words = plural ? name : `${name}s`;
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
@@ -78,7 +79,16 @@ export function limitProblem(
     }
   }
 
-  // 5. Each clip's length.
+  // 5. Each clip's length: the floor first, then the ceiling.
+  if (limits.minSeconds !== undefined) {
+    for (const file of files) {
+      if (file.seconds === undefined) continue;
+      if (file.seconds < limits.minSeconds) {
+        // Rounded down, so a 1.9 s clip never reads "at least 2 seconds. One is 2 seconds".
+        return `${label} must be at least ${limits.minSeconds} seconds. One is ${Math.floor(file.seconds)} seconds. Choose a longer clip.`;
+      }
+    }
+  }
   if (limits.maxSeconds !== undefined) {
     for (const file of files) {
       if (file.seconds === undefined) continue;

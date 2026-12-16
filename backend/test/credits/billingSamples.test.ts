@@ -193,4 +193,76 @@ describe("billingSamples", () => {
       new RegExp(`test-model.*${MAX_BILLING_SAMPLES}`),
     );
   });
+
+  describe("per-field upload counts", () => {
+    const upload = (maxItems: number, required = false): FieldSchema => ({
+      type: "image",
+      description: "u",
+      required,
+      maxItems,
+      supportedContentTypes: ["image/png"],
+    });
+    const videos: FieldSchema = {
+      type: "video",
+      description: "v",
+      required: false,
+      maxItems: 3,
+      supportedContentTypes: ["video/mp4"],
+    };
+    const audio: FieldSchema = { ...videos, type: "audio" };
+    const perField = (model: ModelDefinition) => ({
+      ...model,
+      billingInputs: ({ uploads }: { uploads?: Record<string, number> }) => ({
+        ...Object.fromEntries(
+          Object.entries(uploads ?? {}).map(([k, v]) => [`n_${k}`, v]),
+        ),
+      }),
+    });
+
+    it("samples every field at 0, 1 and its maximum", () => {
+      const model = perField(
+        testModel({
+          image: upload(1),
+          reference_videos: videos,
+          reference_audio: audio,
+        }),
+      );
+      const samples = billingSamples(model);
+      for (const field of ["image", "reference_videos", "reference_audio"]) {
+        const seen = new Set(samples.map((s) => s[`n_${field}`]));
+        expect(seen.has(0)).toBe(true);
+        expect(seen.has(1)).toBe(true);
+        expect(seen.has(field === "image" ? 1 : 3)).toBe(true);
+      }
+    });
+
+    it("does not sample a count below a required field's minimum", () => {
+      const model = perField(
+        testModel({ image: upload(2, true), reference_videos: videos }),
+      );
+      const seen = new Set(billingSamples(model).map((s) => s.n_image));
+      expect(seen).toEqual(new Set([1, 2]));
+    });
+
+    it("keeps every field's counts when the full product is over the budget", () => {
+      // 3,600 option combinations: 2 x 4 x 4 count combinations don't fit, so each field is varied on its own.
+      const model = perField(
+        testModel({
+          a: integer(1, 60),
+          b: integer(1, 60),
+          image: upload(1),
+          reference_videos: videos,
+          reference_audio: audio,
+        }),
+      );
+      const samples = billingSamples(model);
+      expect(samples.length).toBeLessThanOrEqual(MAX_BILLING_SAMPLES);
+      for (const field of ["image", "reference_videos", "reference_audio"]) {
+        const seen = new Set(samples.map((s) => s[`n_${field}`]));
+        expect(
+          seen.has(0) && seen.has(1) && seen.has(field === "image" ? 1 : 3),
+        ).toBe(true);
+      }
+    });
+  });
 });

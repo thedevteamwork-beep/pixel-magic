@@ -11,6 +11,11 @@ describe("fieldLabel", () => {
   it("makes a singular field plural", () => {
     expect(fieldLabel("video")).toBe("Videos");
   });
+
+  it("leaves audio as it is: it has no plural", () => {
+    expect(fieldLabel("reference_audio")).toBe("Reference audio");
+    expect(fieldLabel("audio")).toBe("Audio");
+  });
 });
 
 describe("limitProblem", () => {
@@ -93,6 +98,34 @@ describe("limitProblem", () => {
     expect(
       limitProblem(fieldLabel("video"), { maxTotalBytes: 200 * MB }, files),
     ).toBe("Videos come to 210 MB. Keep them under 200 MB in total.");
+  });
+
+  it("names a clip under minSeconds, rounded down, before maxSeconds is looked at", () => {
+    const files = [
+      { sizeBytes: 1, seconds: 20 },
+      { sizeBytes: 1, seconds: 1.9 },
+    ];
+    expect(
+      limitProblem(
+        "Reference videos",
+        { minSeconds: 2, maxSeconds: 15 },
+        files,
+      ),
+    ).toBe(
+      "Reference videos must be at least 2 seconds. One is 1 seconds. Choose a longer clip.",
+    );
+  });
+
+  it("accepts a clip of exactly minSeconds", () => {
+    expect(
+      limitProblem("Audio", { minSeconds: 2 }, [{ sizeBytes: 1, seconds: 2 }]),
+    ).toBeUndefined();
+  });
+
+  it("ignores minSeconds for a file that was not measured", () => {
+    expect(
+      limitProblem("Audio", { minSeconds: 2 }, [{ sizeBytes: 1 }]),
+    ).toBeUndefined();
   });
 
   it("names a clip over maxSeconds", () => {

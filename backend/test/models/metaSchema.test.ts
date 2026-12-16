@@ -23,7 +23,7 @@ describe("validateModelSchema", () => {
     const s = clone();
     delete s.billing;
     expect(() => validateModelSchema("kling21_generate", s)).toThrow(/billing/);
-    s.billing = { units: ["video_seconds"] };
+    s.billing = { units: ["bogus_unit"] };
     expect(() => validateModelSchema("kling21_generate", s)).toThrow(
       /billing\.units/,
     );
@@ -117,14 +117,16 @@ describe("validateModelSchema", () => {
   });
 
   describe("upload limits", () => {
-    const withLimits = (type: "image" | "video", limits: Rec) => {
+    const withLimits = (type: "image" | "video" | "audio", limits: Rec) => {
       const s = clone();
       s.input.media = {
         type,
         description: "Media",
         required: false,
         maxItems: 1,
-        supportedContentTypes: [type === "image" ? "image/png" : "video/mp4"],
+        supportedContentTypes: [
+          { image: "image/png", video: "video/mp4", audio: "audio/mpeg" }[type],
+        ],
         limits,
       };
       return s;
@@ -168,6 +170,52 @@ describe("validateModelSchema", () => {
       expect(() => validateModelSchema("kling21_generate", s)).toThrow(
         /input\.media\.limits.*minWidth/,
       );
+    });
+
+    it("accepts minSeconds on a video field and on an audio field", () => {
+      for (const type of ["video", "audio"] as const) {
+        const s = withLimits(type, { minSeconds: 2, maxSeconds: 15 });
+        expect(() => validateModelSchema("kling21_generate", s)).not.toThrow();
+      }
+    });
+
+    it("rejects minSeconds on an image field, and a minSeconds of zero", () => {
+      const image = withLimits("image", { minSeconds: 2 });
+      expect(() => validateModelSchema("kling21_generate", image)).toThrow(
+        /input\.media\.limits.*minSeconds/,
+      );
+      const zero = withLimits("video", { minSeconds: 0 });
+      expect(() => validateModelSchema("kling21_generate", zero)).toThrow(
+        /minSeconds/,
+      );
+    });
+
+    it("accepts size, duration and total limits on an audio field", () => {
+      const s = withLimits("audio", {
+        maxFileBytes: 15 * 1024 * 1024,
+        maxTotalBytes: 30 * 1024 * 1024,
+        maxSeconds: 30,
+        maxTotalSeconds: 30,
+      });
+      expect(() => validateModelSchema("kling21_generate", s)).not.toThrow();
+    });
+
+    it("rejects pixel limits on an audio field", () => {
+      const s = withLimits("audio", { minWidth: 300 });
+      expect(() => validateModelSchema("kling21_generate", s)).toThrow(
+        /input\.media\.limits.*minWidth.*audio/,
+      );
+    });
+
+    it("allows audio fields next to a video field: only video fields are limited to one", () => {
+      const s = withLimits("audio", { maxSeconds: 15 });
+      s.input.audio2 = structuredClone(s.input.media);
+      s.input.video = {
+        ...structuredClone(s.input.media),
+        type: "video",
+        supportedContentTypes: ["video/mp4"],
+      };
+      expect(() => validateModelSchema("kling21_generate", s)).not.toThrow();
     });
 
     it("rejects an unknown key inside limits", () => {

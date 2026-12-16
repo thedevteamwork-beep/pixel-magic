@@ -7,6 +7,7 @@ import {
 } from "../db/repositories/uploads.repo.js";
 import type { UploadRow } from "../db/rows.js";
 import { AppError } from "../lib/errors.js";
+import { AUDIO_HEADER_BYTES, audioDuration } from "../lib/audioDuration.js";
 import { VIDEO_HEADER_BYTES, videoDuration } from "../lib/videoDuration.js";
 import {
   IMAGE_HEADER_BYTES,
@@ -25,6 +26,8 @@ function uploadLimit(config: Deps["config"], mimeType: string): number | null {
     return config.UPLOAD_MAX_BYTES;
   if (config.UPLOAD_VIDEO_MIME_TYPES.includes(mimeType))
     return config.UPLOAD_VIDEO_MAX_BYTES;
+  if (config.UPLOAD_AUDIO_MIME_TYPES.includes(mimeType))
+    return config.UPLOAD_AUDIO_MAX_BYTES;
   return null;
 }
 
@@ -162,11 +165,13 @@ export async function measureUpload(
 /**
  * The length in seconds of a confirmed clip upload, read from its header in
  * storage (at the start or the end of the file). 422 when it can't be read
- * (export it as MP4) or is longer than MAX_VIDEO_SECONDS.
+ * (export it as MP4) or is longer than `maxSeconds`, which is
+ * MAX_VIDEO_SECONDS unless the caller passes the field's own (see `secondsCap`).
  */
 export async function measureClip(
   deps: Deps,
   upload: UploadRow,
+  maxSeconds: number = MAX_VIDEO_SECONDS,
 ): Promise<number> {
   const fail = (reason: "unreadable" | "too_long") =>
     new AppError(422, "UPLOAD_NOT_READY", "Upload is not ready", {
@@ -189,6 +194,50 @@ export async function measureClip(
   }
   if (!seconds) throw fail("unreadable");
   // A hair over the limit (a 30.02 s export) still counts as the limit.
-  if (seconds > MAX_VIDEO_SECONDS + 0.5) throw fail("too_long");
-  return Math.min(seconds, MAX_VIDEO_SECONDS);
+  if (seconds > maxSeconds + 0.5) throw fail("too_long");
+  return Math.min(seconds, maxSeconds);
+}
+
+/**
+ * The longest file measuring accepts for a field: MAX_VIDEO_SECONDS, or the
+ * field's own `maxSeconds` / `maxTotalSeconds` when one is longer. A shorter
+ * field limit does not lower it: a clip over such a limit is answered by the
+ * field's plain "must be N seconds or shorter" message, not by `too_long`.
+ */
+export function secondsCap(limits?: {
+  maxSeconds?: number;
+  maxTotalSeconds?: number;
+}): number {
+  return Math.max(
+    MAX_VIDEO_SECONDS,
+    limits?.maxSeconds ?? 0,
+    limits?.maxTotalSeconds ?? 0,
+  );
+}
+
+/**
+ * The length in seconds of a confirmed WAV or MP3 upload, read from its start
+ * in storage. 422 when it can't be read (export as MP3 or WAV) or is longer
+ * than `maxSeconds`. An MP3 without a Xing header is estimated (see
+ * lib/audioDuration.ts).
+ */
+export async function measureAudio(
+  deps: Deps,
+  upload: UploadRow,
+  maxSeconds: number = MAX_VIDEO_SECONDS,
+): Promise<number> {
+  const fail = (reason: "unreadable" | "too_long") =>
+    new AppError(422, "UPLOAD_NOT_READY", "Upload is not ready", {
+      uploadId: upload.id,
+      reason,
+    });
+  const start = await deps.storage.readObjectStart(
+    upload.bucket,
+    upload.path,
+    AUDIO_HEADER_BYTES,
+  );
+  const seconds = start && audioDuration(start, Number(upload.size_bytes));
+  if (!seconds) throw fail("unreadable");
+  if (seconds > maxSeconds + 0.5) throw fail("too_long");
+  return Math.min(seconds, maxSeconds);
 }

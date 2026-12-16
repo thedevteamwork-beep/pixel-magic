@@ -28,6 +28,12 @@ const estimateBody = z.strictObject({
     .optional(),
   // A model priced by its clip's length (motion control) also needs the clip's length, in seconds.
   videoSeconds: z.number().positive().max(MAX_VIDEO_SECONDS).optional(),
+  // What the studio measured in the browser, for the ESTIMATE only. A job is always priced on what the server
+  // measures in storage, whatever the estimate said: total seconds of the reference videos, total megapixels of the
+  // input images, and how many input images are attached.
+  referenceVideoSeconds: z.number().min(0).max(3600).optional(),
+  inputMegapixels: z.number().min(0).max(10_000).optional(),
+  inputImages: z.number().int().min(0).max(100).optional(),
 });
 
 export function creditsRoutes(deps: Deps): Router {
@@ -46,6 +52,9 @@ export function creditsRoutes(deps: Deps): Router {
         estimateCredits(deps, model, body.input, {
           imageSize: body.imageSize,
           videoSeconds: body.videoSeconds,
+          referenceVideoSeconds: body.referenceVideoSeconds,
+          inputMegapixels: body.inputMegapixels,
+          inputImages: body.inputImages,
         });
       res.json({
         model: model.key,

@@ -82,3 +82,12 @@ export function imageSize(bytes: Buffer): ImageSize | null {
   const size = png(bytes) ?? jpeg(bytes) ?? webp(bytes);
   return size && size.width > 0 && size.height > 0 ? size : null;
 }
+
+/**
+ * The total megapixels (1 MP = 1,000,000 pixels) of these images, rounded up
+ * to 0.01 so a size is never under-counted. Priced as `input_megapixels`.
+ */
+export function totalMegapixels(sizes: readonly ImageSize[]): number {
+  const pixels = sizes.reduce((sum, s) => sum + s.width * s.height, 0);
+  return Math.ceil(pixels / 10_000) / 100;
+}

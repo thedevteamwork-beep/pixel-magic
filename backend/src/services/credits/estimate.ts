@@ -7,7 +7,11 @@ import {
   validateCreditMapping,
   type TieredCreditMapping,
 } from "../../credits/tieredCredits.js";
-import { optionsIn, uploadIdsIn } from "../../models/schemaGenerator.js";
+import {
+  optionsIn,
+  uploadIdsIn,
+  uploadIdsOf,
+} from "../../models/schemaGenerator.js";
 import type { BillingFacts, ModelDefinition } from "../../models/types.js";
 
 /**
@@ -15,7 +19,16 @@ import type { BillingFacts, ModelDefinition } from "../../models/types.js";
  * (an upscaler) or the clip's length (motion control). Measured from the upload
  * when a job is created; as the client states it for an estimate.
  */
-export type JobMeasures = { imageSize?: ImageSize; videoSeconds?: number };
+export type JobMeasures = {
+  imageSize?: ImageSize;
+  videoSeconds?: number;
+  /** Total seconds of the reference videos, for a model with the unit `video_seconds`. */
+  referenceVideoSeconds?: number;
+  /** Total megapixels of the input images, for a model with the unit `input_megapixels`. */
+  inputMegapixels?: number;
+  /** Stands in for the count of uploaded images, for an estimate only: job creation counts the uploads. */
+  inputImages?: number;
+};
 
 /** Pricing only needs the mapping. */
 type PricingDeps = Pick<Deps, "creditMapping">;
@@ -75,7 +88,13 @@ export function estimateCredits(
   const input = model.input.parse(rawInput);
   const problem = model.checkInput?.(input);
   if (problem) throw new AppError(422, "VALIDATION_FAILED", problem);
-  const { imageSize, videoSeconds } = measures;
+  const {
+    imageSize,
+    videoSeconds,
+    referenceVideoSeconds,
+    inputMegapixels,
+    inputImages,
+  } = measures;
   if (model.pricedByImageSize && !imageSize) {
     throw new AppError(
       422,
@@ -93,8 +112,18 @@ export function estimateCredits(
   const facts = model.billingInputs({
     options: optionsIn(model.uploads, input),
     uploadCount: uploadIdsIn(model.uploads, input).length,
+    uploads: Object.fromEntries(
+      model.uploads.map((rule) => [
+        rule.field,
+        uploadIdsOf(rule, input).length,
+      ]),
+    ),
     ...(model.pricedByImageSize ? { imageSize } : {}),
     ...(model.pricedByVideoLength ? { videoSeconds } : {}),
+    // Left out, a measure counts as none (a model priced by it with nothing attached).
+    ...(model.pricedByReferenceVideoLength ? { referenceVideoSeconds } : {}),
+    ...(model.pricedByInputMegapixels ? { inputMegapixels } : {}),
+    ...(inputImages !== undefined ? { inputImages } : {}),
   });
   const { credits, tier, baseCredits, breakdown } = priceJob(
     deps,

@@ -18,7 +18,8 @@ import type {
   JobStatus,
   UploadRow,
 } from "../../db/rows.js";
-import type { ImageSize } from "../../lib/imageSize.js";
+import { totalMegapixels, type ImageSize } from "../../lib/imageSize.js";
+import type { UploadRule } from "../../models/types.js";
 import { AppError } from "../../lib/errors.js";
 import { canonicalJson, sha256Hex } from "../../lib/hash.js";
 import { fieldLabel, limitProblem } from "../../models/uploadLimits.js";
@@ -28,7 +29,13 @@ import { uploadIdsIn, uploadIdsOf } from "../../models/schemaGenerator.js";
 import { estimateCredits } from "../credits/estimate.js";
 import { DOWNLOAD_URL_TTL_SECONDS, signObjects } from "../signing.js";
 import { assertProjectAcceptsModel } from "../projects.js";
-import { measureClip, measureUpload, resolveUploads } from "../uploads.js";
+import {
+  measureAudio,
+  measureClip,
+  measureUpload,
+  resolveUploads,
+  secondsCap,
+} from "../uploads.js";
 
 export type JobView = {
   jobId: string;
@@ -130,8 +137,17 @@ export async function createJob(
     if (!sizes.has(file.id)) sizes.set(file.id, measureUpload(deps, file));
     return sizes.get(file.id)!;
   };
-  const lengthOf = (file: UploadRow) => {
-    if (!lengths.has(file.id)) lengths.set(file.id, measureClip(deps, file));
+  // A clip is read as a clip and an audio file as audio, each up to what its own field allows.
+  const lengthOf = (file: UploadRow, rule: UploadRule) => {
+    if (!lengths.has(file.id)) {
+      const cap = secondsCap(rule.limits);
+      lengths.set(
+        file.id,
+        rule.kind === "audio"
+          ? measureAudio(deps, file, cap)
+          : measureClip(deps, file, cap),
+      );
+    }
     return lengths.get(file.id)!;
   };
 
@@ -152,8 +168,9 @@ export async function createJob(
           limits.maxWidth !== undefined ||
           limits.maxHeight !== undefined);
       const needsSeconds =
-        rule.kind === "video" &&
-        (limits.maxSeconds !== undefined ||
+        (rule.kind === "video" || rule.kind === "audio") &&
+        (limits.minSeconds !== undefined ||
+          limits.maxSeconds !== undefined ||
           limits.maxTotalSeconds !== undefined);
       const measured: MeasuredUpload[] = await Promise.all(
         files.map(async (file) => {
@@ -162,7 +179,9 @@ export async function createJob(
             const { width, height } = await sizeOf(file);
             return { sizeBytes, width, height };
           }
-          if (needsSeconds) return { sizeBytes, seconds: await lengthOf(file) };
+          if (needsSeconds) {
+            return { sizeBytes, seconds: await lengthOf(file, rule) };
+          }
           return { sizeBytes };
         }),
       );
@@ -186,13 +205,32 @@ export async function createJob(
   const firstUpload = (kind: "image" | "video") => {
     const rule = model.uploads.find((candidate) => candidate.kind === kind);
     const id = rule && uploadIdsOf(rule, input)[0];
-    return id ? byId.get(id) : undefined;
+    return rule && id ? { rule, file: byId.get(id)! } : undefined;
   };
+  // Every upload in the fields of one kind, with its field's rule.
+  const allUploads = (kind: "image" | "video") =>
+    model.uploads
+      .filter((rule) => rule.kind === kind)
+      .flatMap((rule) =>
+        uploadIdsOf(rule, input).map((id) => ({ rule, file: byId.get(id)! })),
+      );
   const image = model.pricedByImageSize ? firstUpload("image") : undefined;
   const clip = model.pricedByVideoLength ? firstUpload("video") : undefined;
+  // The reference videos' total length and the input images' total megapixels are
+  // read only for a model that declares the unit; each file is read once (the memos).
+  const referenceClips = model.pricedByReferenceVideoLength
+    ? await Promise.all(
+        allUploads("video").map(({ rule, file }) => lengthOf(file, rule)),
+      )
+    : undefined;
+  const inputImages = model.pricedByInputMegapixels
+    ? await Promise.all(allUploads("image").map(({ file }) => sizeOf(file)))
+    : undefined;
   const measures = {
-    imageSize: image ? await sizeOf(image) : undefined,
-    videoSeconds: clip ? await lengthOf(clip) : undefined,
+    imageSize: image ? await sizeOf(image.file) : undefined,
+    videoSeconds: clip ? await lengthOf(clip.file, clip.rule) : undefined,
+    referenceVideoSeconds: referenceClips?.reduce((a, b) => a + b, 0),
+    inputMegapixels: inputImages ? totalMegapixels(inputImages) : undefined,
   };
   // The same function as POST /v1/credits/estimate, so the two always agree.
   const { creditsPerJob: creditCost } = estimateCredits(

@@ -43,8 +43,8 @@ export type FieldSchema =
     }
   | { type: "boolean"; description: string; default: boolean }
   | {
-      /** Uploaded files: images, or a video clip (motion control). A job sends upload ids. */
-      type: "image" | "video";
+      /** Uploaded files: images, video clips or audio. A job sends upload ids. */
+      type: "image" | "video" | "audio";
       description: string;
       required: boolean;
       maxItems: number;
@@ -52,7 +52,7 @@ export type FieldSchema =
       limits?: UploadLimits;
     };
 
-/** Per-field limits on uploads. Pixel keys are for images, second keys for video. */
+/** Per-field limits on uploads. Pixel keys are for images, second keys for video and audio. */
 export type UploadLimits = {
   maxFileBytes?: number; // largest single file
   maxTotalBytes?: number;
@@ -60,20 +60,21 @@ export type UploadLimits = {
   minHeight?: number;
   maxWidth?: number;
   maxHeight?: number;
-  maxSeconds?: number; // video fields only
-  maxTotalSeconds?: number; // video fields only
+  minSeconds?: number; // video and audio fields only: shortest single file
+  maxSeconds?: number; // video and audio fields only
+  maxTotalSeconds?: number; // video and audio fields only
 };
 
 /** A field that takes uploads. */
 export type UploadFieldSchema = Extract<
   FieldSchema,
-  { type: "image" | "video" }
+  { type: "image" | "video" | "audio" }
 >;
 
 /** One upload field of a model: its name, what it takes and how many. */
 export type UploadRule = {
   field: string;
-  kind: "image" | "video";
+  kind: "image" | "video" | "audio";
   min: number;
   max: number;
   supportedContentTypes: string[];
@@ -143,15 +144,24 @@ export type ModelDefinition<O extends z.ZodObject = z.ZodObject> = {
   options: O;
   /**
    * The facts credits are priced on: the options, the unit values and
-   * `image`. `uploadCount` counts every upload, in every field. A model
-   * priced by its input's size also gets `imageSize`, and one priced by its
-   * input clip's length gets `videoSeconds`.
+   * `image`. `uploadCount` counts every upload, in every field; `uploads`
+   * counts them field by field (left out means `{}`). A model priced by its
+   * input's size also gets `imageSize`, and one priced by its input clip's
+   * length gets `videoSeconds`. A model that declares the unit `video_seconds`
+   * gets `referenceVideoSeconds` (the total of its videos), one with
+   * `input_megapixels` gets `inputMegapixels`, and `inputImages` replaces the
+   * count of input images that `input_images` would otherwise read from
+   * `uploads` (an estimate's stand-in; a job never sets it).
    */
   billingInputs(p: {
     options: z.output<O>;
     uploadCount: number;
+    uploads?: Record<string, number>;
     imageSize?: ImageSize;
     videoSeconds?: number;
+    referenceVideoSeconds?: number;
+    inputMegapixels?: number;
+    inputImages?: number;
   }): BillingFacts;
   /**
    * Priced by the size of its input image (an upscaler's output megapixels).
@@ -163,6 +173,18 @@ export type ModelDefinition<O extends z.ZodObject = z.ZodObject> = {
    * Job creation measures the upload; an estimate is given the length.
    */
   pricedByVideoLength: boolean;
+  /**
+   * Declares the unit `video_seconds`: priced by the total length of its
+   * reference videos (every upload in its video fields). Job creation
+   * measures each file in storage; an estimate is given the total.
+   */
+  pricedByReferenceVideoLength: boolean;
+  /**
+   * Declares the unit `input_megapixels`: priced by the total megapixels of
+   * its input images. Job creation reads each image's header in storage; an
+   * estimate is given the total.
+   */
+  pricedByInputMegapixels: boolean;
   /**
    * How many times the tier's price is charged: the number of images a job
    * asks for, for a model priced per image; 1 otherwise. Read from the facts.

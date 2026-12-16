@@ -24,6 +24,19 @@ export const FRAME_TYPES = [
 /** MP4 and QuickTime only: their length can be read from the file, and motion control is priced on it. */
 export const CLIP_TYPES = ["video/mp4", "video/quicktime"] as const;
 
+/**
+ * MP3 and WAV, with every alias a browser or tool may send. Their length can
+ * be read from the file (see lib/audioDuration.ts). Mirrors the default of
+ * UPLOAD_AUDIO_MIME_TYPES: a field's list must name each alias it accepts.
+ */
+export const AUDIO_TYPES = [
+  "audio/mpeg",
+  "audio/mp3",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/wave",
+] as const;
+
 /** Every model passes its own limits, so each schema file shows its own numbers. */
 export function endImageField(limits: UploadLimits): UploadFieldSchema {
   return {

@@ -5,6 +5,7 @@ import { isUploadField } from "../../../src/models/schemaGenerator.js";
 import type { ModelDefinition } from "../../../src/models/types.js";
 import { createJob } from "../../../src/services/jobs/jobs.js";
 import { createUpload } from "../../../src/services/uploads.js";
+import { wav } from "../../helpers/audio.js";
 import { makeDeps } from "../../helpers/app.js";
 import { seedTestCatalog } from "../../helpers/catalog.js";
 import { resetDb, testDb } from "../../helpers/db.js";
@@ -15,12 +16,18 @@ import { createFundedUser } from "../../helpers/factories.js";
 // tested: a bigger file is refused when it is uploaded, before any model is asked.
 const IMAGE_CAP = 30 * 1024 * 1024;
 const CLIP_CAP = 100 * 1024 * 1024;
+const AUDIO_CAP = 15 * 1024 * 1024;
 
 type Case = { model: ModelDefinition; field: string; maxFileBytes: number };
 
 const cases: Case[] = listModels().flatMap((model) =>
   model.uploads.flatMap((rule) => {
-    const globalCap = rule.kind === "video" ? CLIP_CAP : IMAGE_CAP;
+    const globalCap =
+      rule.kind === "video"
+        ? CLIP_CAP
+        : rule.kind === "audio"
+          ? AUDIO_CAP
+          : IMAGE_CAP;
     const maxFileBytes = rule.limits?.maxFileBytes;
     if (maxFileBytes === undefined || maxFileBytes >= globalCap) return [];
     return [{ model, field: rule.field, maxFileBytes }];
@@ -62,9 +69,19 @@ describe("createJob: every model's own maxFileBytes", () => {
   });
 
   /** A file the storage reports with this size (the bytes are only a header). */
-  async function put(kind: "image" | "video", sizeBytes: number) {
-    const mimeType = kind === "video" ? "video/mp4" : "image/png";
-    const bytes = kind === "video" ? mp4(5) : pngHeader(1024, 1024);
+  async function put(kind: "image" | "video" | "audio", sizeBytes: number) {
+    const mimeType =
+      kind === "video"
+        ? "video/mp4"
+        : kind === "audio"
+          ? "audio/wav"
+          : "image/png";
+    const bytes =
+      kind === "video"
+        ? mp4(5)
+        : kind === "audio"
+          ? wav(5)
+          : pngHeader(1024, 1024);
     const created = await createUpload(h.deps, userId, {
       filename: "f",
       mimeType,

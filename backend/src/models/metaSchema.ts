@@ -29,7 +29,7 @@ const booleanField = z.strictObject({
 });
 
 // Limits on what a user may upload. maxFileBytes and maxTotalBytes fit every upload field; the pixel keys fit images, the duration
-// keys fit video; the rule on uploadField below keeps each to its own type.
+// keys fit video and audio; the rule on uploadField below keeps each to its own type.
 const pixelLimits = z.strictObject({
   minWidth: z.number().positive().optional(),
   minHeight: z.number().positive().optional(),
@@ -38,20 +38,21 @@ const pixelLimits = z.strictObject({
 });
 
 const durationLimits = z.strictObject({
+  minSeconds: z.number().positive().optional(),
   maxSeconds: z.number().positive().optional(),
   maxTotalSeconds: z.number().positive().optional(),
 });
 
 const limits = z.strictObject({
-  maxFileBytes: z.number().positive().optional(), // fits both images and video
-  maxTotalBytes: z.number().positive().optional(), // fits both images and video
+  maxFileBytes: z.number().positive().optional(), // fits images, video and audio
+  maxTotalBytes: z.number().positive().optional(), // fits images, video and audio
   ...pixelLimits.shape,
   ...durationLimits.shape,
 });
 
 const uploadField = z
   .strictObject({
-    type: z.enum(["image", "video"]),
+    type: z.enum(["image", "video", "audio"]),
     description: z.string(),
     required: z.boolean(),
     maxItems: z.number(),
@@ -61,7 +62,7 @@ const uploadField = z
   .superRefine((f, ctx) => {
     if (!f.limits) return;
     // 1. an image field takes no duration limits
-    // 2. a video field takes no pixel limits
+    // 2. a video or audio field takes no pixel limits
     const wrongKeys =
       f.type === "image"
         ? Object.keys(durationLimits.shape)
@@ -123,7 +124,7 @@ export function validateModelSchema(key: string, schema: unknown): ModelSchema {
   const parsed = result.data;
 
   // Step 2: rules the shape alone cannot express.
-  // 1. a model takes at most one video clip
+  // 1. a model takes at most one video field (audio fields are not counted)
   const videos = Object.values(parsed.input).filter((f) => f.type === "video");
   if (videos.length > 1) {
     fail("input", "at most one video field is allowed");

@@ -115,6 +115,17 @@ const baseSchema = z.object({
         .map((o) => o.trim())
         .filter(Boolean),
     ),
+  /** Audio (reference audio for video models) may be uploaded too, with its own size limit: 15 MB. */
+  UPLOAD_AUDIO_MAX_BYTES: int(15728640, 1),
+  UPLOAD_AUDIO_MIME_TYPES: z
+    .string()
+    .default("audio/mpeg,audio/mp3,audio/wav,audio/x-wav,audio/wave")
+    .transform((s) =>
+      s
+        .split(",")
+        .map((o) => o.trim())
+        .filter(Boolean),
+    ),
   /** How long a project's own image link (a style reference) lasts; a day, so a picker left open keeps its images. */
   PROJECT_UPLOAD_URL_TTL_SECONDS: int(86400, 1),
   TIERED_CREDIT_MAPPING: jsonMapping(),
