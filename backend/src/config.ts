@@ -93,7 +93,7 @@ const baseSchema = z.object({
   VERTEX_OUTPUT_BUCKET: optionalString(),
   TASKS_SERVICE_ACCOUNT: optionalString(),
   MAX_ACTIVE_JOBS_PER_USER: int(4, 1),
-  UPLOAD_MAX_BYTES: int(20971520, 1),
+  UPLOAD_MAX_BYTES: int(31457280, 1),
   UPLOAD_MIME_TYPES: z
     .string()
     .default("image/png,image/jpeg,image/webp")

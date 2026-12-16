@@ -35,8 +35,15 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // fal documents 20 MB.
+        maxFileBytes: 20 * 1024 * 1024,
+      },
     },
-    end_image: endImageField(),
+    end_image: endImageField({
+      // fal documents 20 MB.
+      maxFileBytes: 20 * 1024 * 1024,
+    }),
     duration: {
       type: "string",
       description: "Duration of the generated video in seconds",

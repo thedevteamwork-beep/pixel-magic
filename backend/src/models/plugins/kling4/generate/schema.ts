@@ -44,11 +44,29 @@ export const schema: ModelSchema = {
       required: false,
       maxItems: 1,
       supportedContentTypes: [...FRAME_TYPES],
+      limits: {
+        // fal OpenAPI documents 30 MB per image (high confidence), the same as our ceiling.
+        maxFileBytes: 30 * 1024 * 1024,
+        // fal OpenAPI: at least 300 px.
+        minWidth: 300,
+        minHeight: 300,
+      },
     },
-    end_image: endImageField(),
+    end_image: endImageField({
+      // fal OpenAPI documents 30 MB per image (high confidence), the same as our ceiling.
+      maxFileBytes: 30 * 1024 * 1024,
+      // fal OpenAPI: at least 300 px.
+      minWidth: 300,
+      minHeight: 300,
+    }),
     reference_images: referenceImagesField(10, false, {
-      // Our own pick: 60 MB across all reference images.
-      maxTotalBytes: 60 * 1024 * 1024,
+      // fal OpenAPI documents 30 MB per image (high confidence), the same as our ceiling.
+      maxFileBytes: 30 * 1024 * 1024,
+      // Derived (no documented combined cap): maxItems x maxFileBytes = 10 x 30 MB = 300 MB, capped at 100 MB.
+      maxTotalBytes: 100 * 1024 * 1024,
+      // fal OpenAPI: at least 300 px.
+      minWidth: 300,
+      minHeight: 300,
     }),
     video: {
       type: "video",
@@ -58,11 +76,13 @@ export const schema: ModelSchema = {
       maxItems: 5,
       supportedContentTypes: [...CLIP_TYPES],
       limits: {
-        // Kling 4.0 makes videos up to 30 seconds, so a clip and the clips together stay within 30 seconds.
+        // fal OpenAPI documents 300 MB per clip; our ceiling for one clip is 100 MB, so 100 MB applies.
+        maxFileBytes: 100 * 1024 * 1024,
+        // Derived (no documented combined cap): maxItems x maxFileBytes = 5 x 100 MB = 500 MB, capped at 100 MB.
+        maxTotalBytes: 100 * 1024 * 1024,
+        // Kling 4.0 makes videos up to 30 seconds, so a clip and the clips together stay within 30 seconds (fal OpenAPI).
         maxSeconds: 30,
         maxTotalSeconds: 30,
-        // Our own pick: 200 MB across all clips.
-        maxTotalBytes: 200 * 1024 * 1024,
       },
     },
     resolution: {

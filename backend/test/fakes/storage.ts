@@ -6,6 +6,17 @@ import {
 
 type Method = keyof StorageClient;
 
+/** The first 33 bytes of a PNG: its signature and the IHDR chunk with the size. */
+function pngHeader(width: number, height: number): Buffer {
+  const bytes = Buffer.alloc(33);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(bytes);
+  bytes.writeUInt32BE(13, 8);
+  bytes.write("IHDR", 12, "ascii");
+  bytes.writeUInt32BE(width, 16);
+  bytes.writeUInt32BE(height, 20);
+  return bytes;
+}
+
 export class FakeStorage implements StorageClient {
   objects = new Map<string, StorageObjectInfo>();
   /** File bytes, for objects a test reads (an image's header). */
@@ -19,8 +30,17 @@ export class FakeStorage implements StorageClient {
   calls: Array<{ method: string; args: unknown[] }> = [];
   private failures = new Map<Method, number>();
 
+  /**
+   * Registers an object. A PNG with no bytes of its own gets a 1024 x 1024
+   * header, so a test that only cares about size still passes a model's pixel
+   * limits (Kling and others read each image's size).
+   */
   put(bucket: string, path: string, info: StorageObjectInfo): void {
-    this.objects.set(`${bucket}/${path}`, info);
+    const key = `${bucket}/${path}`;
+    this.objects.set(key, info);
+    if (info.mimeType === "image/png" && !this.contents.has(key)) {
+      this.contents.set(key, pngHeader(1024, 1024));
+    }
   }
 
   /** Stores an object with its bytes. */

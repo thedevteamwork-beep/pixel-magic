@@ -43,14 +43,23 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // Google documents 20 MB for image-to-video input (Veo 3.1 model page).
+        maxFileBytes: 20 * 1024 * 1024,
+      },
     },
-    end_image: endImageField(),
+    end_image: endImageField({
+      // Google documents 20 MB for image-to-video input (Veo 3.1 model page).
+      maxFileBytes: 20 * 1024 * 1024,
+    }),
     reference_images: veoReferenceImagesField({
+      // Google documents no per-reference size; we reuse its 20 MB image limit (our own pick).
+      maxFileBytes: 20 * 1024 * 1024,
+      // Derived (Google documents no combined cap): maxItems x maxFileBytes = 3 x 20 MB.
+      maxTotalBytes: 60 * 1024 * 1024,
       // The 300 px floor is our own pick: a tiny image cannot carry a subject's identity (Google publishes no pixel limit for Veo).
       minWidth: 300,
       minHeight: 300,
-      // Google documents 20 MB per image. The 20 MB combined total is our own pick, to bound the base64'd request body.
-      maxTotalBytes: 20 * 1024 * 1024,
     }),
     audio: {
       type: "boolean",

@@ -28,8 +28,21 @@ export const schema: ModelSchema = {
       required: false,
       maxItems: 1,
       supportedContentTypes: [...FRAME_TYPES],
+      limits: {
+        // MiniMax docs: under 20 MB (vendor docs; fal is silent).
+        maxFileBytes: 20 * 1024 * 1024,
+        // MiniMax docs: short side over 300 px, so both sides at least 300.
+        minWidth: 300,
+        minHeight: 300,
+      },
     },
-    end_image: endImageField(),
+    end_image: endImageField({
+      // MiniMax docs: under 20 MB (vendor docs; fal is silent).
+      maxFileBytes: 20 * 1024 * 1024,
+      // MiniMax docs: short side over 300 px, so both sides at least 300.
+      minWidth: 300,
+      minHeight: 300,
+    }),
     resolution: {
       type: "string",
       description: "Resolution of the generated video",

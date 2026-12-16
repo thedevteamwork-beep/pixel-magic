@@ -32,6 +32,17 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // fal documents 10 MB per image.
+        maxFileBytes: 10 * 1024 * 1024,
+        // Derived (no documented combined cap): maxItems x maxFileBytes = 3 x 10 MB.
+        maxTotalBytes: 30 * 1024 * 1024,
+        // fal: 384 to 2048 px on each side (documented).
+        minWidth: 384,
+        minHeight: 384,
+        maxWidth: 2048,
+        maxHeight: 2048,
+      },
     },
     aspect_ratio: {
       type: "string",

@@ -9,6 +9,7 @@ import {
   uploadIdsIn,
   uploadRules,
 } from "../../src/models/schemaGenerator.js";
+import type { UploadFieldSchema } from "../../src/models/types.js";
 import { schema as flux } from "../../src/models/plugins/fluxSchnell/generate/schema.js";
 import { schema as kling } from "../../src/models/plugins/kling21/generate/schema.js";
 import type { ModelSchema } from "../../src/models/types.js";
@@ -159,6 +160,7 @@ describe("uploadRules", () => {
         "image/gif",
         "image/bmp",
       ],
+      limits: (kling.input.image as UploadFieldSchema).limits,
     });
   });
 

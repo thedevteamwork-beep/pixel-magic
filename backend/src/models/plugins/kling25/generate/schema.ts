@@ -34,8 +34,21 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // fal OpenAPI documents 10 MB on the standard tier; the pro tier documents none, so the stricter number applies to both.
+        maxFileBytes: 10 * 1024 * 1024,
+        // fal OpenAPI (standard tier) and Pixelbin: at least 300 px.
+        minWidth: 300,
+        minHeight: 300,
+      },
     },
-    end_image: endImageField(),
+    end_image: endImageField({
+      // fal documents no size for the pro tier that takes this image; we use the 10 MB of the same model's standard tier (the stricter number).
+      maxFileBytes: 10 * 1024 * 1024,
+      // Pixelbin: at least 300 px (fal documents no pixel limit for the pro tier that takes this image).
+      minWidth: 300,
+      minHeight: 300,
+    }),
     resolution: {
       type: "string",
       description:

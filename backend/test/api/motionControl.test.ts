@@ -8,6 +8,17 @@ import { seedTestCatalog } from "../helpers/catalog.js";
 import { resetDb, testDb } from "../helpers/db.js";
 import { createFundedUser } from "../helpers/factories.js";
 
+/** The first bytes of a PNG: its signature and the IHDR chunk holding the size. */
+function pngHeader(width: number, height: number): Buffer {
+  const bytes = Buffer.alloc(33);
+  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(bytes);
+  bytes.writeUInt32BE(13, 8);
+  bytes.write("IHDR", 12, "ascii");
+  bytes.writeUInt32BE(width, 16);
+  bytes.writeUInt32BE(height, 20);
+  return bytes;
+}
+
 /** An MP4's movie header for a clip this long. */
 function mp4(seconds: number): Buffer {
   const body = Buffer.alloc(100);
@@ -43,7 +54,7 @@ describe("motion control and other uploads", () => {
     h.storage.putBytes("inputs", res.body.path, bytes, mimeType);
     return res.body.uploadId as string;
   }
-  const character = () => upload("me.png", "image/png", Buffer.alloc(100));
+  const character = () => upload("me.png", "image/png", pngHeader(1024, 1024));
 
   async function motion(input: Record<string, unknown>, key = "mc-1") {
     return request(app())
@@ -142,7 +153,7 @@ describe("motion control and other uploads", () => {
 
   it("sends each field its own signed files: start and end frames", async () => {
     const start = await character();
-    const end = await upload("end.png", "image/png", Buffer.alloc(100));
+    const end = await upload("end.png", "image/png", pngHeader(1024, 1024));
     const res = await request(app())
       .post("/v1/jobs/kling25/generate")
       .set(await authHeader(userId))

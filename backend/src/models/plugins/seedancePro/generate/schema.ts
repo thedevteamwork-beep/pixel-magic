@@ -1,5 +1,8 @@
 import type { ModelSchema } from "../../../types.js";
-import { endImageField } from "../../../videoInputs.js";
+import {
+  endImageField,
+  BYTEDANCE_REFERENCE_PIXELS,
+} from "../../../videoInputs.js";
 
 // Ported from Pixelbin's seedancePro_generate transformation schema.
 // end_image is sent as end_image_url.
@@ -34,8 +37,19 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // BytePlus documents under 30 MB per image (high confidence), the same as our ceiling.
+        maxFileBytes: 30 * 1024 * 1024,
+        // BytePlus documents 300 to 6000 px on each side (also for start and end frames).
+        ...BYTEDANCE_REFERENCE_PIXELS,
+      },
     },
-    end_image: endImageField(),
+    end_image: endImageField({
+      // BytePlus documents under 30 MB per image (high confidence), the same as our ceiling.
+      maxFileBytes: 30 * 1024 * 1024,
+      // BytePlus documents 300 to 6000 px on each side (also for start and end frames).
+      ...BYTEDANCE_REFERENCE_PIXELS,
+    }),
     resolution: {
       type: "string",
       description:

@@ -45,8 +45,21 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // fal OpenAPI documents 50 MB; our ceiling for one image is 30 MB, so 30 MB applies (Kling's own 10 MB is secondhand).
+        maxFileBytes: 30 * 1024 * 1024,
+        // fal OpenAPI: at least 300 px.
+        minWidth: 300,
+        minHeight: 300,
+      },
     },
-    end_image: endImageField(),
+    end_image: endImageField({
+      // fal OpenAPI documents 50 MB; our ceiling for one image is 30 MB, so 30 MB applies (Kling's own 10 MB is secondhand).
+      maxFileBytes: 30 * 1024 * 1024,
+      // fal OpenAPI: at least 300 px.
+      minWidth: 300,
+      minHeight: 300,
+    }),
     resolution: {
       type: "string",
       description:

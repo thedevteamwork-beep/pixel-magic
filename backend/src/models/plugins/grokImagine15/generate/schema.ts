@@ -35,9 +35,18 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // Our own pick (not documented by the provider): 20 MB per image.
+        maxFileBytes: 20 * 1024 * 1024,
+      },
     },
     reference_images: {
-      ...referenceImagesField(7),
+      ...referenceImagesField(7, false, {
+        // Our own pick (not documented by the provider): 20 MB per image.
+        maxFileBytes: 20 * 1024 * 1024,
+        // Derived (no documented combined cap): maxItems x maxFileBytes = 7 x 20 MB = 140 MB, capped at 100 MB.
+        maxTotalBytes: 100 * 1024 * 1024,
+      }),
       description:
         "Reference images, 1 to 7. Refer to them in the prompt as <IMAGE_0>, <IMAGE_1>, and so on. 1080p is not supported with reference images.",
     },

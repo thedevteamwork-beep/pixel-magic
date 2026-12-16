@@ -42,7 +42,7 @@ describe("POST /v1/uploads", () => {
 
   it.each([
     ["application/pdf", 10],
-    ["image/png", 20971521],
+    ["image/png", 31457281],
     ["image/png", 0],
   ])("rejects %s / %i bytes with 422", async (mimeType, sizeBytes) => {
     const { deps } = makeDeps();

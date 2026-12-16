@@ -27,8 +27,22 @@ export const schema: ModelSchema = {
       required: true,
       maxItems: 1,
       supportedContentTypes: [...FRAME_TYPES],
+      limits: {
+        // fal OpenAPI documents 10 MB (high confidence).
+        maxFileBytes: 10 * 1024 * 1024,
+        // fal OpenAPI: 340 to 3850 px (Kling's own page says 300, fal is stricter).
+        minWidth: 340,
+        minHeight: 340,
+        maxWidth: 3850,
+        maxHeight: 3850,
+      },
     },
-    video: motionClipField(),
+    video: motionClipField({
+      // fal OpenAPI documents 100 MB, the same as our global clip cap.
+      maxFileBytes: 100 * 1024 * 1024,
+      // fal OpenAPI: up to 30 s. The 10 s cap when the character follows the image is not modelled.
+      maxSeconds: 30,
+    }),
     audio: {
       type: "boolean",
       description: "Keep the reference clip's sound",

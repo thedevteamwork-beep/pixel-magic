@@ -38,12 +38,26 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // BytePlus documents under 30 MB per image (high confidence), the same as our ceiling.
+        maxFileBytes: 30 * 1024 * 1024,
+        // BytePlus documents 300 to 6000 px on each side (also for start and end frames).
+        ...BYTEDANCE_REFERENCE_PIXELS,
+      },
     },
-    end_image: endImageField(),
-    reference_images: referenceImagesField(4, false, {
+    end_image: endImageField({
+      // BytePlus documents under 30 MB per image (high confidence), the same as our ceiling.
+      maxFileBytes: 30 * 1024 * 1024,
+      // BytePlus documents 300 to 6000 px on each side (also for start and end frames).
       ...BYTEDANCE_REFERENCE_PIXELS,
-      // Our own pick: a total upload size cap of 30 MB for the 4 images.
-      maxTotalBytes: 30 * 1024 * 1024,
+    }),
+    reference_images: referenceImagesField(4, false, {
+      // BytePlus documents under 30 MB per image (high confidence), the same as our ceiling.
+      maxFileBytes: 30 * 1024 * 1024,
+      // BytePlus documents a 64 MB request body for all Seedance models.
+      maxTotalBytes: 64 * 1024 * 1024,
+      // BytePlus documents 300 to 6000 px on each side (also for start and end frames).
+      ...BYTEDANCE_REFERENCE_PIXELS,
     }),
     resolution: {
       type: "string",

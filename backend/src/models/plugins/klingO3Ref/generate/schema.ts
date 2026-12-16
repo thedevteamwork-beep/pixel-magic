@@ -22,7 +22,15 @@ export const schema: ModelSchema = {
       required: true,
       maxLength: 2500,
     },
-    reference_images: referenceImagesField(4, true),
+    reference_images: referenceImagesField(4, true, {
+      // fal OpenAPI documents 50 MB; our ceiling for one image is 30 MB, so 30 MB applies (Kling's own 10 MB is secondhand).
+      maxFileBytes: 30 * 1024 * 1024,
+      // Derived (no documented combined cap): maxItems x maxFileBytes = 4 x 30 MB = 120 MB, capped at 100 MB.
+      maxTotalBytes: 100 * 1024 * 1024,
+      // fal OpenAPI: at least 300 px.
+      minWidth: 300,
+      minHeight: 300,
+    }),
     resolution: {
       type: "string",
       description: "Output resolution",

@@ -39,6 +39,10 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // Pixelbin config: 20 MB (Google's Veo 2 docs were not found; low confidence).
+        maxFileBytes: 20 * 1024 * 1024,
+      },
     },
     duration: {
       type: "string",

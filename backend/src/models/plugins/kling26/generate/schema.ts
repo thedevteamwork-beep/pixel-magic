@@ -27,8 +27,25 @@ export const schema: ModelSchema = {
       required: false,
       maxItems: 1,
       supportedContentTypes: [...FRAME_TYPES],
+      limits: {
+        // fal OpenAPI documents 50 MB, but Kling's own docs (secondhand) and Pixelbin say 10 MB; the stricter number applies.
+        maxFileBytes: 10 * 1024 * 1024,
+        // fal OpenAPI: at least 300 px. Pixelbin: at most 3850 px (medium confidence).
+        minWidth: 300,
+        minHeight: 300,
+        maxWidth: 3850,
+        maxHeight: 3850,
+      },
     },
-    end_image: endImageField(),
+    end_image: endImageField({
+      // fal OpenAPI documents 50 MB, but Kling's own docs (secondhand) and Pixelbin say 10 MB; the stricter number applies.
+      maxFileBytes: 10 * 1024 * 1024,
+      // fal OpenAPI: at least 300 px. Pixelbin: at most 3850 px (medium confidence).
+      minWidth: 300,
+      minHeight: 300,
+      maxWidth: 3850,
+      maxHeight: 3850,
+    }),
     duration: {
       type: "string",
       description: "Duration of the generated video in seconds",

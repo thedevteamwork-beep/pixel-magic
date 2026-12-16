@@ -34,6 +34,15 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // fal documents 25 MB (also Pixelbin).
+        maxFileBytes: 25 * 1024 * 1024,
+        // fal schema: 240 to 7680 px (also Pixelbin). The fal About text says 360 to 2000 and contradicts the schema; we use the schema value.
+        minWidth: 240,
+        minHeight: 240,
+        maxWidth: 7680,
+        maxHeight: 7680,
+      },
     },
     duration: {
       type: "string",

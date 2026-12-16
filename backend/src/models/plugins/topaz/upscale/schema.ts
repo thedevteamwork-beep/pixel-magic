@@ -23,6 +23,10 @@ export const schema: ModelSchema = {
       required: true,
       maxItems: 1,
       supportedContentTypes: [...UPSCALE_INPUT_TYPES],
+      limits: {
+        // Our own pick (not documented by the provider): 20 MB per image.
+        maxFileBytes: 20 * 1024 * 1024,
+      },
     },
     model: {
       type: "string",

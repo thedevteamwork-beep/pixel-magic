@@ -33,6 +33,15 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // fal documents 10 MB.
+        maxFileBytes: 10 * 1024 * 1024,
+        // fal: 360 to 2000 px on each side.
+        minWidth: 360,
+        minHeight: 360,
+        maxWidth: 2000,
+        maxHeight: 2000,
+      },
     },
     duration: {
       type: "string",

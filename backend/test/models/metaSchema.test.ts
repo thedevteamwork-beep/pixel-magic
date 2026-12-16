@@ -98,7 +98,11 @@ describe("validateModelSchema", () => {
 
   it("rejects two video fields", () => {
     const s = clone();
-    const clip = { ...structuredClone(s.input.image)!, type: "video" as const };
+    const clip = {
+      ...structuredClone(s.input.image)!,
+      type: "video" as const,
+      limits: { maxFileBytes: 50 * 1024 * 1024 },
+    };
     s.input.video = clip;
     s.input.video2 = structuredClone(clip);
     expect(() => validateModelSchema("kling21_generate", s)).toThrow(

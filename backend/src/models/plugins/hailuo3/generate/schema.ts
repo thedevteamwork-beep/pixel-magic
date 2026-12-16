@@ -32,11 +32,35 @@ export const schema: ModelSchema = {
       required: false,
       maxItems: 1,
       supportedContentTypes: [...FRAME_TYPES],
+      limits: {
+        // MiniMax documents 30 MB per file (vendor docs; fal is silent), the same as our ceiling.
+        maxFileBytes: 30 * 1024 * 1024,
+        // MiniMax docs: 256 to 5760 px on each side.
+        minWidth: 256,
+        minHeight: 256,
+        maxWidth: 5760,
+        maxHeight: 5760,
+      },
     },
-    end_image: endImageField(),
+    end_image: endImageField({
+      // MiniMax documents 30 MB per file (vendor docs; fal is silent), the same as our ceiling.
+      maxFileBytes: 30 * 1024 * 1024,
+      // MiniMax docs: 256 to 5760 px on each side.
+      minWidth: 256,
+      minHeight: 256,
+      maxWidth: 5760,
+      maxHeight: 5760,
+    }),
     reference_images: referenceImagesField(5, false, {
-      // Our own pick: 60 MB across all reference images.
-      maxTotalBytes: 60 * 1024 * 1024,
+      // MiniMax documents 30 MB per file (vendor docs; fal is silent), the same as our ceiling.
+      maxFileBytes: 30 * 1024 * 1024,
+      // MiniMax documents a 64 MB request body for all inputs (vendor docs).
+      maxTotalBytes: 64 * 1024 * 1024,
+      // MiniMax docs: 256 to 5760 px on each side.
+      minWidth: 256,
+      minHeight: 256,
+      maxWidth: 5760,
+      maxHeight: 5760,
     }),
     resolution: {
       type: "string",

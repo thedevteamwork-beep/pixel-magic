@@ -73,7 +73,7 @@ describe("uploads service", () => {
     );
     const b = await make(h);
     h.storage.put("inputs", b.path, {
-      sizeBytes: 30 * 1024 * 1024,
+      sizeBytes: 31 * 1024 * 1024,
       mimeType: "image/png",
     });
     expect(await reason(resolveUploads(h.deps, userId, [b.uploadId]))).toBe(

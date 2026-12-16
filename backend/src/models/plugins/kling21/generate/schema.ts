@@ -30,6 +30,15 @@ export const schema: ModelSchema = {
         "image/gif",
         "image/bmp",
       ],
+      limits: {
+        // Pixelbin: 10 MB; Kling's own 10 MB is secondhand; fal documents none (medium confidence).
+        maxFileBytes: 10 * 1024 * 1024,
+        // Pixelbin: 300 to 3850 px (medium confidence; fal is silent).
+        minWidth: 300,
+        minHeight: 300,
+        maxWidth: 3850,
+        maxHeight: 3850,
+      },
     },
     duration: {
       type: "string",

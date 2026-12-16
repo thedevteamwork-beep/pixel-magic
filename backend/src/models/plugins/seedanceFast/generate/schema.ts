@@ -1,4 +1,5 @@
 import type { ModelSchema } from "../../../types.js";
+import { BYTEDANCE_REFERENCE_PIXELS } from "../../../videoInputs.js";
 
 // Ported from Pixelbin's seedanceFast_generate transformation schema.
 // Seedance 1.0 Fast has no end frame.
@@ -33,6 +34,12 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // BytePlus documents under 30 MB per image (high confidence), the same as our ceiling.
+        maxFileBytes: 30 * 1024 * 1024,
+        // BytePlus documents 300 to 6000 px on each side (also for start and end frames).
+        ...BYTEDANCE_REFERENCE_PIXELS,
+      },
     },
     resolution: {
       type: "string",

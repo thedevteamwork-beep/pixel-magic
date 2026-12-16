@@ -50,7 +50,7 @@ describe("loadConfig", () => {
       STORAGE_BUCKET_OUTPUTS: "outputs",
       TASKS_MODE: "http",
       MAX_ACTIVE_JOBS_PER_USER: 4,
-      UPLOAD_MAX_BYTES: 20971520,
+      UPLOAD_MAX_BYTES: 31457280,
       UPLOAD_MIME_TYPES: ["image/png", "image/jpeg", "image/webp"],
       UPLOAD_VIDEO_MAX_BYTES: 104857600,
       UPLOAD_VIDEO_MIME_TYPES: ["video/mp4", "video/quicktime"],

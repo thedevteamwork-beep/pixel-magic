@@ -32,8 +32,12 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
-      // Our own pick: 40 MB across all reference images (no pixel floor).
-      limits: { maxTotalBytes: 40 * 1024 * 1024 },
+      limits: {
+        // Vertex AI documents 7 MB per inline image for gemini-2.5-flash-image, and we send images inline (documented, high confidence).
+        maxFileBytes: 7 * 1024 * 1024,
+        // The owner's pick: 100 MB. Raw 100 MB is about 133 MB as base64 and roughly 530 MiB peak per Vertex job.
+        maxTotalBytes: 100 * 1024 * 1024,
+      },
     },
     aspect_ratio: {
       type: "string",

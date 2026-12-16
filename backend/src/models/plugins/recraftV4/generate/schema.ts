@@ -31,6 +31,12 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // Recraft API: each file under 20 MB (vendor docs; the fal page is silent).
+        maxFileBytes: 20 * 1024 * 1024,
+        // Recraft API: 64 MB in total (vendor docs; the fal page is silent).
+        maxTotalBytes: 64 * 1024 * 1024,
+      },
     },
     aspect_ratio: {
       type: "string",

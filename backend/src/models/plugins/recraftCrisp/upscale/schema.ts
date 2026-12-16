@@ -21,6 +21,15 @@ export const schema: ModelSchema = {
       required: true,
       maxItems: 1,
       supportedContentTypes: [...UPSCALE_INPUT_TYPES],
+      limits: {
+        // Recraft API: under 20 MB (vendor docs; the fal page is silent).
+        maxFileBytes: 20 * 1024 * 1024,
+        // Recraft API: 32 to 4096 px per side (vendor docs). The 16 MP total is not checked.
+        minWidth: 32,
+        minHeight: 32,
+        maxWidth: 4096,
+        maxHeight: 4096,
+      },
     },
   },
   output: {

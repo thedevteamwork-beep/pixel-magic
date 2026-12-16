@@ -31,6 +31,12 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // BytePlus documents 30 MB per image (high confidence), the same as our ceiling.
+        maxFileBytes: 30 * 1024 * 1024,
+        // Derived (BytePlus documents no combined image cap): maxItems x maxFileBytes = 10 x 30 MB, capped at 100 MB.
+        maxTotalBytes: 100 * 1024 * 1024,
+      },
     },
     aspect_ratio: {
       type: "string",

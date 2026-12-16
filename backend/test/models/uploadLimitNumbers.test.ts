@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { getOperation } from "../../src/models/registry.js";
+import { getOperation, listModels } from "../../src/models/registry.js";
 
 const MB = 1024 * 1024;
+const IMAGE_CAP = 30 * MB;
+const CLIP_CAP = 100 * MB;
+const TOTAL_CAP = 100 * MB;
+
 const BYTEDANCE = {
   minWidth: 300,
   minHeight: 300,
@@ -9,44 +13,219 @@ const BYTEDANCE = {
   maxHeight: 6000,
 };
 
+function pixels(min: number, max: number) {
+  return { minWidth: min, minHeight: min, maxWidth: max, maxHeight: max };
+}
+
+// Numbers a provider documents, written out so a change to one is a visible diff.
 const rows: [string, string, Record<string, number>][] = [
+  // Seedance: 30 MB per image, 300 to 6000 px, a 64 MB request body for every model.
+  [
+    "seedance2",
+    "reference_images",
+    { maxFileBytes: 30 * MB, maxTotalBytes: 64 * MB, ...BYTEDANCE },
+  ],
+  [
+    "seedance2Fast",
+    "reference_images",
+    { maxFileBytes: 30 * MB, maxTotalBytes: 64 * MB, ...BYTEDANCE },
+  ],
+  [
+    "seedance25",
+    "reference_images",
+    { maxFileBytes: 30 * MB, maxTotalBytes: 64 * MB, ...BYTEDANCE },
+  ],
+  [
+    "seedance25Flash",
+    "reference_images",
+    { maxFileBytes: 30 * MB, maxTotalBytes: 64 * MB, ...BYTEDANCE },
+  ],
+  ["seedance2", "image", { maxFileBytes: 30 * MB, ...BYTEDANCE }],
+  ["seedance25", "end_image", { maxFileBytes: 30 * MB, ...BYTEDANCE }],
+  ["seedancePro", "end_image", { maxFileBytes: 30 * MB, ...BYTEDANCE }],
+  // Veo: Google documents no per-reference number; 3 x 20 MB.
   [
     "veo31",
     "reference_images",
-    { minWidth: 300, minHeight: 300, maxTotalBytes: 20 * MB },
+    {
+      maxFileBytes: 20 * MB,
+      maxTotalBytes: 60 * MB,
+      minWidth: 300,
+      minHeight: 300,
+    },
   ],
   [
     "veo31Fast",
     "reference_images",
-    { minWidth: 300, minHeight: 300, maxTotalBytes: 20 * MB },
+    {
+      maxFileBytes: 20 * MB,
+      maxTotalBytes: 60 * MB,
+      minWidth: 300,
+      minHeight: 300,
+    },
   ],
-  ["seedance2", "reference_images", BYTEDANCE],
-  ["seedance2Fast", "reference_images", BYTEDANCE],
-  ["seedance25", "reference_images", { ...BYTEDANCE, maxTotalBytes: 30 * MB }],
+  // Nano Banana: the owner chose 100 MB in total for all four.
+  ["nanoBanana", "images", { maxFileBytes: 7 * MB, maxTotalBytes: 100 * MB }],
+  ["nanoBanana2", "images", { maxFileBytes: 20 * MB, maxTotalBytes: 100 * MB }],
   [
-    "seedance25Flash",
-    "reference_images",
-    { ...BYTEDANCE, maxTotalBytes: 64 * MB },
+    "nanoBanana21",
+    "images",
+    { maxFileBytes: 20 * MB, maxTotalBytes: 100 * MB },
   ],
-  ["nanoBanana", "images", { maxTotalBytes: 40 * MB }],
-  ["nanoBanana2", "images", { maxTotalBytes: 40 * MB }],
-  ["nanoBanana21", "images", { maxTotalBytes: 40 * MB }],
-  ["nanoBananaPro", "images", { maxTotalBytes: 40 * MB }],
+  [
+    "nanoBananaPro",
+    "images",
+    { maxFileBytes: 20 * MB, maxTotalBytes: 100 * MB },
+  ],
+  // Kling.
   [
     "kling4",
     "video",
-    { maxSeconds: 30, maxTotalSeconds: 30, maxTotalBytes: 200 * MB },
+    {
+      maxFileBytes: 100 * MB,
+      maxSeconds: 30,
+      maxTotalSeconds: 30,
+      maxTotalBytes: 100 * MB,
+    },
   ],
-  ["kling4", "reference_images", { maxTotalBytes: 60 * MB }],
-  ["hailuo3", "reference_images", { maxTotalBytes: 60 * MB }],
+  [
+    "kling4",
+    "reference_images",
+    {
+      maxFileBytes: 30 * MB,
+      maxTotalBytes: 100 * MB,
+      minWidth: 300,
+      minHeight: 300,
+    },
+  ],
+  [
+    "klingO3Ref",
+    "reference_images",
+    {
+      maxFileBytes: 30 * MB,
+      maxTotalBytes: 100 * MB,
+      minWidth: 300,
+      minHeight: 300,
+    },
+  ],
+  ["kling3", "image", { maxFileBytes: 30 * MB, minWidth: 300, minHeight: 300 }],
+  ["kling3MC", "image", { maxFileBytes: 10 * MB, ...pixels(340, 3850) }],
+  ["kling3MC", "video", { maxFileBytes: 100 * MB, maxSeconds: 30 }],
+  ["kling21", "image", { maxFileBytes: 10 * MB, ...pixels(300, 3850) }],
+  [
+    "kling25",
+    "image",
+    { maxFileBytes: 10 * MB, minWidth: 300, minHeight: 300 },
+  ],
+  ["kling26", "image", { maxFileBytes: 10 * MB, ...pixels(300, 3850) }],
+  // Hailuo: 3 takes 30 MB, 256 to 5760 px, a 64 MB request body.
+  [
+    "hailuo3",
+    "reference_images",
+    {
+      maxFileBytes: 30 * MB,
+      maxTotalBytes: 64 * MB,
+      ...pixels(256, 5760),
+    },
+  ],
+  [
+    "hailuo2",
+    "image",
+    { maxFileBytes: 20 * MB, minWidth: 300, minHeight: 300 },
+  ],
+  // Wan.
+  ["wan22", "image", { maxFileBytes: 20 * MB }],
+  ["wan25", "image", { maxFileBytes: 10 * MB, ...pixels(360, 2000) }],
+  ["wan26", "image", { maxFileBytes: 25 * MB, ...pixels(240, 7680) }],
+  ["wan27", "image", { maxFileBytes: 20 * MB }],
+  // Images.
+  [
+    "qwen3",
+    "images",
+    { maxFileBytes: 10 * MB, maxTotalBytes: 30 * MB, ...pixels(384, 2048) },
+  ],
+  ["recraftV4", "images", { maxFileBytes: 20 * MB, maxTotalBytes: 64 * MB }],
+  ["recraftCreative", "image", { maxFileBytes: 20 * MB, ...pixels(256, 4096) }],
+  ["recraftCrisp", "image", { maxFileBytes: 20 * MB, ...pixels(32, 4096) }],
+  ["topaz", "image", { maxFileBytes: 20 * MB }],
 ];
 
 describe("upload limit numbers", () => {
   it.each(rows)("%s %s", (plugin, field, limits) => {
-    const input = getOperation(plugin, "generate")!.schema.input as Record<
-      string,
-      { limits?: unknown }
-    >;
-    expect(input[field]!.limits).toEqual(limits);
+    const input =
+      getOperation(plugin, "generate")?.schema.input ??
+      getOperation(plugin, "upscale")!.schema.input;
+    const got = (input as Record<string, { limits?: unknown }>)[field]!.limits;
+    expect(got).toEqual(limits);
+  });
+});
+
+// A new model cannot ship without its limits: every upload field of every
+// registered model states its per-file cap, and a multi-file field its total.
+describe("every upload field declares its limits", () => {
+  const fields = listModels().flatMap((model) =>
+    model.uploads.map((rule) => ({ model: model.key, rule })),
+  );
+
+  it("finds the upload fields", () => {
+    expect(fields.length).toBeGreaterThan(80);
+  });
+
+  it.each(fields.map((f) => [`${f.model} ${f.rule.field}`, f.rule] as const))(
+    "%s",
+    (_name, rule) => {
+      const limits = rule.limits;
+      // 1. Every upload field has a per-file cap, never above its kind's global cap.
+      const globalCap = rule.kind === "video" ? CLIP_CAP : IMAGE_CAP;
+      expect(limits?.maxFileBytes).toBeGreaterThan(0);
+      expect(limits!.maxFileBytes).toBeLessThanOrEqual(globalCap);
+      // 2. A field that takes several files has a combined cap; one file has none.
+      if (rule.max > 1) {
+        expect(limits?.maxTotalBytes).toBeGreaterThanOrEqual(
+          limits!.maxFileBytes!,
+        );
+        expect(limits!.maxTotalBytes).toBeLessThanOrEqual(TOTAL_CAP);
+      } else {
+        expect(limits?.maxTotalBytes).toBeUndefined();
+      }
+    },
+  );
+});
+
+// Where a provider documents no combined cap, the total is
+// min(maxItems x maxFileBytes, 100 MB). Fields whose total is documented are
+// listed here and left out of the formula.
+describe("derived combined caps follow the formula", () => {
+  const documentedTotals = new Set([
+    "seedance2 reference_images",
+    "seedance2Fast reference_images",
+    "seedance25 reference_images",
+    "seedance25Flash reference_images",
+    "hailuo3 reference_images",
+    "recraftV4 images",
+  ]);
+  const derived = listModels().flatMap((model) =>
+    model.uploads
+      .filter(
+        (rule) =>
+          rule.max > 1 &&
+          !documentedTotals.has(`${model.plugin} ${rule.field}`),
+      )
+      .map((rule) => [`${model.key} ${rule.field}`, rule] as const),
+  );
+
+  it("finds the derived fields", () => {
+    expect(derived.length).toBeGreaterThan(10);
+  });
+
+  it.each(derived)("%s", (name, rule) => {
+    // Nano Banana's 100 MB is the owner's own pick, not the formula.
+    if (name.startsWith("nanoBanana")) {
+      expect(rule.limits!.maxTotalBytes).toBe(100 * MB);
+      return;
+    }
+    expect(rule.limits!.maxTotalBytes).toBe(
+      Math.min(rule.max * rule.limits!.maxFileBytes!, TOTAL_CAP),
+    );
   });
 });

@@ -24,17 +24,19 @@ export const FRAME_TYPES = [
 /** MP4 and QuickTime only: their length can be read from the file, and motion control is priced on it. */
 export const CLIP_TYPES = ["video/mp4", "video/quicktime"] as const;
 
-export function endImageField(): UploadFieldSchema {
+/** Every model passes its own limits, so each schema file shows its own numbers. */
+export function endImageField(limits: UploadLimits): UploadFieldSchema {
   return {
     type: "image",
     description: "The frame the video ends on. Needs a start frame.",
     required: false,
     maxItems: 1,
     supportedContentTypes: [...FRAME_TYPES],
+    limits,
   };
 }
 
-/** ByteDance's documented range for Seedance reference images: 300 to 6000 pixels on each side. */
+/** ByteDance's documented range for every Seedance image (start and end frames, references): 300 to 6000 pixels on each side. */
 export const BYTEDANCE_REFERENCE_PIXELS = {
   minWidth: 300,
   minHeight: 300,
@@ -44,8 +46,8 @@ export const BYTEDANCE_REFERENCE_PIXELS = {
 
 export function referenceImagesField(
   maxItems: number,
-  required = false,
-  limits?: UploadLimits,
+  required: boolean,
+  limits: UploadLimits,
 ): UploadFieldSchema {
   return {
     type: "image",
@@ -54,7 +56,7 @@ export function referenceImagesField(
     required,
     maxItems,
     supportedContentTypes: [...FRAME_TYPES],
-    ...(limits && { limits }),
+    limits,
   };
 }
 
@@ -73,7 +75,7 @@ export function veoReferenceImagesField(
   };
 }
 
-export function motionClipField(): UploadFieldSchema {
+export function motionClipField(limits: UploadLimits): UploadFieldSchema {
   return {
     type: "video",
     description:
@@ -81,5 +83,6 @@ export function motionClipField(): UploadFieldSchema {
     required: true,
     maxItems: 1,
     supportedContentTypes: [...CLIP_TYPES],
+    limits,
   };
 }

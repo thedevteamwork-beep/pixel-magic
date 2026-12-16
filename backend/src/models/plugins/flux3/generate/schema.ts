@@ -33,8 +33,15 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // Our own pick (not documented by the provider): 20 MB per image.
+        maxFileBytes: 20 * 1024 * 1024,
+      },
     },
-    end_image: endImageField(),
+    end_image: endImageField({
+      // Our own pick (not documented by the provider): 20 MB per image.
+      maxFileBytes: 20 * 1024 * 1024,
+    }),
     aspect_ratio: {
       type: "string",
       description:

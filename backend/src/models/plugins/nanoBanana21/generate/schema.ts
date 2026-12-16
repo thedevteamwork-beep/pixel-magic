@@ -32,8 +32,12 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
-      // Our own pick: 40 MB across all reference images (no pixel floor).
-      limits: { maxTotalBytes: 40 * 1024 * 1024 },
+      limits: {
+        // Vertex AI takes inline images up to 256 MB (documented); 20 MB each is our own pick.
+        maxFileBytes: 20 * 1024 * 1024,
+        // The owner's pick: 100 MB. Raw 100 MB is about 133 MB as base64 and roughly 530 MiB peak per Vertex job.
+        maxTotalBytes: 100 * 1024 * 1024,
+      },
     },
     aspect_ratio: {
       type: "string",

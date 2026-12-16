@@ -32,6 +32,13 @@ export const schema: ModelSchema = {
         "image/png",
         "image/webp",
       ],
+      limits: {
+        // MiniMax docs: under 20 MB (vendor docs; fal is silent).
+        maxFileBytes: 20 * 1024 * 1024,
+        // MiniMax docs: short side over 300 px, so both sides at least 300.
+        minWidth: 300,
+        minHeight: 300,
+      },
     },
     resolution: {
       type: "string",
