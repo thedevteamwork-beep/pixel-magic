@@ -160,6 +160,26 @@ export function estimateInput(
   return buildInput(model.source, { prompt: ESTIMATE_PROMPT, values: options, uploadIds });
 }
 
+/** What the browser measured, for the credit estimate only (the job is priced from the files the server measures). */
+export type EstimateMeasures = { inputMegapixels?: number };
+
+/**
+ * The measures the model's schema asks for (`billing.estimate`): today the input images' megapixels, for a model that
+ * charges by them. An image whose size is not known (one added from a result) adds nothing.
+ */
+export function estimateMeasures(
+  model: StudioModel,
+  references: readonly { width?: number; height?: number }[],
+): EstimateMeasures {
+  if (!model.source.billingEstimate?.includes("inputMegapixels")) return {};
+  const used = references.slice(0, model.references?.max ?? 0);
+  const megapixels = used.reduce(
+    (sum, image) => sum + (image.width && image.height ? (image.width * image.height) / 1_000_000 : 0),
+    0,
+  );
+  return megapixels > 0 ? { inputMegapixels: Math.round(megapixels * 100) / 100 } : {};
+}
+
 /** How an option value reads in the prompt bar: "high" → "High", "2k" → "2K", "png" → "PNG". */
 export function optionLabel(field: string, value: string): string {
   if (/^\d/.test(value)) return value.toUpperCase();

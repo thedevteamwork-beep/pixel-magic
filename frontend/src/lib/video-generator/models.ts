@@ -275,12 +275,16 @@ export function estimateBody(
     0,
   );
   const videos = model.referenceVideos && settings.mode === "reference" ? (inputs.referenceVideos ?? []) : [];
+  // The model's schema says which measures its price depends on (`billing.estimate`); send only those.
+  const asked = model.source.billingEstimate ?? [];
   const measures = {
-    ...(videos.length
+    ...(videos.length && asked.includes("referenceVideoSeconds")
       ? { referenceVideoSeconds: roundTenth(videos.reduce((sum, video) => sum + (video.duration || 0), 0)) }
       : {}),
     ...(imageFields.length ? { inputImages } : {}),
-    ...(megapixels > 0 ? { inputMegapixels: Math.round(megapixels * 100) / 100 } : {}),
+    ...(megapixels > 0 && asked.includes("inputMegapixels")
+      ? { inputMegapixels: Math.round(megapixels * 100) / 100 }
+      : {}),
   };
 
   const { plugin, operation } = model.source;

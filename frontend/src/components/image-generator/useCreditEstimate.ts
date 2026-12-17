@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api/client";
-import { estimateInput } from "@/lib/image-generator/models";
+import { estimateInput, type EstimateMeasures } from "@/lib/image-generator/models";
 import type { ImageOptionValue, StudioModel } from "@/types/image-generator";
 
 const DEBOUNCE_MS = 250;
@@ -15,10 +15,12 @@ export function useCreditEstimate(
   model: StudioModel | undefined,
   options: Record<string, ImageOptionValue>,
   referenceCount: number,
+  /** What the model's schema asks the browser to measure (`billing.estimate`), e.g. the input images' megapixels. */
+  measures: EstimateMeasures = {},
 ): number | null {
   const input = model ? estimateInput(model, options, referenceCount) : null;
   // A stable key for "these settings": the effect reruns only when the price could change.
-  const key = model && input ? `${model.key}:${JSON.stringify(input)}` : "";
+  const key = model && input ? `${model.key}:${JSON.stringify({ input, measures })}` : "";
   const [estimate, setEstimate] = useState<{ key: string; credits: number } | null>(null);
 
   useEffect(() => {
@@ -26,11 +28,15 @@ export function useCreditEstimate(
     const controller = new AbortController();
     const timer = setTimeout(() => {
       const { plugin, operation } = model.source;
+      // The key ends with the input and measures as JSON, so the body always matches the key.
+      const parsed = JSON.parse(key.slice(model.key.length + 1)) as {
+        input: Record<string, unknown>;
+        measures: EstimateMeasures;
+      };
       api
         .post<{ creditsPerJob: number }>(
           "/v1/credits/estimate",
-          // The key ends with the input's JSON, so the body always matches the key.
-          { plugin, operation, input: JSON.parse(key.slice(model.key.length + 1)) },
+          { plugin, operation, input: parsed.input, ...parsed.measures },
           { signal: controller.signal },
         )
         .then((result) => setEstimate({ key, credits: result.creditsPerJob }))

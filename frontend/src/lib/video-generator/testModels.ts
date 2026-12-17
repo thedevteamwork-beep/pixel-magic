@@ -27,6 +27,8 @@ export const seedanceSource: PublicModel = {
   category: ["text-to-video", "image-to-video"],
   description: "Seedance",
   credits: { min: 56, max: 900 },
+  // The price depends on the reference videos' seconds, so the studio sends them with the estimate.
+  billingEstimate: ["referenceVideoSeconds"],
   input: {
     prompt,
     image,

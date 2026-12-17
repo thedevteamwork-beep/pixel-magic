@@ -70,7 +70,12 @@ export type PublicModel = {
   input: Record<string, FieldSchema>;
   /** Cross-field rules; a failing one blocks Generate. */
   rules?: SchemaRule[];
+  /** What the studio measures and sends with the credit estimate, so the preview matches the job. */
+  billingEstimate?: EstimateMeasure[];
 };
+
+/** A measure `POST /v1/credits/estimate` takes from the browser: input images' megapixels, reference videos' seconds. */
+export type EstimateMeasure = "inputMegapixels" | "referenceVideoSeconds";
 
 /** `GET /v1/me`, the parts the app uses. */
 export type Me = {

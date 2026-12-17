@@ -3,6 +3,7 @@ import type { PublicModel } from "@/lib/api/types";
 import { fluxSchnell } from "@/lib/generate/fixtures";
 import {
   estimateInput,
+  estimateMeasures,
   imageCount,
   optionLabel,
   resolveOptions,
@@ -96,6 +97,39 @@ describe("studio models", () => {
     });
     const input = estimateInput(editor, { aspect_ratio: "1:1", output_format: "png" }, 2);
     expect(input.image_urls).toEqual(["00000000-0000-4000-8000-000000000000", "00000000-0000-4000-8000-000000000001"]);
+  });
+});
+
+describe("estimateMeasures, as the model's schema asks (billing.estimate)", () => {
+  // A model priced by its input images' megapixels, like Flux 2 Pro.
+  const megapixelEditor = toStudioModel({
+    ...editor.source,
+    key: "mp_generate",
+    billingEstimate: ["inputMegapixels"],
+  } satisfies PublicModel);
+
+  it("sends the input images' total megapixels when the schema asks for them", () => {
+    const images = [
+      { width: 2000, height: 1000 },
+      { width: 1000, height: 1000 },
+    ];
+    expect(estimateMeasures(megapixelEditor, images)).toEqual({ inputMegapixels: 3 });
+  });
+
+  it("sends nothing when the schema does not ask", () => {
+    expect(estimateMeasures(editor, [{ width: 2000, height: 1000 }])).toEqual({});
+  });
+
+  it("leaves out an image whose size is not known, and sends nothing when none is known", () => {
+    expect(estimateMeasures(megapixelEditor, [{ width: 1000, height: 1000 }, {}])).toEqual({ inputMegapixels: 1 });
+    expect(estimateMeasures(megapixelEditor, [{}])).toEqual({});
+    expect(estimateMeasures(megapixelEditor, [])).toEqual({});
+  });
+
+  it("counts only the images the model takes", () => {
+    const five = Array.from({ length: 5 }, () => ({ width: 1000, height: 1000 }));
+    // The editor takes 4 references.
+    expect(estimateMeasures(megapixelEditor, five)).toEqual({ inputMegapixels: 4 });
   });
 });
 

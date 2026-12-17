@@ -142,7 +142,27 @@ describe("credit estimate", () => {
     expect(body.referenceVideoSeconds).toBe(10);
     expect(body.input.reference_videos).toHaveLength(2);
     expect(body.inputImages).toBe(1);
+    // Seedance is not priced by megapixels, so its schema does not ask for them.
+    expect(body).not.toHaveProperty("inputMegapixels");
+  });
+
+  it("sends only the measures the model's schema asks for (billing.estimate)", () => {
+    const inputs = {
+      ...empty,
+      references: [picture("a", 1000, 2000)],
+      referenceVideos: [clip("v1", 5)],
+    };
+    const asksMegapixels = {
+      ...seedanceAV,
+      source: { ...seedanceAV.source, billingEstimate: ["inputMegapixels" as const] },
+    };
+    const body = estimateBody(asksMegapixels, settings, inputs);
     expect(body.inputMegapixels).toBe(2);
+    expect(body).not.toHaveProperty("referenceVideoSeconds");
+    const asksNothing = { ...seedanceAV, source: { ...seedanceAV.source, billingEstimate: [] } };
+    const none = estimateBody(asksNothing, settings, inputs);
+    expect(none).not.toHaveProperty("referenceVideoSeconds");
+    expect(none).not.toHaveProperty("inputMegapixels");
   });
 
   it("sends nothing about videos when there are none, or the mode does not send them", () => {
@@ -156,10 +176,14 @@ describe("credit estimate", () => {
   });
 
   it("counts the images a mode sends, and leaves megapixels out for stand-ins", () => {
-    const body = estimateBody(seedanceAV, { ...settings, mode: "image" }, { ...empty, start: picture("s") });
+    const asksMegapixels = {
+      ...seedanceAV,
+      source: { ...seedanceAV.source, billingEstimate: ["inputMegapixels" as const] },
+    };
+    const body = estimateBody(asksMegapixels, { ...settings, mode: "image" }, { ...empty, start: picture("s") });
     expect(body.inputImages).toBe(1);
     expect(body.inputMegapixels).toBe(1);
-    const noFiles = estimateBody(seedanceAV, { ...settings, mode: "image" }, empty);
+    const noFiles = estimateBody(asksMegapixels, { ...settings, mode: "image" }, empty);
     expect(noFiles).not.toHaveProperty("inputMegapixels");
   });
 });

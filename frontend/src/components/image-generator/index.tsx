@@ -30,7 +30,7 @@ import {
   parseImageGuidance,
   type CreativeGuidance,
 } from "@/lib/image-generator/guidance";
-import { resolveOptions, shapeOf, shapeOption } from "@/lib/image-generator/models";
+import { estimateMeasures, resolveOptions, shapeOf, shapeOption } from "@/lib/image-generator/models";
 import { urlsAsFiles } from "@/lib/image-generator/templateFiles";
 import { landingAssets } from "@/constants/landing-media";
 import type { TemplateItem } from "@/types/landing";
@@ -207,7 +207,8 @@ export function ImageWorkspace({
       .catch(() => undefined);
     return () => controller.abort();
   }, [initialReferences, maxReferences]);
-  const credits = useCreditEstimate(model, options, Math.min(references.length, maxReferences));
+  const estimateMeasuresNow = useMemo(() => (model ? estimateMeasures(model, references) : {}), [model, references]);
+  const credits = useCreditEstimate(model, options, Math.min(references.length, maxReferences), estimateMeasuresNow);
   const items = useMemo(() => {
     const hiddenIds = new Set(hidden);
     const favoriteIds = new Set(favorites);
