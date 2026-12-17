@@ -53,5 +53,6 @@ export const schema: ModelSchema = {
     description: "The generated images",
     mimeTypes: ["image/png", "image/jpeg", "image/webp"],
   },
-  billing: { units: ["input_megapixels"] },
+  // The price depends on the input images' megapixels, so the browser sends them with the estimate.
+  billing: { units: ["input_megapixels"], estimate: ["inputMegapixels"] },
 };

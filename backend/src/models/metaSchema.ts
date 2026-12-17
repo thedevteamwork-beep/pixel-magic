@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { UNIT_NAMES } from "../credits/units.js";
 import { ALLOWED_OPERATORS } from "./schemaLogic.js";
-import type { ModelSchema } from "./types.js";
+import { ESTIMATE_MEASURES, type ModelSchema } from "./types.js";
 
 // The allowed properties of a model schema, in the same order as types.ts.
 // Every object is strict, so a typo in a model file stops the app at startup.
@@ -112,6 +112,7 @@ const output = z.strictObject({
 
 const billing = z.strictObject({
   units: z.array(z.enum(UNIT_NAMES)).min(1),
+  estimate: z.array(z.enum(ESTIMATE_MEASURES)).optional(),
 });
 
 const rule = z.strictObject({ when: logic, message: z.string() });
@@ -147,6 +148,11 @@ export function validateModelSchema(key: string, schema: unknown): ModelSchema {
   // 2. billing units are not repeated
   if (new Set(parsed.billing.units).size !== parsed.billing.units.length) {
     fail("billing.units", "must not contain duplicate units");
+  }
+  // 2b. estimate measures are not repeated
+  const estimate = parsed.billing.estimate ?? [];
+  if (new Set(estimate).size !== estimate.length) {
+    fail("billing.estimate", "must not contain duplicate measures");
   }
   for (const [name, f] of Object.entries(parsed.input)) {
     // 3. an enum's default must be one of the enum values

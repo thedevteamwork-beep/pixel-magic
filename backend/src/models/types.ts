@@ -127,8 +127,23 @@ export type ModelSchema = {
   /** Cross-field rules, checked by the server and live in the studio. */
   rules?: SchemaRule[];
   output: { description: string; mimeTypes: readonly string[] };
-  billing: { units: SupportedUnit[] };
+  billing: {
+    units: SupportedUnit[];
+    /**
+     * What the browser must measure and send with `POST /v1/credits/estimate` for the price preview to match the job
+     * (the job itself is always priced from the files the server measures). `inputMegapixels`: the input images'
+     * total megapixels; `referenceVideoSeconds`: the reference videos' total seconds.
+     */
+    estimate?: EstimateMeasure[];
+  };
 };
+
+/** A measure the estimate endpoint takes from the browser. */
+export type EstimateMeasure = "inputMegapixels" | "referenceVideoSeconds";
+export const ESTIMATE_MEASURES = [
+  "inputMegapixels",
+  "referenceVideoSeconds",
+] as const satisfies readonly EstimateMeasure[];
 
 /**
  * What a model needs to start a prediction: the job's validated input, with

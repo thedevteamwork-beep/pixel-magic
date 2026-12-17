@@ -139,5 +139,6 @@ export const schema: ModelSchema = {
     description: "The generated video",
     mimeTypes: ["video/mp4"],
   },
-  billing: { units: ["duration"] },
+  // A reference video's seconds are billed, so the browser sends them with the estimate.
+  billing: { units: ["duration"], estimate: ["referenceVideoSeconds"] },
 };

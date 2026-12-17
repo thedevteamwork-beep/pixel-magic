@@ -1,4 +1,5 @@
 import type {
+  EstimateMeasure,
   FieldSchema,
   ModelDefinition,
   ModelKind,
@@ -180,6 +181,8 @@ export type PublicModel = {
   input: Record<string, FieldSchema>;
   /** Cross-field rules (json-logic), see schemaLogic.ts. */
   rules: SchemaRule[];
+  /** What the browser measures and sends with the credit estimate (the job is priced from the server's own measures). */
+  billingEstimate: EstimateMeasure[];
 };
 
 /** What `GET /v1/models` shows. Never includes the fal endpoint. */
@@ -199,5 +202,6 @@ export function publicModel(
     credits,
     input: publicInput(m.schema),
     rules: m.schema.rules ?? [],
+    billingEstimate: m.schema.billing.estimate ?? [],
   };
 }
