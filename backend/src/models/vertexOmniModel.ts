@@ -9,8 +9,35 @@ import { imageFromUrl, videoFromUrl } from "./vertexVideoModel.js";
 import type { ModelDefinition } from "./types.js";
 import type { ModelSchema } from "./types.js";
 
-/** What one second of reference video costs, in output seconds: $1.50 / $12 per 1M tokens at the same 5,792 tokens per second. */
-export const INPUT_SECOND_WEIGHT = 0.125;
+// Google Cloud's Gemini price page: input is $1.50 per 1M tokens, a reference video is up to 5,792
+// tokens per second, an image 1,120 tokens. One credit is $0.034.
+const CREDIT_USD = 0.034;
+const INPUT_USD_PER_TOKEN = 1.5 / 1_000_000;
+/** Credits for one second of reference video: 5,792 x $1.50 per 1M / $0.034 = 0.2555. */
+export const CLIP_CREDITS_PER_SECOND =
+  (5792 * INPUT_USD_PER_TOKEN) / CREDIT_USD;
+/** Credits for one reference image, rounded up to a clean rate: 1,120 x $1.50 per 1M / $0.034 = 0.0494. */
+export const IMAGE_CREDITS = 0.05;
+
+/**
+ * The credits one output second costs at each resolution, as set in the `geminiOmniFlash_generate`
+ * mapping. Output tokens differ by resolution (1,931 to 17,376 per second) but a clip's input
+ * tokens do not, so a clip second is folded into `duration` at CLIP_CREDITS_PER_SECOND / this rate.
+ * A test checks these stay equal to the mapping.
+ */
+export const OUTPUT_CREDITS_PER_SECOND: Record<string, number> = {
+  "360p": 1,
+  "720p": 3,
+  "1080p": 4,
+  "4k": 6,
+};
+
+/** What one second of reference video weighs, in output seconds at this resolution. */
+export function inputSecondWeight(resolution: string): number {
+  const rate =
+    OUTPUT_CREDITS_PER_SECOND[resolution] ?? OUTPUT_CREDITS_PER_SECOND["720p"];
+  return CLIP_CREDITS_PER_SECOND / rate;
+}
 
 export function defineVertexOmniModel(config: {
   plugin: string;
@@ -31,22 +58,24 @@ export function defineVertexOmniModel(config: {
       duration: Number(input.duration),
     }),
     output: "video",
-    // Google bills a reference video as input tokens: 5,792 tokens per video second at $1.50 per 1M
-    // tokens = $0.008688 per second, against $12 per 1M for the 5,792 tokens per second of output
-    // video = $0.069504 per second. An input second therefore costs 1/8 of an output second, so
-    // `duration` carries the output seconds plus INPUT_SECOND_WEIGHT x the clip's seconds.
-    // Images (1,120 tokens, about $0.0017 each) are not metered: ten of them are under one output second.
+    // Google bills input tokens at one flat price: a reference video second is up to 5,792 tokens
+    // ($0.0087, 0.2555 credits whatever the output resolution), so `duration` carries the output
+    // seconds plus the clip's seconds x inputSecondWeight(resolution). A reference image is 1,120
+    // tokens ($0.0017), charged per image by the mapping's `input_images` meter (IMAGE_CREDITS).
     pricedByReferenceVideoLength: true,
     billing: ({ options, uploads, referenceVideoSeconds }) => {
       const video = (uploads.reference_videos ?? 0) > 0;
+      const resolution = String(options.resolution);
       return {
         ...options,
         audio: true,
         video,
-        output_resolution: String(options.resolution),
+        output_resolution: resolution,
         duration:
           Number(options.duration) +
-          (video ? INPUT_SECOND_WEIGHT * (referenceVideoSeconds ?? 0) : 0),
+          (video
+            ? inputSecondWeight(resolution) * (referenceVideoSeconds ?? 0)
+            : 0),
       };
     },
   });

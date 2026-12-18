@@ -62,6 +62,10 @@ export const schema: ModelSchema = {
     },
   },
   output: { description: "The generated video", mimeTypes: ["video/mp4"] },
-  // A reference video's seconds are billed (at 1/8 of an output second), so the browser sends them with the estimate.
-  billing: { units: ["duration"], estimate: ["referenceVideoSeconds"] },
+  // A reference video's seconds and each reference image are billed as input tokens. The browser sends the
+  // clip seconds with the estimate; the image count comes from the uploads.
+  billing: {
+    units: ["duration", "input_images"],
+    estimate: ["referenceVideoSeconds"],
+  },
 };

@@ -1128,9 +1128,19 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
   geminiOmniFlash_generate: {
     tiers: [
       {
+        // Google bills output tokens: 17,376 / 8,688 / 5,792 / 1,931 per second at $12 per 1M, which is
+        // $0.2085 / $0.1043 / $0.0695 / $0.0232 per second. At $0.034 a credit that is 6.13 / 3.07 / 2.04 /
+        // 0.68 credits, rounded the way the pricing sheet does (up under 5 credits, else to the nearest).
+        // Input is one flat $1.50 per 1M tokens: a reference image is 1,120 tokens = 0.05 credits (the
+        // `input_images` meter) and a reference video second is up to 5,792 tokens = 0.2555 credits,
+        // which the model folds into `duration` (see vertexOmniModel.ts). Both meters are unrounded so
+        // the job is rounded up once.
         name: "4K",
         priority: 1,
-        meters: [{ metric: "duration", unitSize: 1, rate: 20, round: "ceil" }],
+        meters: [
+          { metric: "input_images", unitSize: 1, rate: 0.05, round: "precise" },
+          { metric: "duration", unitSize: 1, rate: 6, round: "precise" },
+        ],
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "4k" }],
         },
@@ -1138,7 +1148,10 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1080p",
         priority: 2,
-        meters: [{ metric: "duration", unitSize: 1, rate: 10, round: "ceil" }],
+        meters: [
+          { metric: "input_images", unitSize: 1, rate: 0.05, round: "precise" },
+          { metric: "duration", unitSize: 1, rate: 4, round: "precise" },
+        ],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1080p" },
@@ -1148,7 +1161,10 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p",
         priority: 3,
-        meters: [{ metric: "duration", unitSize: 1, rate: 4, round: "ceil" }],
+        meters: [
+          { metric: "input_images", unitSize: 1, rate: 0.05, round: "precise" },
+          { metric: "duration", unitSize: 1, rate: 3, round: "precise" },
+        ],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "720p" },
@@ -1158,7 +1174,10 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "360p",
         isDefault: true,
-        meters: [{ metric: "duration", unitSize: 1, rate: 2, round: "ceil" }],
+        meters: [
+          { metric: "input_images", unitSize: 1, rate: 0.05, round: "precise" },
+          { metric: "duration", unitSize: 1, rate: 1, round: "precise" },
+        ],
       },
     ],
   },
