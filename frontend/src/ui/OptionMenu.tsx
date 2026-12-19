@@ -11,6 +11,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/cn";
 
 export type MenuOption<T extends string> = { value: T; label: string; icon?: ReactNode; hint?: string };
@@ -34,8 +35,9 @@ const EDGE = 12;
 
 /**
  * A compact chip showing a choice ("◇ High") that opens a menu of the other
- * options above it. The menu is fixed-positioned, so it is never cut off by a
- * scrolling parent. Escape, an outside click or scrolling close it.
+ * options above it. The menu is fixed-positioned and rendered outside the chip's
+ * parents (in the page, or in the dialog the chip sits in), so a scrolling or
+ * masked parent can't cut it off. Escape, an outside click or scrolling close it.
  */
 export function OptionMenu<T extends string>({
   label,
@@ -50,6 +52,8 @@ export function OptionMenu<T extends string>({
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const [left, setLeft] = useState(0);
+  /** Where the menu is rendered: a dialog is in the top layer, so a menu inside one must stay inside it. */
+  const [host, setHost] = useState<Element | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -63,6 +67,7 @@ export function OptionMenu<T extends string>({
   function toggle() {
     if (open) return close(false);
     setAnchor(buttonRef.current?.getBoundingClientRect() ?? null);
+    setHost(buttonRef.current?.closest("dialog") ?? document.body);
     setOpen(true);
   }
 
@@ -137,64 +142,68 @@ export function OptionMenu<T extends string>({
         {selected.label}
         <ChevronDown size={13} aria-hidden="true" className="-mr-1 text-muted" />
       </button>
-      {open && anchor && (
-        <div
-          ref={menuRef}
-          id={menuId}
-          role="listbox"
-          aria-label={label}
-          onKeyDown={onMenuKey}
-          style={{ left, bottom: window.innerHeight - anchor.top + GAP }}
-          className={cn(
-            "fixed z-50 max-h-[min(420px,60dvh)] overflow-y-auto rounded-[var(--radius-card)] border border-border-strong bg-surface-raised p-1.5",
-            "shadow-[0_18px_50px_color-mix(in_srgb,var(--shadow-color)_45%,transparent)]",
-          )}
-        >
-          <p className="m-0 px-2.5 pt-1.5 pb-2 text-[length:var(--fs-2xs)] font-semibold tracking-[0.14em] text-muted uppercase">
-            {label}
-          </p>
+      {open &&
+        anchor &&
+        host &&
+        createPortal(
           <div
-            className={columns ? "grid gap-1" : "grid min-w-44 gap-0.5"}
-            style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(64px, 1fr))` } : undefined}
+            ref={menuRef}
+            id={menuId}
+            role="listbox"
+            aria-label={label}
+            onKeyDown={onMenuKey}
+            style={{ left, bottom: window.innerHeight - anchor.top + GAP }}
+            className={cn(
+              "fixed z-50 max-h-[min(560px,70dvh)] overflow-y-auto rounded-[var(--radius-card)] border border-border-strong bg-surface-raised p-1.5",
+              "shadow-[0_18px_50px_color-mix(in_srgb,var(--shadow-color)_45%,transparent)]",
+            )}
           >
-            {options.map((option) => {
-              const isSelected = option.value === selected.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  tabIndex={isSelected ? 0 : -1}
-                  onClick={() => {
-                    onChange(option.value);
-                    close(true);
-                  }}
-                  className={cn(
-                    "rounded-lg text-[length:var(--fs-md)] text-subtle transition-colors hover:bg-overlay-hover hover:text-foreground",
-                    "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
-                    "aria-selected:bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] aria-selected:text-primary",
-                    columns
-                      ? "grid justify-items-center gap-1.5 px-2 pt-3 pb-2"
-                      : "flex items-center gap-2.5 px-2.5 py-2 text-left",
-                  )}
-                >
-                  {option.icon && <span className="grid place-items-center">{option.icon}</span>}
-                  <span className={columns ? "text-[length:var(--fs-xs)]" : "flex-1"}>
-                    {option.label}
-                    {option.hint && !columns && (
-                      <span className="block text-[length:var(--fs-xs)] text-muted">{option.hint}</span>
+            <p className="m-0 px-2.5 pt-1.5 pb-2 text-[length:var(--fs-2xs)] font-semibold tracking-[0.14em] text-muted uppercase">
+              {label}
+            </p>
+            <div
+              className={columns ? "grid gap-1" : "grid min-w-44 gap-0.5"}
+              style={columns ? { gridTemplateColumns: `repeat(${columns}, minmax(64px, 1fr))` } : undefined}
+            >
+              {options.map((option) => {
+                const isSelected = option.value === selected.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    tabIndex={isSelected ? 0 : -1}
+                    onClick={() => {
+                      onChange(option.value);
+                      close(true);
+                    }}
+                    className={cn(
+                      "rounded-lg text-[length:var(--fs-md)] text-subtle transition-colors hover:bg-overlay-hover hover:text-foreground",
+                      "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                      "aria-selected:bg-[color-mix(in_srgb,var(--primary)_12%,transparent)] aria-selected:text-primary",
+                      columns
+                        ? "grid justify-items-center gap-1.5 px-2 pt-3 pb-2"
+                        : "flex items-center gap-2.5 px-2.5 py-2 text-left",
                     )}
-                  </span>
-                  {!columns && (
-                    <Check size={14} aria-hidden="true" className={isSelected ? "opacity-100" : "opacity-0"} />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+                  >
+                    {option.icon && <span className="grid place-items-center">{option.icon}</span>}
+                    <span className={columns ? "text-[length:var(--fs-xs)]" : "flex-1"}>
+                      {option.label}
+                      {option.hint && !columns && (
+                        <span className="block text-[length:var(--fs-xs)] text-muted">{option.hint}</span>
+                      )}
+                    </span>
+                    {!columns && (
+                      <Check size={14} aria-hidden="true" className={isSelected ? "opacity-100" : "opacity-0"} />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>,
+          host,
+        )}
     </>
   );
 }

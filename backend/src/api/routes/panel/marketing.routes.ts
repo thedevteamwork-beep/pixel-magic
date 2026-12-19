@@ -15,7 +15,7 @@ const promptBody = z.discriminatedUnion("mode", [
     mode: z.literal("advertisement"),
     brief: z.string().min(1).max(30000),
     duration: z.string().regex(/^\d{1,3}$/),
-    charactersLimit: z.number().int().min(1).max(5000),
+    charactersLimit: z.number().int().min(1).max(15000),
     productUploadId: z.string().uuid(),
     avatarUploadId: z.string().uuid().optional(),
     referenceUploadIds: z.array(z.string().uuid()).max(4).default([]),

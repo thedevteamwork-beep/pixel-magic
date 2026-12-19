@@ -871,7 +871,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Realistic social media videos",
     videoName: "ugc_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second handheld phone-shot UGC testimonial in a warm walk-in closet with shelves behind her: the young woman holds the blue NOVA handled tumbler with gold star logo, amber lid, clear straw, and visible handle very close to the lens. She keeps the tumbler large in the foreground, speaks with animated selfie expressions and free-hand gestures, tilts it to show the star and lid, grips the handle in the final beat, then takes a clear visible sip through the already-inserted straw. Natural selfie crop, slight handheld sway, room tone, no captions or overlays.",
+      "Vertical handheld phone-shot UGC testimonial in a warm walk-in closet with shelves behind her: the young woman holds the blue NOVA handled tumbler with gold star logo, amber lid, clear straw, and visible handle very close to the lens. She keeps the tumbler large in the foreground, speaks with animated selfie expressions and free-hand gestures, tilts it to show the star and lid, grips the handle in the final beat, then takes a clear visible sip through the already-inserted straw. Natural selfie crop, slight handheld sway, room tone, no captions or overlays.",
     slug: "ugc-01",
     templateKey: "tpl-ugc-01",
     productReference: "product-images/tpl-ugc-01__product.png",
@@ -885,7 +885,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Realistic social media videos",
     videoName: "ugc_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second creator video in an indoor warm wood-paneled racket room, not an outdoor court: a young woman in a lime tennis dress presents the burgundy-purple LUMA racket close to the phone, cuts to a wider full-body side stance against the wood backdrop, completes one visible practice-swing arc with the racket before returning to a tight selfie close-up, and brings the racket face back toward the lens. Spoken recommendation about the visible colour, balance, and grip; natural room tone, no captions.",
+      "Vertical creator video in an indoor warm wood-paneled racket room, not an outdoor court: a young woman in a lime tennis dress presents the burgundy-purple LUMA racket close to the phone, cuts to a wider full-body side stance against the wood backdrop, completes one visible practice-swing arc with the racket before returning to a tight selfie close-up, and brings the racket face back toward the lens. Spoken recommendation about the visible colour, balance, and grip; natural room tone, no captions.",
     slug: "ugc-02",
     templateKey: "tpl-ugc-02",
     productReference: "product-images/tpl-ugc-02__product.png",
@@ -899,7 +899,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Realistic social media videos",
     videoName: "ugc_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second bright-bedroom selfie UGC: a young woman repeatedly brings a clear phone case filled with glitter, smiley faces, tiny dinosaur charms, and duck charms into extreme close-up until it nearly fills the frame. She tilts and rocks the case so the loose pieces visibly slide, reacts with delight, then holds the case beside her face for the final close-up. Playful spoken reaction, gentle handheld sway, room tone, no overlays.",
+      "Vertical bright-bedroom selfie UGC: a young woman repeatedly brings a clear phone case filled with glitter, smiley faces, tiny dinosaur charms, and duck charms into extreme close-up until it nearly fills the frame. She tilts and rocks the case so the loose pieces visibly slide, reacts with delight, then holds the case beside her face for the final close-up. Playful spoken reaction, gentle handheld sway, room tone, no overlays.",
     slug: "ugc-03",
     templateKey: "tpl-ugc-03",
     productReference: "product-images/tpl-ugc-03__product.png",
@@ -913,7 +913,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Turn product features into a creator-led recommendation",
     videoName: "this-gadget-saved-me_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second handheld selfie recommendation inside a glass observation corridor overlooking an active volcanic lava field outside the windows: a young woman looks overheated, wipes her forehead, reveals the dark blue EMBER handheld fan with black grille and lime flame label, holds it toward her face, and smiles in relief as the lava glows safely beyond the glass. Short spoken line that the mini fan helped her cool down; keep the corridor glass, reflections, and environmental ambience visible.",
+      "Vertical handheld selfie recommendation inside a glass observation corridor overlooking an active volcanic lava field outside the windows: a young woman looks overheated, wipes her forehead, reveals the dark blue EMBER handheld fan with black grille and lime flame label, holds it toward her face, and smiles in relief as the lava glows safely beyond the glass. Short spoken line that the mini fan helped her cool down; keep the corridor glass, reflections, and environmental ambience visible.",
     slug: "this-gadget-saved-me-01",
     templateKey: "tpl-this-gadget-saved-me-01",
     productReference: "product-images/tpl-this-gadget-saved-me-01__product.png",
@@ -927,7 +927,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Turn product features into a creator-led recommendation",
     videoName: "this-gadget-saved-me_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second rainy-day selfie outside modern shops: a young woman reacts to sudden rain, holds up a structured lavender mini handbag, visibly opens and converts the bag into a matching umbrella canopy, then walks under the opened canopy while keeping the bag/umbrella identity clear. Spoken creator recommendation explaining the bag-and-umbrella transformation; do not replace the conversion with a hold-only bag shot.",
+      "Vertical rainy-day selfie outside modern shops: a young woman reacts to sudden rain, holds up a structured lavender mini handbag, visibly opens and converts the bag into a matching umbrella canopy, then walks under the opened canopy while keeping the bag/umbrella identity clear. Spoken creator recommendation explaining the bag-and-umbrella transformation; do not replace the conversion with a hold-only bag shot.",
     slug: "this-gadget-saved-me-02",
     templateKey: "tpl-this-gadget-saved-me-02",
     productReference: "product-images/tpl-this-gadget-saved-me-02__product.png",
@@ -941,7 +941,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Turn product features into a creator-led recommendation",
     videoName: "this-gadget-saved-me_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second handheld creator demo in a bright modern living room: open on empty pet bowls and scattered kibble beside a golden retriever, then the young woman points out the olive-green automatic feeder. Show the feeder dispensing or presenting kibble, the dog eating from the bowl, and the creator reacting while the feeder remains visible. Spoken recommendation with home ambience; keep the problem and feeder payoff clear.",
+      "Vertical handheld creator demo in a bright modern living room: open on empty pet bowls and scattered kibble beside a golden retriever, then the young woman points out the olive-green automatic feeder. Show the feeder dispensing or presenting kibble, the dog eating from the bowl, and the creator reacting while the feeder remains visible. Spoken recommendation with home ambience; keep the problem and feeder payoff clear.",
     slug: "this-gadget-saved-me-03",
     templateKey: "tpl-this-gadget-saved-me-03",
     productReference: "product-images/tpl-this-gadget-saved-me-03__product.png",
@@ -955,7 +955,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Oversized, scroll-stopping product moments",
     videoName: "giant-figure_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second handheld UGC reveal in a bright designer gallery room: a curly red-haired young woman presents a small blue superhero-style figure with orange eyes very close to camera, steps back to reveal an enormous identical blue figure behind her, points out its mask, jacket, boots, and tiny companion, then ends on a tight close-up of her hands clipping the small figure charm onto her blue jacket. Excited direct-to-camera sales pitch, soft gallery light, no extra variants.",
+      "Vertical handheld UGC reveal in a bright designer gallery room: a curly red-haired young woman presents a small blue superhero-style figure with orange eyes very close to camera, steps back to reveal an enormous identical blue figure behind her, points out its mask, jacket, boots, and tiny companion, then ends on a tight close-up of her hands clipping the small figure charm onto her blue jacket. Excited direct-to-camera sales pitch, soft gallery light, no extra variants.",
     slug: "giant-figure-01",
     templateKey: "tpl-giant-figure-01",
     productReference: "product-images/tpl-giant-figure-01__product.png",
@@ -969,7 +969,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Oversized, scroll-stopping product moments",
     videoName: "giant-figure_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second creator reveal inside an indoor lobby with warm wood walls and skylight daylight: a young woman holds a miniature purple LUMA cosmetic bottle, reframes to a building-height duplicate inside the lobby, pulls out or points to the mint applicator, compares cap, label, and applicator details between the small and giant purple versions, and reacts in disbelief. Energetic spoken promotion over indoor ambience.",
+      "Vertical creator reveal inside an indoor lobby with warm wood walls and skylight daylight: a young woman holds a miniature purple LUMA cosmetic bottle, reframes to a building-height duplicate inside the lobby, pulls out or points to the mint applicator, compares cap, label, and applicator details between the small and giant purple versions, and reacts in disbelief. Energetic spoken promotion over indoor ambience.",
     slug: "giant-figure-02",
     templateKey: "tpl-giant-figure-02",
     productReference: "product-images/tpl-giant-figure-02__product.png",
@@ -983,7 +983,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Oversized, scroll-stopping product moments",
     videoName: "giant-figure_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second creator video in an industrial concrete-and-glass showroom: a young man holds a small glossy green thorny-vine desk lamp, walks beside a room-height identical lamp with the same curved stem and droplet shade, touches the giant stem, then compares both sizes in frame. Direct-to-camera product pitch with showroom ambience; preserve the green lamp shape and scale-only change.",
+      "Vertical creator video in an industrial concrete-and-glass showroom: a young man holds a small glossy green thorny-vine desk lamp, walks beside a room-height identical lamp with the same curved stem and droplet shade, touches the giant stem, then compares both sizes in frame. Direct-to-camera product pitch with showroom ambience; preserve the green lamp shape and scale-only change.",
     slug: "giant-figure-03",
     templateKey: "tpl-giant-figure-03",
     productReference: "product-images/tpl-giant-figure-03__product.png",
@@ -997,7 +997,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Unbox and try on in one take",
     videoName: "unboxing-virtual-try-on_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second gym UGC unboxing and try-on filmed as a normal phone camera, with no phone UI overlay: a young woman pulls a folded pale-blue athletic set from a blue EMBER/Lume shopping bag, presents the fabric close to camera, hard-cuts into wearing the matching crop top and cycling shorts, then poses and performs one squat. Spoken review about the visible colour and fit; preserve the bag reveal and hard cut.",
+      "Vertical gym UGC unboxing and try-on filmed as a normal phone camera, with no phone UI overlay: a young woman pulls a folded pale-blue athletic set from a blue EMBER/Lume shopping bag, presents the fabric close to camera, hard-cuts into wearing the matching crop top and cycling shorts, then poses and performs one squat. Spoken review about the visible colour and fit; preserve the bag reveal and hard cut.",
     slug: "unboxing-virtual-try-on-01",
     templateKey: "tpl-unboxing-virtual-try-on-01",
     productReference: "product-images/tpl-unboxing-virtual-try-on-01__product.png",
@@ -1011,7 +1011,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Unbox and try on in one take",
     videoName: "unboxing-virtual-try-on_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second UGC unboxing on a pastel covered walkway: a young man opens an opaque black-and-orange KINETIQ/Base Camp cardboard box with top flap and tissue, not a clear plastic or acrylic display case, lifts out a red-and-pale-lavender baseball cap, shows the two-tone crown, brim, and patch details close to camera, then hard-cuts to a standing outfit wearing the cap along the walkway. Spoken recommendation about the visible colour and outdoor styling; keep the box and cap close-ups clear.",
+      "Vertical UGC unboxing on a pastel covered walkway: a young man opens an opaque black-and-orange KINETIQ/Base Camp cardboard box with top flap and tissue, not a clear plastic or acrylic display case, lifts out a red-and-pale-lavender baseball cap, shows the two-tone crown, brim, and patch details close to camera, then hard-cuts to a standing outfit wearing the cap along the walkway. Spoken recommendation about the visible colour and outdoor styling; keep the box and cap close-ups clear.",
     slug: "unboxing-virtual-try-on-02",
     templateKey: "tpl-unboxing-virtual-try-on-02",
     productReference: "product-images/tpl-unboxing-virtual-try-on-02__product.png",
@@ -1025,7 +1025,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Unbox and try on in one take",
     videoName: "unboxing-virtual-try-on_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second UGC reveal for a green Orbit hoodie: a young woman presents and opens a clear red display case, reveals the folded green hoodie inside, shows front embroidery, sleeve detail, and back detail in close-ups, then hard-cuts into wearing the hoodie and poses. Excited spoken unboxing review; align to the supplied green hoodie, not a red skeleton hoodie, and preserve the red case opening.",
+      "Vertical UGC reveal for a green Orbit hoodie: a young woman presents and opens a clear red display case, reveals the folded green hoodie inside, shows front embroidery, sleeve detail, and back detail in close-ups, then hard-cuts into wearing the hoodie and poses. Excited spoken unboxing review; align to the supplied green hoodie, not a red skeleton hoodie, and preserve the red case opening.",
     slug: "unboxing-virtual-try-on-03",
     templateKey: "tpl-unboxing-virtual-try-on-03",
     productReference: "product-images/tpl-unboxing-virtual-try-on-03__product.png",
@@ -1039,7 +1039,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Satisfying ASMR unboxing experiences",
     videoName: "unboxing-asmr_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second close-mic ASMR unboxing at a glass table in an eclectic loft: a young man keeps a large microphone centered beside a pastel Cloud Chew box, taps the box, opens a tray of six colorful round confections, lifts a lavender piece close to the lens, tastes it, and presents the tray. Soft sparse commentary plus close-mic tapping, tray, package, and eating sounds.",
+      "Vertical close-mic ASMR unboxing at a glass table in an eclectic loft: a young man keeps a large microphone centered beside a pastel Cloud Chew box, taps the box, opens a tray of six colorful round confections, lifts a lavender piece close to the lens, tastes it, and presents the tray. Soft sparse commentary plus close-mic tapping, tray, package, and eating sounds.",
     slug: "unboxing-asmr-01",
     templateKey: "tpl-unboxing-asmr-01",
     productReference: "product-images/tpl-unboxing-asmr-01__product.png",
@@ -1053,7 +1053,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Satisfying ASMR unboxing experiences",
     videoName: "unboxing-asmr_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second tabletop ASMR unboxing in a bright minimalist apartment: a young man speaks softly into a centered black microphone, removes the lid from a black PIXL box, lifts out a black handheld game console horizontally with the vivid gradient screen facing camera, presents it close, and clicks its controls in macro. Soft voice, packaging foley, and crisp button-click audio.",
+      "Vertical tabletop ASMR unboxing in a bright minimalist apartment: a young man speaks softly into a centered black microphone, removes the lid from a black PIXL box, lifts out a black handheld game console horizontally with the vivid gradient screen facing camera, presents it close, and clicks its controls in macro. Soft voice, packaging foley, and crisp button-click audio.",
     slug: "unboxing-asmr-02",
     templateKey: "tpl-unboxing-asmr-02",
     productReference: "product-images/tpl-unboxing-asmr-02__product.png",
@@ -1067,7 +1067,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Satisfying ASMR unboxing experiences",
     videoName: "unboxing-asmr_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second close-mic unboxing at a wooden desk in a softly lit bedroom: a young woman taps the white NIMBUS/Aera box near a large black microphone, lifts a silver-white spherical orb from foam, sets it onto the circular base, then activates the warm ring light with an orb-to-base close-up. Whispered commentary with taps, foam, handling, and activation ASMR.",
+      "Vertical close-mic unboxing at a wooden desk in a softly lit bedroom: a young woman taps the white NIMBUS/Aera box near a large black microphone, lifts a silver-white spherical orb from foam, sets it onto the circular base, then activates the warm ring light with an orb-to-base close-up. Whispered commentary with taps, foam, handling, and activation ASMR.",
     slug: "unboxing-asmr-03",
     templateKey: "tpl-unboxing-asmr-03",
     productReference: "product-images/tpl-unboxing-asmr-03__product.png",
@@ -1081,7 +1081,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Virtual sneaker try-on videos",
     videoName: "virtual-try-on-sneakers_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second bedroom or industrial-studio sneaker try-on: a young woman holds pale-blue running shoes very close to the phone, hard-cuts to a floor-level worn-shoe close-up, stands in a cream fitted top and light-blue tennis skirt, poses, then pushes both worn shoes toward the lens for the final beat. Spoken styling reaction focused on the visible shoe design; no captions.",
+      "Vertical bedroom or industrial-studio sneaker try-on: a young woman holds pale-blue running shoes very close to the phone, hard-cuts to a floor-level worn-shoe close-up, stands in a cream fitted top and light-blue tennis skirt, poses, then pushes both worn shoes toward the lens for the final beat. Spoken styling reaction focused on the visible shoe design; no captions.",
     slug: "virtual-try-on-sneakers-01",
     templateKey: "tpl-virtual-try-on-sneakers-01",
     productReference: "product-images/tpl-virtual-try-on-sneakers-01__product.png",
@@ -1095,7 +1095,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Virtual sneaker try-on videos",
     videoName: "virtual-try-on-sneakers_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second pastel-room UGC clip with a woman and Cavalier spaniel: she holds tiny black-and-white sneakers toward the lens, uses a hand-cover transition, shows the dog walking in all four matching shoes, kneels to adjust a lace or strap, and ends on a close dog portrait. Playful spoken styling narration; keep the pet walk and adjustment beat clear.",
+      "Vertical pastel-room UGC clip with a woman and Cavalier spaniel: she holds tiny black-and-white sneakers toward the lens, uses a hand-cover transition, shows the dog walking in all four matching shoes, kneels to adjust a lace or strap, and ends on a close dog portrait. Playful spoken styling narration; keep the pet walk and adjustment beat clear.",
     slug: "virtual-try-on-sneakers-02",
     templateKey: "tpl-virtual-try-on-sneakers-02",
     productReference: "product-images/tpl-virtual-try-on-sneakers-02__product.png",
@@ -1109,7 +1109,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Virtual sneaker try-on videos",
     videoName: "virtual-try-on-sneakers_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second curtain-studio fit-check starting on a floor-level close-up of green-and-burgundy split-toe shoes being worn: use a hand-cover transition into the full outfit with an emerald green jacket, matching cropped trousers, and cream crop top, alternate full-body studio poses and shoe close-ups against olive curtains and a wood floor, then end with the shoes angled toward the lens. Spoken styling reaction calling the split-toe detail unusual but chic; do not switch to a black outfit or beige bedroom.",
+      "Vertical curtain-studio fit-check starting on a floor-level close-up of green-and-burgundy split-toe shoes being worn: use a hand-cover transition into the full outfit with an emerald green jacket, matching cropped trousers, and cream crop top, alternate full-body studio poses and shoe close-ups against olive curtains and a wood floor, then end with the shoes angled toward the lens. Spoken styling reaction calling the split-toe detail unusual but chic; do not switch to a black outfit or beige bedroom.",
     slug: "virtual-try-on-sneakers-03",
     templateKey: "tpl-virtual-try-on-sneakers-03",
     productReference: "product-images/tpl-virtual-try-on-sneakers-03__product.png",
@@ -1123,7 +1123,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "A couple sharing the product at home",
     videoName: "couple-sharing-at-home_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second handheld home ad in a sunny modern living room: a young woman opens the green Gutsy Bears pouch, removes and eats a heart gummy, passes one to a young man, shows the gummies in a white bowl, and the couple relax together on an orange sofa sharing the open pouch. Light two-person dialogue about the visible berry gummies; do not keep the pouch sealed.",
+      "Vertical handheld home ad in a sunny modern living room: a young woman opens the green Gutsy Bears pouch, removes and eats a heart gummy, passes one to a young man, shows the gummies in a white bowl, and the couple relax together on an orange sofa sharing the open pouch. Light two-person dialogue about the visible berry gummies; do not keep the pouch sealed.",
     slug: "couple-sharing-at-home-01",
     templateKey: "tpl-couple-sharing-at-home-01",
     productReference: "product-images/tpl-couple-sharing-at-home-01__product.png",
@@ -1137,7 +1137,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "A couple sharing the product at home",
     videoName: "couple-sharing-at-home_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second home UGC sequence focused on a purple Luma pocket game console: a seated woman plays and shows the lit screen and controls, passes the device to a man, close-ups show his hands pressing buttons during gameplay, and the pair continue playing together on a navy sofa. Casual couple dialogue about the visible pocket size, screen, and buttons.",
+      "Vertical home UGC sequence focused on a purple Luma pocket game console: a seated woman plays and shows the lit screen and controls, passes the device to a man, close-ups show his hands pressing buttons during gameplay, and the pair continue playing together on a navy sofa. Casual couple dialogue about the visible pocket size, screen, and buttons.",
     slug: "couple-sharing-at-home-02",
     templateKey: "tpl-couple-sharing-at-home-02",
     productReference: "product-images/tpl-couple-sharing-at-home-02__product.png",
@@ -1151,7 +1151,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "A couple sharing the product at home",
     videoName: "couple-sharing-at-home_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second handheld sneaker-sharing clip in a bright blue-and-white living room: a young man helps a young woman put on chunky neon-green knit sneakers, tight shots show the shoe sliding on and being adjusted, then they test a visible bounce/cushion moment and stand together reacting. Playful couple dialogue; do not keep the shoes unworn or sealed.",
+      "Vertical handheld sneaker-sharing clip in a bright blue-and-white living room: a young man helps a young woman put on chunky neon-green knit sneakers, tight shots show the shoe sliding on and being adjusted, then they test a visible bounce/cushion moment and stand together reacting. Playful couple dialogue; do not keep the shoes unworn or sealed.",
     slug: "couple-sharing-at-home-03",
     templateKey: "tpl-couple-sharing-at-home-03",
     productReference: "product-images/tpl-couple-sharing-at-home-03__product.png",
@@ -1165,7 +1165,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Authentic selfie-style testimonials",
     videoName: "selfie-testimonial_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second close handheld testimonial in a metallic glass-and-steel industrial room with teal and orange accent lighting: a young man holds dark EMBER over-ear headphones beside his face, puts them on while seated, turns for a tight ear-cup close-up showing the lime label, removes them to his neck, and gives a thumbs-up. Spoken pitch limited to visible design and wearing reaction; no unrelated headphone brand, room, or color drift.",
+      "Vertical close handheld testimonial in a metallic glass-and-steel industrial room with teal and orange accent lighting: a young man holds dark EMBER over-ear headphones beside his face, puts them on while seated, turns for a tight ear-cup close-up showing the lime label, removes them to his neck, and gives a thumbs-up. Spoken pitch limited to visible design and wearing reaction; no unrelated headphone brand, room, or color drift.",
     slug: "selfie-testimonial-01",
     templateKey: "tpl-selfie-testimonial-01",
     productReference: "product-images/tpl-selfie-testimonial-01__product.png",
@@ -1179,7 +1179,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Authentic selfie-style testimonials",
     videoName: "selfie-testimonial_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second mint-and-orange balcony-kitchen selfie: a young woman with a short dark bob and bangs presents a large orange-and-lavender translucent butterfly claw clip with a gold hinge, lifts her hair into a twist, secures it, rotates to reveal macro close-ups of the translucent wings and teeth, then returns to camera. Spoken testimonial about the visible clip design and secure hold; keep the colorful kitchen backdrop and do not change the clip to mint or white.",
+      "Vertical mint-and-orange balcony-kitchen selfie: a young woman with a short dark bob and bangs presents a large orange-and-lavender translucent butterfly claw clip with a gold hinge, lifts her hair into a twist, secures it, rotates to reveal macro close-ups of the translucent wings and teeth, then returns to camera. Spoken testimonial about the visible clip design and secure hold; keep the colorful kitchen backdrop and do not change the clip to mint or white.",
     slug: "selfie-testimonial-02",
     templateKey: "tpl-selfie-testimonial-02",
     productReference: "product-images/tpl-selfie-testimonial-02__product.png",
@@ -1193,7 +1193,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Authentic selfie-style testimonials",
     videoName: "selfie-testimonial_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second apartment selfie testimonial: a young woman wears green-and-maroon Orbit over-ear headphones, taps an ear cup while speaking, turns in profile, removes and presents the headphones close to camera, then puts them back on and gives a thumbs-up. Spoken reaction limited to the visible pads and design; no unrelated cap, brand, or color drift.",
+      "Vertical apartment selfie testimonial: a young woman wears green-and-maroon Orbit over-ear headphones, taps an ear cup while speaking, turns in profile, removes and presents the headphones close to camera, then puts them back on and gives a thumbs-up. Spoken reaction limited to the visible pads and design; no unrelated cap, brand, or color drift.",
     slug: "selfie-testimonial-03",
     templateKey: "tpl-selfie-testimonial-03",
     productReference: "product-images/tpl-selfie-testimonial-03__product.png",
@@ -1207,7 +1207,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Creator speaking straight to camera",
     videoName: "direct-to-camera_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second direct-to-camera pitch in a warm shelf-lined room: a curly red-haired young woman in a blue striped top presents the blue NOVA earbud charging case with gold trim and a tiny amber music-control screen, rotates it for close-ups of the front screen, back, and side, taps the visible screen, and holds the closed case toward the lens. Spoken explanation of the visible screen control and glossy blue finish; do not swap to a white or pink case.",
+      "Vertical direct-to-camera pitch in a warm shelf-lined room: a curly red-haired young woman in a blue striped top presents the blue NOVA earbud charging case with gold trim and a tiny amber music-control screen, rotates it for close-ups of the front screen, back, and side, taps the visible screen, and holds the closed case toward the lens. Spoken explanation of the visible screen control and glossy blue finish; do not swap to a white or pink case.",
     slug: "direct-to-camera-01",
     templateKey: "tpl-direct-to-camera-01",
     productReference: "product-images/tpl-direct-to-camera-01__product.png",
@@ -1221,7 +1221,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Creator speaking straight to camera",
     videoName: "direct-to-camera_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second tabletop creator video in a dim upscale bedroom: a young man leans toward a small deep-purple desktop robot with teal LED face beside its open blue-and-white box, taps it as the LED face changes, gently tips and rights it, then lifts it beside the open box. Excited spoken pitch about the visible glow and animated face; keep the body purple and LED teal.",
+      "Vertical tabletop creator video in a dim upscale bedroom: a young man leans toward a small deep-purple desktop robot with teal LED face beside its open blue-and-white box, taps it as the LED face changes, gently tips and rights it, then lifts it beside the open box. Excited spoken pitch about the visible glow and animated face; keep the body purple and LED teal.",
     slug: "direct-to-camera-02",
     templateKey: "tpl-direct-to-camera-02",
     productReference: "product-images/tpl-direct-to-camera-02__product.png",
@@ -1235,7 +1235,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Creator speaking straight to camera",
     videoName: "direct-to-camera_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second seated table candy demo in a green-lit room: a young man unwraps or opens a bright-green sour candy, tastes the green stick at the table, presents the package close to camera, the lights briefly dim to reveal a glowing green tongue, then he smiles with both candy and wrapper visible. Energetic spoken pitch about the visible sour candy and glow effect.",
+      "Vertical seated table candy demo in a green-lit room: a young man unwraps or opens a bright-green sour candy, tastes the green stick at the table, presents the package close to camera, the lights briefly dim to reveal a glowing green tongue, then he smiles with both candy and wrapper visible. Energetic spoken pitch about the visible sour candy and glow effect.",
     slug: "direct-to-camera-03",
     templateKey: "tpl-direct-to-camera-03",
     productReference: "product-images/tpl-direct-to-camera-03__product.png",
@@ -1249,7 +1249,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Reveal a clever product hack",
     videoName: "secret-hack-reveal_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second kitchen hack video: a young woman fills the silver VORTX blender with leafy greens and fruit, preserves the front logo/control layout, presses two visible controls for PRO mode, shows a clear blending vortex, pours the green smoothie into a tall glass, and presents the result. Fast spoken tutorial with appliance and pouring sounds.",
+      "Vertical kitchen hack video: a young woman fills the silver VORTX blender with leafy greens and fruit, preserves the front logo/control layout, presses two visible controls for PRO mode, shows a clear blending vortex, pours the green smoothie into a tall glass, and presents the result. Fast spoken tutorial with appliance and pouring sounds.",
     slug: "secret-hack-reveal-01",
     templateKey: "tpl-secret-hack-reveal-01",
     productReference: "product-images/tpl-secret-hack-reveal-01__product.png",
@@ -1263,7 +1263,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Reveal a clever product hack",
     videoName: "secret-hack-reveal_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second bathroom beauty hack: a young woman in a blue robe treats the amber perfume bottle as the hero product and a moisturizer as a supporting prop, applies cream to her wrist, sprays the perfume onto the moisturized wrist without rubbing, then smells the wrist. Calm spoken step-by-step tip; keep the perfume bottle and moisturizer visually separate.",
+      "Vertical bathroom beauty hack: a young woman in a blue robe treats the amber perfume bottle as the hero product and a moisturizer as a supporting prop, applies cream to her wrist, sprays the perfume onto the moisturized wrist without rubbing, then smells the wrist. Calm spoken step-by-step tip; keep the perfume bottle and moisturizer visually separate.",
     slug: "secret-hack-reveal-02",
     templateKey: "tpl-secret-hack-reveal-02",
     productReference: "product-images/tpl-secret-hack-reveal-02__product.png",
@@ -1277,7 +1277,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Reveal a clever product hack",
     videoName: "secret-hack-reveal_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second desk-lamp hack in a warm wood-paneled home office: a young man points to a pale-blue circular ring lamp on a flexible stem, gives a thumbs-up, then macro shots show a fingertip sliding across the top ring as the light visibly brightens and softens before he reacts to camera. Spoken tutorial explaining the touch-slider dimmer.",
+      "Vertical desk-lamp hack in a warm wood-paneled home office: a young man points to a pale-blue circular ring lamp on a flexible stem, gives a thumbs-up, then macro shots show a fingertip sliding across the top ring as the light visibly brightens and softens before he reacts to camera. Spoken tutorial explaining the touch-slider dimmer.",
     slug: "secret-hack-reveal-03",
     templateKey: "tpl-secret-hack-reveal-03",
     productReference: "product-images/tpl-secret-hack-reveal-03__product.png",
@@ -1291,7 +1291,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Satisfying crush and durability tests",
     videoName: "crush-test_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second hands-only warm industrial tabletop durability reveal: a blue Nova candy pouch is frozen inside a clear ice block; hands/forearms only sweep a blowtorch flame across it until the package is exposed, lift the pouch, tear it open, and pour amber gem-shaped candies into a palm. Sound-design and foley only; no face, no torso, no mouth movement, no dialogue.",
+      "Vertical hands-only warm industrial tabletop durability reveal: a blue Nova candy pouch is frozen inside a clear ice block; hands/forearms only sweep a blowtorch flame across it until the package is exposed, lift the pouch, tear it open, and pour amber gem-shaped candies into a palm. Sound-design and foley only; no face, no torso, no mouth movement, no dialogue.",
     slug: "crush-test-01",
     templateKey: "tpl-crush-test-01",
     productReference: "product-images/tpl-crush-test-01__product.png",
@@ -1305,7 +1305,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Satisfying crush and durability tests",
     videoName: "crush-test_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second hands-only industrial tabletop stress test: a burgundy music-production pad/controller sits in a stainless tray while hands heat it with a blowtorch and pour liquid over it, then lift, towel-dry, rotate, and press its multicolor pads in macro to prove operation. Dramatic music and bell-like accents only; no face, no visible speaker, no dialogue.",
+      "Vertical hands-only industrial tabletop stress test: a burgundy music-production pad/controller sits in a stainless tray while hands heat it with a blowtorch and pour liquid over it, then lift, towel-dry, rotate, and press its multicolor pads in macro to prove operation. Dramatic music and bell-like accents only; no face, no visible speaker, no dialogue.",
     slug: "crush-test-02",
     templateKey: "tpl-crush-test-02",
     productReference: "product-images/tpl-crush-test-02__product.png",
@@ -1319,7 +1319,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Satisfying crush and durability tests",
     videoName: "crush-test_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second hands-only workshop drop-and-reassembly test: hands hold a pink hair dryer, drop it onto a concrete floor so the nozzle separates, gather the pieces, reconnect the attachment with a visible snap, and power on the rebuilt dryer close to camera. Rhythmic sound-design only; no face, no mouth movement, no dialogue.",
+      "Vertical hands-only workshop drop-and-reassembly test: hands hold a pink hair dryer, drop it onto a concrete floor so the nozzle separates, gather the pieces, reconnect the attachment with a visible snap, and power on the rebuilt dryer close to camera. Rhythmic sound-design only; no face, no mouth movement, no dialogue.",
     slug: "crush-test-03",
     templateKey: "tpl-crush-test-03",
     productReference: "product-images/tpl-crush-test-03__product.png",
@@ -1333,7 +1333,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "High-energy product motion bursts",
     videoName: "hyper-motion_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second product-led CG beverage commercial: a whole orange bursts into slices and juice, citrus wedges race through glossy macro splashes, orange and lime fruit spin into a vortex, and the glass bottle of Tropical Elixir emerges among floating citrus for a final hero shot. Music only, no face, no presenter, no spoken CTA.",
+      "Vertical product-led CG beverage commercial: a whole orange bursts into slices and juice, citrus wedges race through glossy macro splashes, orange and lime fruit spin into a vortex, and the glass bottle of Tropical Elixir emerges among floating citrus for a final hero shot. Music only, no face, no presenter, no spoken CTA.",
     slug: "hyper-motion-01",
     templateKey: "tpl-hyper-motion-01",
     productReference: "product-images/tpl-hyper-motion-01__product.png",
@@ -1347,7 +1347,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "High-energy product motion bursts",
     videoName: "hyper-motion_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second stylized CG Fruite chocolate-bar ad: mango cubes, berries, kiwi, and pistachios fly through a pink-purple landscape; an anonymous hand briefly holds a partially unwrapped bar to reveal exposed chocolate and inclusions, macro droplets bead over the wrapper, and the Fruite package resolves in a fruit-filled hero shot. Upbeat music only, no dialogue.",
+      "Vertical stylized CG Fruite chocolate-bar ad: mango cubes, berries, kiwi, and pistachios fly through a pink-purple landscape; an anonymous hand briefly holds a partially unwrapped bar to reveal exposed chocolate and inclusions, macro droplets bead over the wrapper, and the Fruite package resolves in a fruit-filled hero shot. Upbeat music only, no dialogue.",
     slug: "hyper-motion-02",
     templateKey: "tpl-hyper-motion-02",
     productReference: "product-images/tpl-hyper-motion-02__product.png",
@@ -1361,7 +1361,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "High-energy product motion bursts",
     videoName: "hyper-motion_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second macro CG candy ad in a lush green set: red, orange, and pink sugar-coated gummies burst through mist and fruit, a Chew pouch appears among passion fruit and dragon fruit, extreme close-ups show sugar crystals and gummy surfaces, and a silent final presenter/tabletop hero keeps the pack visible. Upbeat music only, no spoken CTA.",
+      "Vertical macro CG candy ad in a lush green set: red, orange, and pink sugar-coated gummies burst through mist and fruit, a Chew pouch appears among passion fruit and dragon fruit, extreme close-ups show sugar crystals and gummy surfaces, and a silent final presenter/tabletop hero keeps the pack visible. Upbeat music only, no spoken CTA.",
     slug: "hyper-motion-03",
     templateKey: "tpl-hyper-motion-03",
     productReference: "product-images/tpl-hyper-motion-03__product.png",
@@ -1375,7 +1375,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Immersive point-of-view product moments",
     videoName: "camera-pov_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second fixed fisheye security-camera view over a white table in a colourful modern room, with only REC/CAM-style overlay and no filenames or @Image labels: a man opens and pours a pale-pink Slay strawberry drink from its can into a tall glass, exits, a capuchin monkey climbs up and drinks, and the man returns to catch it. Humorous claim-safe voice-over about the visible drink thief; no purchase CTA and no captions, subtitles, quoted-text overlays, or overlay text except the REC/CAM UI.",
+      "Vertical fixed fisheye security-camera view over a white table in a colourful modern room, with only REC/CAM-style overlay and no filenames or @Image labels: a man opens and pours a pale-pink Slay strawberry drink from its can into a tall glass, exits, a capuchin monkey climbs up and drinks, and the man returns to catch it. Humorous claim-safe voice-over about the visible drink thief; no purchase CTA and no captions, subtitles, quoted-text overlays, or overlay text except the REC/CAM UI.",
     slug: "camera-pov-01",
     templateKey: "tpl-camera-pov-01",
     productReference: "product-images/tpl-camera-pov-01__product.png",
@@ -1389,7 +1389,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Immersive point-of-view product moments",
     videoName: "camera-pov_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second fixed fisheye security-camera angle in a bright high-rise living room: a man opens a green Juicitos bag and pours orange snack pieces into a bowl on the table, leaves, a golden retriever approaches and eats, and the man returns to catch the dog. Humorous voice-over only; keep the same open bag and bowl visible, no live dialogue.",
+      "Vertical fixed fisheye security-camera angle in a bright high-rise living room: a man opens a green Juicitos bag and pours orange snack pieces into a bowl on the table, leaves, a golden retriever approaches and eats, and the man returns to catch the dog. Humorous voice-over only; keep the same open bag and bowl visible, no live dialogue.",
     slug: "camera-pov-02",
     templateKey: "tpl-camera-pov-02",
     productReference: "product-images/tpl-camera-pov-02__product.png",
@@ -1403,7 +1403,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Immersive point-of-view product moments",
     videoName: "camera-pov_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second fixed fisheye living-room security view: a pink Wisp Crisp snack bag stands beside a bowl on a sculptural glass table; a man exits, a golden retriever approaches, tips the bag open, spills pale round crisps across the tabletop, and the man returns. Claim-safe voice-over only; preserve the table/bowl layout and no purchase-link CTA.",
+      "Vertical fixed fisheye living-room security view: a pink Wisp Crisp snack bag stands beside a bowl on a sculptural glass table; a man exits, a golden retriever approaches, tips the bag open, spills pale round crisps across the tabletop, and the man returns. Claim-safe voice-over only; preserve the table/bowl layout and no purchase-link CTA.",
     slug: "camera-pov-03",
     templateKey: "tpl-camera-pov-03",
     productReference: "product-images/tpl-camera-pov-03__product.png",
@@ -1417,7 +1417,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Blend timeless and contemporary styles",
     videoName: "classic-meets-modern_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second surreal baroque product film: gloved hands present the pink Slay strawberry drink can in a candlelit salon, a luminous cloud pass moves it between hands, a seated retro-classical presenter holds it beside busts and red velvet, then the can appears giant and floating over a palace courtyard pedestal. Poetic voice-over only; reduce talking-head behavior and keep the can label facing camera.",
+      "Vertical surreal baroque product film: gloved hands present the pink Slay strawberry drink can in a candlelit salon, a luminous cloud pass moves it between hands, a seated retro-classical presenter holds it beside busts and red velvet, then the can appears giant and floating over a palace courtyard pedestal. Poetic voice-over only; reduce talking-head behavior and keep the can label facing camera.",
     slug: "classic-meets-modern-01",
     templateKey: "tpl-classic-meets-modern-01",
     productReference: "product-images/tpl-classic-meets-modern-01__product.png",
@@ -1431,7 +1431,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Blend timeless and contemporary styles",
     videoName: "classic-meets-modern_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second surreal renaissance product film: peach-and-lavender over-ear headphones float between reaching hands in luminous painted clouds, then a sharply dressed figure in a peach-and-lavender period-modern suit examines them in a pastel grand hall while attendants remain in the background, and the headphones hover over a velvet cushion in the final hero shot. Poetic voice-over only; preserve the examiner/attendant cast and do not collapse the film into one on-camera speaker.",
+      "Vertical surreal renaissance product film: peach-and-lavender over-ear headphones float between reaching hands in luminous painted clouds, then a sharply dressed figure in a peach-and-lavender period-modern suit examines them in a pastel grand hall while attendants remain in the background, and the headphones hover over a velvet cushion in the final hero shot. Poetic voice-over only; preserve the examiner/attendant cast and do not collapse the film into one on-camera speaker.",
     slug: "classic-meets-modern-02",
     templateKey: "tpl-classic-meets-modern-02",
     productReference: "product-images/tpl-classic-meets-modern-02__product.png",
@@ -1445,7 +1445,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Blend timeless and contemporary styles",
     videoName: "classic-meets-modern_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second surreal classical product film: a candlelit renaissance woman holds the Picklehaus dill-pickle jar, it floats between hands before a sunlit cloud portal, a seated nobleman presents it among busts, and the final shot is a product-only close-up hovering over a red velvet cushion in a marble courtyard with the label facing camera. Poetic voice-over only.",
+      "Vertical surreal classical product film: a candlelit renaissance woman holds the Picklehaus dill-pickle jar, it floats between hands before a sunlit cloud portal, a seated nobleman presents it among busts, and the final shot is a product-only close-up hovering over a red velvet cushion in a marble courtyard with the label facing camera. Poetic voice-over only.",
     slug: "classic-meets-modern-03",
     templateKey: "tpl-classic-meets-modern-03",
     productReference: "product-images/tpl-classic-meets-modern-03__product.png",
@@ -1459,7 +1459,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "From messy to fresh transformations",
     videoName: "mess-to-fresh_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second close cleaning demo on a cream sofa: fingers indicate a dark paw-shaped mix of coffee, mud, and hair, a black-and-yellow handheld upholstery extractor actively mists and makes slow wet extraction passes, dirty water is visible in the nozzle, the same-angle stain disappears, and the device rests on the clean cushion. Instructional voice-over only; no mouth cue.",
+      "Vertical close cleaning demo on a cream sofa: fingers indicate a dark paw-shaped mix of coffee, mud, and hair, a black-and-yellow handheld upholstery extractor actively mists and makes slow wet extraction passes, dirty water is visible in the nozzle, the same-angle stain disappears, and the device rests on the clean cushion. Instructional voice-over only; no mouth cue.",
     slug: "mess-to-fresh-01",
     templateKey: "tpl-mess-to-fresh-01",
     productReference: "product-images/tpl-mess-to-fresh-01__product.png",
@@ -1473,7 +1473,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "From messy to fresh transformations",
     videoName: "mess-to-fresh_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second dusty travertine/stone countertop cleaning tutorial: a hand traces through dusty streaks on the counter, sprays blue glass cleaner, wipes vertically and across with a white cloth, dry-buffs the same surface, and ends with the bottle on the clean counter. Spoken two-pass cleaning instructions with spray and wiping foley; use countertop, not a window pane.",
+      "Vertical dusty travertine/stone countertop cleaning tutorial: a hand traces through dusty streaks on the counter, sprays blue glass cleaner, wipes vertically and across with a white cloth, dry-buffs the same surface, and ends with the bottle on the clean counter. Spoken two-pass cleaning instructions with spray and wiping foley; use countertop, not a window pane.",
     slug: "mess-to-fresh-02",
     templateKey: "tpl-mess-to-fresh-02",
     productReference: "product-images/tpl-mess-to-fresh-02__product.png",
@@ -1487,7 +1487,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "From messy to fresh transformations",
     videoName: "mess-to-fresh_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second tabletop sneaker-cleaning demonstration: keep the first six seconds hands-only in macro as a dirty blue-and-white sneaker toe is sprayed from a white Sneaker Cleaner bottle, scrubbed with a small brush, and wiped clean; only the final beat may show the presenter beside the clean pair and bottle in warm window light. Step-by-step voice-over, no early face-led pitch.",
+      "Vertical tabletop sneaker-cleaning demonstration: keep the first six seconds hands-only in macro as a dirty blue-and-white sneaker toe is sprayed from a white Sneaker Cleaner bottle, scrubbed with a small brush, and wiped clean; only the final beat may show the presenter beside the clean pair and bottle in warm window light. Step-by-step voice-over, no early face-led pitch.",
     slug: "mess-to-fresh-03",
     templateKey: "tpl-mess-to-fresh-03",
     productReference: "product-images/tpl-mess-to-fresh-03__product.png",
@@ -1501,7 +1501,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Suspenseful mystery box reveals",
     videoName: "mystery-box_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second handheld street mystery-box reveal on a busy pedestrian shopping street: an unseen seller offers a young man in a yellow number-12 jersey cash or a white-and-lime EMBER box with matching tissue, he chooses the box, opens the tissue, and lifts out a futuristic grey hard-shell backpack/device with cyan illuminated accents. Brief live dialogue for the choice and surprised reaction; keep the box/tissue styling clear.",
+      "Vertical handheld street mystery-box reveal on a busy pedestrian shopping street: an unseen seller offers a young man in a yellow number-12 jersey cash or a white-and-lime EMBER box with matching tissue, he chooses the box, opens the tissue, and lifts out a futuristic grey hard-shell backpack/device with cyan illuminated accents. Brief live dialogue for the choice and surprised reaction; keep the box/tissue styling clear.",
     slug: "mystery-box-01",
     templateKey: "tpl-mystery-box-01",
     productReference: "product-images/tpl-mystery-box-01__product.png",
@@ -1515,7 +1515,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Suspenseful mystery box reveals",
     videoName: "mystery-box_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second handheld plaza mystery-box clip with two visible people: one young man offers another cash or an orange Kinetiq box, the recipient takes the box, opens the lid and purple tissue, and a compact white-and-black drone rises out and hovers beside his face as both react. Short live dialogue asks the choice and celebrates the reveal; preserve the two-person street interaction.",
+      "Vertical handheld plaza mystery-box clip with two visible people: one young man offers another cash or an orange Kinetiq box, the recipient takes the box, opens the lid and purple tissue, and a compact white-and-black drone rises out and hovers beside his face as both react. Short live dialogue asks the choice and celebrates the reveal; preserve the two-person street interaction.",
     slug: "mystery-box-02",
     templateKey: "tpl-mystery-box-02",
     productReference: "product-images/tpl-mystery-box-02__product.png",
@@ -1529,7 +1529,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Suspenseful mystery box reveals",
     videoName: "mystery-box_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second handheld sidewalk mystery-box reveal: a young man offers a blonde woman cash or a grey box outside an industrial storefront, she chooses the box, opens it, discovers an oversized rainbow swirl lollipop, lifts it out, and smiles at camera. Brief live dialogue asks the choice and records her surprised reaction; avoid extra cash emphasis beyond the opening choice.",
+      "Vertical handheld sidewalk mystery-box reveal: a young man offers a blonde woman cash or a grey box outside an industrial storefront, she chooses the box, opens it, discovers an oversized rainbow swirl lollipop, lifts it out, and smiles at camera. Brief live dialogue asks the choice and records her surprised reaction; avoid extra cash emphasis beyond the opening choice.",
     slug: "mystery-box-03",
     templateKey: "tpl-mystery-box-03",
     productReference: "product-images/tpl-mystery-box-03__product.png",
@@ -1543,7 +1543,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Repackaging and reboxing reveals",
     videoName: "reboxing_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second first-person hands-only retail display stocking film: hands place blue, green, and silver NOVA glass drink bottles onto initially sparse warm wood shelves, moving from a few bottles to tightly packed rows inside the display cabinet; macro views show condensation, labels, and caps before the final stocked-shelf hero. Foley-led track only; no face, no mouth movement, no dialogue.",
+      "Vertical first-person hands-only retail display stocking film: hands place blue, green, and silver NOVA glass drink bottles onto initially sparse warm wood shelves, moving from a few bottles to tightly packed rows inside the display cabinet; macro views show condensation, labels, and caps before the final stocked-shelf hero. Foley-led track only; no face, no mouth movement, no dialogue.",
     slug: "reboxing-01",
     templateKey: "tpl-reboxing-01",
     productReference: "product-images/tpl-reboxing-01__product.png",
@@ -1557,7 +1557,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Repackaging and reboxing reveals",
     videoName: "reboxing_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second first-person hands-only refrigerator stocking sequence: hands fill an empty white fridge with JELI fruit-marmalade jars in red, orange, yellow, green, and dark flavours, cut to macro label close-ups, reveal shelves packed in orderly rows, then close the stainless door. Upbeat music only; no presenter, no visible face, no dialogue.",
+      "Vertical first-person hands-only refrigerator stocking sequence: hands fill an empty white fridge with JELI fruit-marmalade jars in red, orange, yellow, green, and dark flavours, cut to macro label close-ups, reveal shelves packed in orderly rows, then close the stainless door. Upbeat music only; no presenter, no visible face, no dialogue.",
     slug: "reboxing-02",
     templateKey: "tpl-reboxing-02",
     productReference: "product-images/tpl-reboxing-02__product.png",
@@ -1571,7 +1571,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Repackaging and reboxing reveals",
     videoName: "reboxing_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second first-person hands-only freezer-stocking film: hands place yellow, green, and pink MOMO mochi-ice-cream boxes into an empty blue-lit drawer and shelves, arrange many packs in rows, show a macro package window with pastel mochi, then close the stocked freezer. Upbeat music and freezer foley only; no face or dialogue.",
+      "Vertical first-person hands-only freezer-stocking film: hands place yellow, green, and pink MOMO mochi-ice-cream boxes into an empty blue-lit drawer and shelves, arrange many packs in rows, show a macro package window with pastel mochi, then close the stocked freezer. Upbeat music and freezer foley only; no face or dialogue.",
     slug: "reboxing-03",
     templateKey: "tpl-reboxing-03",
     productReference: "product-images/tpl-reboxing-03__product.png",
@@ -1585,7 +1585,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Authentic stories, amplified",
     videoName: "tv-spot_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second cinematic travel-style TV spot on a Mediterranean coast: a young man in an orange shirt and straw hat drinks espresso at a cliffside cafe, a young woman in matching warm tones arrives by bicycle, the couple smile and leave together, and an aerial shot of a terracotta-roofed seaside town ends with the exact title card COTE LIBRE. Music only; no spoken or mouthed dialogue.",
+      "Vertical cinematic travel-style TV spot on a Mediterranean coast: a young man in an orange shirt and straw hat drinks espresso at a cliffside cafe, a young woman in matching warm tones arrives by bicycle, the couple smile and leave together, and an aerial shot of a terracotta-roofed seaside town ends with the exact title card COTE LIBRE. Music only; no spoken or mouthed dialogue.",
     slug: "tv-spot-01",
     templateKey: "tpl-tv-spot-01",
     productReference: "product-images/tpl-tv-spot-01__product.png",
@@ -1599,7 +1599,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Authentic stories, amplified",
     videoName: "tv-spot_2__creative-v2.mp4",
     prompt:
-      "Silent vertical 8-second upbeat poolside beverage commercial: non-identifiable adult friends in floral swimwear enjoy orange KINETIQ iced tea soda, toast cans and peach-filled glasses in a turquoise resort pool, and show orange can macro hero shots with condensation. Frame the cast as hands, backs, profiles, cropped shoulders, or distant group silhouettes; avoid face close-ups and avoid recreating any recognizable individual from the avatar reference. Nobody speaks, mouths words, narrates, lip-syncs, faces camera for a line, or acts as a spokesperson. The final shot is only an overhead graphic title-card pool layout with exactly visible readable text: Reach for ice cold KINETIQ. Keep this end-card text visual-only; do not convert it into voiceover, speech, or a quoted CTA.",
+      "Silent vertical upbeat poolside beverage commercial: non-identifiable adult friends in floral swimwear enjoy orange KINETIQ iced tea soda, toast cans and peach-filled glasses in a turquoise resort pool, and show orange can macro hero shots with condensation. Frame the cast as hands, backs, profiles, cropped shoulders, or distant group silhouettes; avoid face close-ups and avoid recreating any recognizable individual from the avatar reference. Nobody speaks, mouths words, narrates, lip-syncs, faces camera for a line, or acts as a spokesperson. The final shot is only an overhead graphic title-card pool layout with exactly visible readable text: Reach for ice cold KINETIQ. Keep this end-card text visual-only; do not convert it into voiceover, speech, or a quoted CTA.",
     slug: "tv-spot-02",
     templateKey: "tpl-tv-spot-02",
     productReference: "product-images/tpl-tv-spot-02__product.png",
@@ -1613,7 +1613,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Authentic stories, amplified",
     videoName: "tv-spot_3__creative-v2.mp4",
     prompt:
-      "Silent vertical 8-second cinematic ORBIT cookie ad: a green wrapper sits beside a coffee, a young woman walks through an office/campus surrounded by floating message and social notification icons, exits into daylight, tears a filled cookie open in macro, and shares the snack with a young man outdoors. Music-led only: nobody speaks, mouths words, narrates, lip-syncs, faces camera for a line, or says a tagline. Preserve the wrapper opening, notification graphics, outdoor share beat, and product-first story without turning it into talking-head dialogue or inventing an ORBIT slogan.",
+      "Silent vertical cinematic ORBIT cookie ad: a green wrapper sits beside a coffee, a young woman walks through an office/campus surrounded by floating message and social notification icons, exits into daylight, tears a filled cookie open in macro, and shares the snack with a young man outdoors. Music-led only: nobody speaks, mouths words, narrates, lip-syncs, faces camera for a line, or says a tagline. Preserve the wrapper opening, notification graphics, outdoor share beat, and product-first story without turning it into talking-head dialogue or inventing an ORBIT slogan.",
     slug: "tv-spot-03",
     templateKey: "tpl-tv-spot-03",
     productReference: "product-images/tpl-tv-spot-03__product.png",
@@ -1627,7 +1627,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Repeat-use favorite product reaction",
     videoName: "ugc-addiction_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second selfie UGC in a sunlit loft with a terracotta sofa: a curly red-haired young woman opens the blue Nova pouch with gold star logo, removes one amber gem-shaped candy piece, tastes it with a delighted smile, then lifts the open pouch close to the lens so the logo and front window stay readable. Fast playful spoken reaction about the visible soft candy texture and flavor; keep it to normal tasting, no addiction, warning, or overconsumption language, and do not keep the pouch sealed.",
+      "Vertical selfie UGC in a sunlit loft with a terracotta sofa: a curly red-haired young woman opens the blue Nova pouch with gold star logo, removes one amber gem-shaped candy piece, tastes it with a delighted smile, then lifts the open pouch close to the lens so the logo and front window stay readable. Fast playful spoken reaction about the visible soft candy texture and flavor; keep it to normal tasting, no addiction, warning, or overconsumption language, and do not keep the pouch sealed.",
     slug: "ugc-addiction-01",
     templateKey: "tpl-ugc-addiction-01",
     productReference: "product-images/tpl-ugc-addiction-01__product.png",
@@ -1641,7 +1641,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Repeat-use favorite product reaction",
     videoName: "ugc-addiction_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second close creator video in a warm high-rise living room at sunset: a brunette woman leans toward camera, holds the purple Luma pouch clearly, pours round purple fruit pieces into a white bowl on a low table, tastes one piece with a pleased reaction, then brings the pouch back toward camera. Excited spoken reaction about the visible round pieces and juicy-looking texture; keep it to normal tasting with no addiction, warning, or overconsumption language.",
+      "Vertical close creator video in a warm high-rise living room at sunset: a brunette woman leans toward camera, holds the purple Luma pouch clearly, pours round purple fruit pieces into a white bowl on a low table, tastes one piece with a pleased reaction, then brings the pouch back toward camera. Excited spoken reaction about the visible round pieces and juicy-looking texture; keep it to normal tasting with no addiction, warning, or overconsumption language.",
     slug: "ugc-addiction-02",
     templateKey: "tpl-ugc-addiction-02",
     productReference: "product-images/tpl-ugc-addiction-02__product.png",
@@ -1655,7 +1655,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Repeat-use favorite product reaction",
     videoName: "ugc-addiction_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second direct-to-camera UGC hydration favorite in a warm modern kitchen: an anonymous young man starts with the green-and-gold Aera bottle in the foreground, takes a quick sip from a clear glass, sets the glass down, touches the bottle cap, gives a thumbs-up, and presents the bottle close to camera so its round front detail and green label stay clear. Energetic spoken pitch about the visible bottle design and everyday hydration moment; no screen or camera overlay, no celebrity/public-figure resemblance, and no addiction or overuse language.",
+      "Vertical direct-to-camera UGC hydration favorite in a warm modern kitchen: an anonymous young man starts with the green-and-gold Aera bottle in the foreground, takes a quick sip from a clear glass, sets the glass down, touches the bottle cap, gives a thumbs-up, and presents the bottle close to camera so its round front detail and green label stay clear. Energetic spoken pitch about the visible bottle design and everyday hydration moment; no screen or camera overlay, no celebrity/public-figure resemblance, and no addiction or overuse language.",
     slug: "ugc-addiction-03",
     templateKey: "tpl-ugc-addiction-03",
     productReference: "product-images/tpl-ugc-addiction-03__product.png",
@@ -1669,7 +1669,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Showcase transformations and results",
     videoName: "before-and-after_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second bathroom hair-care before/after in matched close-ups: the same young woman in a teal-and-burgundy jacket shows long wet dark hair with silver highlights and a towel, presents the blue EMBER treatment bottle, then parts the wet hair and shows a clear macro shot of the glass pipette/dropper tip touching the scalp so drops land at the roots. After the required scalp-dropper close-up, she combs through wet strands in macro close-ups, then reveals the same framing with visibly smooth glossy straight hair and holds the bottle. Spoken tutorial only; keep the matched before/after hair states clear, do not skip or replace the scalp-dropper application with only holding or combing, and do not add a purchase CTA.",
+      "Vertical bathroom hair-care before/after in matched close-ups: the same young woman in a teal-and-burgundy jacket shows long wet dark hair with silver highlights and a towel, presents the blue EMBER treatment bottle, then parts the wet hair and shows a clear macro shot of the glass pipette/dropper tip touching the scalp so drops land at the roots. After the required scalp-dropper close-up, she combs through wet strands in macro close-ups, then reveals the same framing with visibly smooth glossy straight hair and holds the bottle. Spoken tutorial only; keep the matched before/after hair states clear, do not skip or replace the scalp-dropper application with only holding or combing, and do not add a purchase CTA.",
     slug: "before-and-after-01",
     templateKey: "tpl-before-and-after-01",
     productReference: "product-images/tpl-before-and-after-01__product.png",
@@ -1683,7 +1683,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Showcase transformations and results",
     videoName: "before-and-after_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second warm-room beauty before/after: a young man points at a dull-looking cheek, presents a small gold sculptural cosmetic balm, performs one visible cheek swipe, blends with fingertips, then turns in the same angle to show an immediate glow before holding the gold product close. Spoken reaction about the visible one-swipe upgrade; do not keep the product unused.",
+      "Vertical warm-room beauty before/after: a young man points at a dull-looking cheek, presents a small gold sculptural cosmetic balm, performs one visible cheek swipe, blends with fingertips, then turns in the same angle to show an immediate glow before holding the gold product close. Spoken reaction about the visible one-swipe upgrade; do not keep the product unused.",
     slug: "before-and-after-02",
     templateKey: "tpl-before-and-after-02",
     productReference: "product-images/tpl-before-and-after-02__product.png",
@@ -1697,7 +1697,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Showcase transformations and results",
     videoName: "before-and-after_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second sunlit bathroom skincare before/after: a young woman shows redness and textured skin, dispenses pink glow toner from the tall translucent bottle onto a cotton pad, wipes and pats her face, reveals hydrated smooth-looking skin in matched framing, then presents the bottle. Spoken testimonial about the visible refreshed look; preserve dispensing and cotton-pad use.",
+      "Vertical sunlit bathroom skincare before/after: a young woman shows redness and textured skin, dispenses pink glow toner from the tall translucent bottle onto a cotton pad, wipes and pats her face, reveals hydrated smooth-looking skin in matched framing, then presents the bottle. Spoken testimonial about the visible refreshed look; preserve dispensing and cotton-pad use.",
     slug: "before-and-after-03",
     templateKey: "tpl-before-and-after-03",
     productReference: "product-images/tpl-before-and-after-03__product.png",
@@ -1711,7 +1711,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Step-by-step tutorials",
     videoName: "tutorial_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second bathroom tutorial: a young woman in a pink wrap dress presents a pink-and-silver sonic facial tool, then makes visible contact passes in sequence: slow upward cheek passes, side-to-side forehead strokes, gentle under-eye movement, and neck movement, before showing glowing skin. Detailed spoken usage instructions mention only visible buzzing/heat cues; no captions, subtitles, or floating text.",
+      "Vertical bathroom tutorial: a young woman in a pink wrap dress presents a pink-and-silver sonic facial tool, then makes visible contact passes in sequence: slow upward cheek passes, side-to-side forehead strokes, gentle under-eye movement, and neck movement, before showing glowing skin. Detailed spoken usage instructions mention only visible buzzing/heat cues; no captions, subtitles, or floating text.",
     slug: "tutorial-01",
     templateKey: "tpl-tutorial-01",
     productReference: "product-images/tpl-tutorial-01__product.png",
@@ -1725,7 +1725,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Step-by-step tutorials",
     videoName: "tutorial_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second minimalist hair tutorial: a woman with glasses presents a silver French hair pin close to camera, gathers her long brown hair, twists it upward into a roll, slides the pin down through the twist, then turns fully around so the finished bun is shown from behind with the pin visibly locking the twist. Calm spoken instructions explain grip, twist, and insertion.",
+      "Vertical minimalist hair tutorial: a woman with glasses presents a silver French hair pin close to camera, gathers her long brown hair, twists it upward into a roll, slides the pin down through the twist, then turns fully around so the finished bun is shown from behind with the pin visibly locking the twist. Calm spoken instructions explain grip, twist, and insertion.",
     slug: "tutorial-02",
     templateKey: "tpl-tutorial-02",
     productReference: "product-images/tpl-tutorial-02__product.png",
@@ -1739,7 +1739,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Step-by-step tutorials",
     videoName: "tutorial_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second bright-kitchen blender tutorial: a young woman presents a dark-green glass-jar blender, adds orange pieces, greens, and liquid into the jar, locks the lid, turns the single front knob, blends a smooth green drink, pours it or holds a full glass toward camera. Spoken review praises the visible one-knob control and glass jar; preserve the ingredient and blending steps.",
+      "Vertical bright-kitchen blender tutorial: a young woman presents a dark-green glass-jar blender, adds orange pieces, greens, and liquid into the jar, locks the lid, turns the single front knob, blends a smooth green drink, pours it or holds a full glass toward camera. Spoken review praises the visible one-knob control and glass jar; preserve the ingredient and blending steps.",
     slug: "tutorial-03",
     templateKey: "tpl-tutorial-03",
     productReference: "product-images/tpl-tutorial-03__product.png",
@@ -1753,7 +1753,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "High-quality unboxing",
     videoName: "unboxing_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second top-down dark jewellery unboxing on a graphite stone tabletop: two hands open a black EMBER book-style box, unfold its doors to reveal a dark insert with neon green bat/cloud artwork, lift a fine silver key pendant necklace, display it in a palm, and lay the chain neatly beside the open box. Silent foley/typing-like sound design only; no face, no mouth movement, no dialogue, final nonverbal product hero; no red box, white satin, or heart necklace.",
+      "Vertical top-down dark jewellery unboxing on a graphite stone tabletop: two hands open a black EMBER book-style box, unfold its doors to reveal a dark insert with neon green bat/cloud artwork, lift a fine silver key pendant necklace, display it in a palm, and lay the chain neatly beside the open box. Silent foley/typing-like sound design only; no face, no mouth movement, no dialogue, final nonverbal product hero; no red box, white satin, or heart necklace.",
     slug: "unboxing-01",
     templateKey: "tpl-unboxing-01",
     productReference: "product-images/tpl-unboxing-01__product.png",
@@ -1767,7 +1767,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "High-quality unboxing",
     videoName: "unboxing_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second seated lap-level unboxing in a dim luxury bedroom: a young man opens a large cream shipping box on his lap, removes a beige presentation case, opens it to reveal a refined watch set, tilts the case until the watches fill the frame, and examines the details. One brief soft spoken reaction only; creator face secondary to the case/product close-up, with package foley.",
+      "Vertical seated lap-level unboxing in a dim luxury bedroom: a young man opens a large cream shipping box on his lap, removes a beige presentation case, opens it to reveal a refined watch set, tilts the case until the watches fill the frame, and examines the details. One brief soft spoken reaction only; creator face secondary to the case/product close-up, with package foley.",
     slug: "unboxing-02",
     templateKey: "tpl-unboxing-02",
     productReference: "product-images/tpl-unboxing-02__product.png",
@@ -1781,7 +1781,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "High-quality unboxing",
     videoName: "unboxing_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second hands-only tabletop toy unboxing: hands open a turquoise illustrated Frog Friends box, peel back white paper, lift out a glossy green frog character with pink cheeks and crown-like accents, rotate it, and arrange colourful collector cards and stickers around the figure. Quiet rhythmic sound-design only; face never visible, no mouth movement, no dialogue or CTA speech.",
+      "Vertical hands-only tabletop toy unboxing: hands open a turquoise illustrated Frog Friends box, peel back white paper, lift out a glossy green frog character with pink cheeks and crown-like accents, rotate it, and arrange colourful collector cards and stickers around the figure. Quiet rhythmic sound-design only; face never visible, no mouth movement, no dialogue or CTA speech.",
     slug: "unboxing-03",
     templateKey: "tpl-unboxing-03",
     productReference: "product-images/tpl-unboxing-03__product.png",
@@ -1795,7 +1795,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Try before you buy",
     videoName: "ugc-virtual-try-on_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second bedroom virtual try-on: start with close creator/outfit energy, then briefly show a black satin top and black-and-white striped mini skirt on hangers while she wears sleepwear, hard-cut into the outfit with bright-yellow tights and amber sunglasses, step back, turn, pose, and return close to camera. Spoken fit reaction focused on the stripes-and-yellow-tights styling.",
+      "Vertical bedroom virtual try-on: start with close creator/outfit energy, then briefly show a black satin top and black-and-white striped mini skirt on hangers while she wears sleepwear, hard-cut into the outfit with bright-yellow tights and amber sunglasses, step back, turn, pose, and return close to camera. Spoken fit reaction focused on the stripes-and-yellow-tights styling.",
     slug: "ugc-virtual-try-on-01",
     templateKey: "tpl-ugc-virtual-try-on-01",
     productReference: "product-images/tpl-ugc-virtual-try-on-01__product.png",
@@ -1809,7 +1809,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Try before you buy",
     videoName: "ugc-virtual-try-on_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second bedroom fashion UGC: a young woman in a coordinated dark-red leather look holds a structured red leather handbag toward camera, rotates it to show the handle and silver clasp, steps back for a full-body modeling beat while carrying the bag at her side, then returns for a final close-up. Spoken testimonial limited to the visible rich colour, shape, and clasp.",
+      "Vertical bedroom fashion UGC: a young woman in a coordinated dark-red leather look holds a structured red leather handbag toward camera, rotates it to show the handle and silver clasp, steps back for a full-body modeling beat while carrying the bag at her side, then returns for a final close-up. Spoken testimonial limited to the visible rich colour, shape, and clasp.",
     slug: "ugc-virtual-try-on-02",
     templateKey: "tpl-ugc-virtual-try-on-02",
     productReference: "product-images/tpl-ugc-virtual-try-on-02__product.png",
@@ -1823,7 +1823,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Try before you buy",
     videoName: "ugc-virtual-try-on_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second casual bedroom outfit transition: a red-haired young woman in a yellow/white star-print top setup reacts to an interruption, hard-cuts into the top styled with camouflage trousers and red boots, then turns to show the back and poses. Casual spoken fit-check describes the look as chaotic but workable; preserve the interruption, camo trousers, red boots, and back turn.",
+      "Vertical casual bedroom outfit transition: a red-haired young woman in a yellow/white star-print top setup reacts to an interruption, hard-cuts into the top styled with camouflage trousers and red boots, then turns to show the back and poses. Casual spoken fit-check describes the look as chaotic but workable; preserve the interruption, camo trousers, red boots, and back turn.",
     slug: "ugc-virtual-try-on-03",
     templateKey: "tpl-ugc-virtual-try-on-03",
     productReference: "product-images/tpl-ugc-virtual-try-on-03__product.png",
@@ -1837,7 +1837,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Advanced virtual try-on",
     videoName: "pro-virtual-try-on_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second cinematic fashion montage in a contemporary art museum: a woman walks through a vast skylit atrium wearing a bronze-black sequin halter top and black trousers, passes an information kiosk, studies a book, moves through a warm museum cafe, and reads inside an elevator. Dark editorial gaze and poses, wide architecture plus tight garment details. Music only; no speech, no lip movement, no CTA line.",
+      "Vertical cinematic fashion montage in a contemporary art museum: a woman walks through a vast skylit atrium wearing a bronze-black sequin halter top and black trousers, passes an information kiosk, studies a book, moves through a warm museum cafe, and reads inside an elevator. Dark editorial gaze and poses, wide architecture plus tight garment details. Music only; no speech, no lip movement, no CTA line.",
     slug: "pro-virtual-try-on-01",
     templateKey: "tpl-pro-virtual-try-on-01",
     productReference: "product-images/tpl-pro-virtual-try-on-01__product.png",
@@ -1851,7 +1851,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Advanced virtual try-on",
     videoName: "pro-virtual-try-on_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second cinematic activewear film: a woman runs through a futuristic city plaza wearing an orange-and-lavender zip crop top, matching lavender shorts, and a pink/lavender cap that remains on her head in every wide, running, and pose shot; alternate aerial/wide plaza shots with macro zipper and fabric details, then track running and city-overlook poses. Upbeat instrumental music only; no spoken line or lip movement.",
+      "Vertical cinematic activewear film: a woman runs through a futuristic city plaza wearing an orange-and-lavender zip crop top, matching lavender shorts, and a pink/lavender cap that remains on her head in every wide, running, and pose shot; alternate aerial/wide plaza shots with macro zipper and fabric details, then track running and city-overlook poses. Upbeat instrumental music only; no spoken line or lip movement.",
     slug: "pro-virtual-try-on-02",
     templateKey: "tpl-pro-virtual-try-on-02",
     productReference: "product-images/tpl-pro-virtual-try-on-02__product.png",
@@ -1865,7 +1865,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Advanced virtual try-on",
     videoName: "pro-virtual-try-on_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second indoor editorial fashion montage in an elegant wood-paneled arched lobby: preserve this beat order as a woman walks along the paneled wall, macro shots show the white-and-green cropped zip jacket, burgundy ruffled mini skirt, and green chain bag, then she poses in the arched corridor and turns for full-body hero shots. She wears green slouchy leg warmers or boots with heeled shoes. Music only; no dialogue; do not shift to alleys, neon rooms, or downtown streets.",
+      "Vertical indoor editorial fashion montage in an elegant wood-paneled arched lobby: preserve this beat order as a woman walks along the paneled wall, macro shots show the white-and-green cropped zip jacket, burgundy ruffled mini skirt, and green chain bag, then she poses in the arched corridor and turns for full-body hero shots. She wears green slouchy leg warmers or boots with heeled shoes. Music only; no dialogue; do not shift to alleys, neon rooms, or downtown streets.",
     slug: "pro-virtual-try-on-03",
     templateKey: "tpl-pro-virtual-try-on-03",
     productReference: "product-images/tpl-pro-virtual-try-on-03__product.png",
@@ -1879,7 +1879,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Unique and creative video mode for custom ideas",
     videoName: "wild-card_1__creative-v2.mp4",
     prompt:
-      "Vertical 8-second surreal candy commercial at sunset: a young woman moves and spars playfully beside three smooth towering translucent red, purple, and yellow candy columns on a palm-lined street, not gummy-bear or character shapes; macro candy spheres explode around her, then she presents the supplied bright pouch for the final hero shot. Brief neutral voice line over stylized sound design; avoid stale Chew naming if the product image differs.",
+      "Vertical surreal candy commercial at sunset: a young woman moves and spars playfully beside three smooth towering translucent red, purple, and yellow candy columns on a palm-lined street, not gummy-bear or character shapes; macro candy spheres explode around her, then she presents the supplied bright pouch for the final hero shot. Brief neutral voice line over stylized sound design; avoid stale Chew naming if the product image differs.",
     slug: "wild-card-01",
     templateKey: "tpl-wild-card-01",
     productReference: "product-images/tpl-wild-card-01__product.png",
@@ -1893,7 +1893,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Unique and creative video mode for custom ideas",
     videoName: "wild-card_2__creative-v2.mp4",
     prompt:
-      "Vertical 8-second surreal JELI marmalade chase film: a young man runs down a city street while a building-sized orange-red fruit jelly mass with embedded strawberries and citrus rolls behind him; include a macro skim just above its gelatin surface, then hard-cut to an isolated polished product-card/render hero shot of the JELI jar with colored swirl graphics. Music-led only; no speech, narration, voiceover, mouthed words, or dialogue.",
+      "Vertical surreal JELI marmalade chase film: a young man runs down a city street while a building-sized orange-red fruit jelly mass with embedded strawberries and citrus rolls behind him; include a macro skim just above its gelatin surface, then hard-cut to an isolated polished product-card/render hero shot of the JELI jar with colored swirl graphics. Music-led only; no speech, narration, voiceover, mouthed words, or dialogue.",
     slug: "wild-card-02",
     templateKey: "tpl-wild-card-02",
     productReference: "product-images/tpl-wild-card-02__product.png",
@@ -1907,7 +1907,7 @@ export const galleryTemplates: readonly GalleryTemplate[] = [
     description: "Unique and creative video mode for custom ideas",
     videoName: "wild-card_3__creative-v2.mp4",
     prompt:
-      "Vertical 8-second fisheye narrative food clip in a warm apartment: prioritize continuous POV beats as a young man waits on a sofa, reacts to a knock, walks down the hallway, receives a red-checkered pizza box from the delivery point of view, opens the branded box on the table, lifts a slice, and takes a visible bite facing camera. Minimal muffled satisfaction sound plus knock, footsteps, and food foley.",
+      "Vertical fisheye narrative food clip in a warm apartment: prioritize continuous POV beats as a young man waits on a sofa, reacts to a knock, walks down the hallway, receives a red-checkered pizza box from the delivery point of view, opens the branded box on the table, lifts a slice, and takes a visible bite facing camera. Minimal muffled satisfaction sound plus knock, footsteps, and food foley.",
     slug: "wild-card-03",
     templateKey: "tpl-wild-card-03",
     productReference: "product-images/tpl-wild-card-03__product.png",

@@ -16,6 +16,7 @@ type Category = (typeof FORMAT_TABS)[number];
 export function TemplatesView() {
   const [category, setCategory] = useState<Category>("All");
   const [recreating, setRecreating] = useState<GalleryTemplate | null>(null);
+  const [soundKey, setSoundKey] = useState<string | null>(null);
   const columnCount = useColumns();
 
   const columns = useMemo(() => {
@@ -38,7 +39,15 @@ export function TemplatesView() {
           {FORMAT_TABS.map((tab) => {
             const Icon = CATEGORY_ICONS[tab];
             return (
-              <button key={tab} type="button" aria-pressed={category === tab} onClick={() => setCategory(tab)}>
+              <button
+                key={tab}
+                type="button"
+                aria-pressed={category === tab}
+                onClick={() => {
+                  setCategory(tab);
+                  setSoundKey(null);
+                }}
+              >
                 <Icon size={14} aria-hidden="true" />
                 {tab}
               </button>
@@ -54,7 +63,14 @@ export function TemplatesView() {
                 key={item.template.templateKey}
                 item={item}
                 ratio={ratio}
-                onOpen={() => setRecreating(item.template)}
+                soundOn={soundKey === item.template.templateKey}
+                onToggleSound={() =>
+                  setSoundKey((current) => (current === item.template.templateKey ? null : item.template.templateKey))
+                }
+                onOpen={() => {
+                  setSoundKey(null);
+                  setRecreating(item.template);
+                }}
               />
             ))}
           </div>

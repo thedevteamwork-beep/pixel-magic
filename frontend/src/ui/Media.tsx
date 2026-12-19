@@ -28,6 +28,8 @@ type MediaProps = {
   unloadWhenFar?: boolean;
   /** A video without a poster shows a still frame of itself (see `LazyVideo`). */
   stillFrame?: boolean;
+  /** A video plays without sound unless this is `false` (see `LazyVideo`). */
+  muted?: boolean;
 };
 
 /**
@@ -45,6 +47,7 @@ export function Media({
   imageProps,
   unloadWhenFar,
   stillFrame,
+  muted,
 }: MediaProps) {
   return (
     <div
@@ -68,6 +71,7 @@ export function Media({
           label={media.alt}
           unloadWhenFar={unloadWhenFar}
           stillFrame={stillFrame}
+          muted={muted}
           className="absolute inset-0 size-full object-cover"
         />
       )}

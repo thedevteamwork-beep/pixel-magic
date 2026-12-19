@@ -14,13 +14,15 @@ type LazyVideoProps = {
   unloadWhenFar?: boolean;
   /** Without a poster, shows a still frame of the video itself while it isn't playing (loads its metadata). */
   stillFrame?: boolean;
+  /** Plays without sound (the default). A page that lets the user turn sound on passes `false` for that one video. */
+  muted?: boolean;
 };
 
 /** How far off screen a video may be before `unloadWhenFar` lets go of it. */
 const FAR_MARGIN = "150% 0px";
 
 /**
- * Muted looping video that only downloads once it's near the viewport,
+ * Looping video (muted unless `muted={false}`) that only downloads once it's near the viewport,
  * and pauses while off-screen. Doesn't autoplay for reduced-motion users.
  * With `stillFrame` and no poster, a frame of the video itself shows while it isn't playing.
  */
@@ -31,6 +33,7 @@ export function LazyVideo({
   className,
   unloadWhenFar = false,
   stillFrame = false,
+  muted = true,
 }: LazyVideoProps) {
   const ref = useRef<HTMLVideoElement>(null);
   const [inView, setInView] = useState(false);
@@ -93,7 +96,7 @@ export function LazyVideo({
       ref={ref}
       src={loaded ? source : undefined}
       poster={poster}
-      muted
+      muted={muted}
       loop
       playsInline
       preload={loaded && stillFrame ? "metadata" : "none"}
