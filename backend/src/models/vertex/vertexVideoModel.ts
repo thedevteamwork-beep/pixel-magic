@@ -4,14 +4,14 @@ import {
   vertexStatus,
   type VertexClient,
   type VertexImage,
-} from "../clients/vertex.js";
-import { imageUrls } from "./falModel.js";
-import { modelBase, type ModelBaseConfig } from "./modelBase.js";
+} from "../../clients/vertex.js";
+import { imageUrls } from "../falModel.js";
+import { modelBase, type ModelBaseConfig } from "../modelBase.js";
 import {
   OutputInvalidError,
   type ModelDefinition,
   type PredictionInput,
-} from "./types.js";
+} from "../types.js";
 
 /** What Vertex is asked for: everything in a video request except the model and where the output goes. */
 export type VertexVideoParams = Omit<

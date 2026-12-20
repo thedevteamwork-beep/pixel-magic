@@ -89,8 +89,11 @@ export async function reserveCredits(
   trx: Knex.Transaction,
   p: { userId: string; jobId: string; amount: number; now: Date },
 ): Promise<AllocationRow[]> {
-  if (!Number.isInteger(p.amount) || p.amount <= 0) {
-    throw new Error(`Reserve amount must be a positive integer: ${p.amount}`);
+  // Credits come in halves (see CREDIT_STEP), which a double holds exactly.
+  if (!(p.amount > 0) || !Number.isInteger(p.amount * 2)) {
+    throw new Error(
+      `Reserve amount must be a positive multiple of 0.5: ${p.amount}`,
+    );
   }
   await lockProfile(trx, p.userId);
   const grants: GrantRow[] = await trx(T.creditGrants)

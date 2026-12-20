@@ -77,7 +77,8 @@ export const kling4Generate = defineFalModel({
       image: (uploads.image ?? 0) + (uploads.reference_images ?? 0) > 0,
       video,
       output_resolution: String(options.resolution),
-      duration: output + (video ? Math.max(output, referenceVideoSeconds ?? 0) : 0),
+      duration:
+        output + (video ? Math.max(output, referenceVideoSeconds ?? 0) : 0),
     };
   },
 });

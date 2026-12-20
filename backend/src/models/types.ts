@@ -6,8 +6,8 @@ import type { SupportedUnit } from "../credits/units.js";
 
 import type { ImageSize } from "../lib/imageSize.js";
 
-/** What a model makes: an image, a video, or a larger copy of an image. */
-export type ModelKind = "image" | "video" | "upscale";
+/** What a model makes: an image, a video, a larger copy of an image, or text (an ad prompt). */
+export type ModelKind = "image" | "video" | "upscale" | "text";
 
 /** What a credit mapping can test and meter: option values, unit values, `image`. */
 export type BillingFacts = Record<string, string | number | boolean>;

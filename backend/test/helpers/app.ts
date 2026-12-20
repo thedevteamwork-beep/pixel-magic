@@ -8,7 +8,6 @@ import { loadCreditMapping } from "../../src/services/credits/estimate.js";
 import { FakePaddle } from "../fakes/paddle.js";
 import { FakeBytePlus } from "../fakes/byteplus.js";
 import { FakeFal } from "../fakes/fal.js";
-import { FakeGemini } from "../fakes/gemini.js";
 import { FakeQueue } from "../fakes/tasks.js";
 import { FakeStorage } from "../fakes/storage.js";
 import { FakeWeb } from "../fakes/web.js";
@@ -82,7 +81,6 @@ export function makeDeps(overrides: Partial<Deps> = {}): {
       "https://ark.ap-southeast.bytepluses.com/api/v3/contents/generations/tasks",
     BYTEPLUS_IMAGE_URL:
       "https://ark.ap-southeast.bytepluses.com/api/v3/images/generations",
-    MARKETING_PROMPT_MODEL: "gemini-3.1-flash-lite",
     MARKETING_PROMPTS_PER_HOUR: 120,
     MARKETING_IMPORTS_PER_HOUR: 30,
     API_PUBLIC_URL: "https://api.test",
@@ -117,7 +115,6 @@ export function makeDeps(overrides: Partial<Deps> = {}): {
     storage,
     fal,
     byteplus,
-    gemini: new FakeGemini(),
     queue,
     web: new FakeWeb(),
     falKeys: testFalKeys,

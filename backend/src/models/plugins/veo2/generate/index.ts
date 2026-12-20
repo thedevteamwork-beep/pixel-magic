@@ -1,4 +1,4 @@
-import { defineVertexVideoModel } from "../../../vertexVideoModel.js";
+import { defineVertexVideoModel } from "../../../vertex/vertexVideoModel.js";
 import { schema } from "./schema.js";
 
 // Ported from Pixelbin's Veo 2 implementation, on Vertex only. Veo 2 has no audio or resolution option.

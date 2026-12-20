@@ -30,16 +30,17 @@ const listQuery = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(20),
   cursor: z.string().min(1).optional(),
   projectId: z.string().uuid().optional(),
-  kind: z.enum(["image", "video", "upscale"]).optional(),
+  kind: z.enum(["image", "video", "upscale", "text"]).optional(),
   order: z.enum(["asc", "desc"]).default("desc"),
   since: z.coerce.date().optional(),
   projectType: z.string().min(1).optional(),
 });
 
 /** The model keys of one kind; jobs store the key, not the kind. */
-function modelKeysOf(kind: ModelKind): string[] {
+function modelKeysOf(kinds: ModelKind | ModelKind[]): string[] {
+  const wanted = Array.isArray(kinds) ? kinds : [kinds];
   return listModels()
-    .filter((model) => model.kind === kind)
+    .filter((model) => wanted.includes(model.kind))
     .map((model) => model.key);
 }
 
@@ -81,7 +82,8 @@ export function jobsRoutes(deps: Deps): Router {
       limit: limit + 1,
       before: cursor ? decodeCursor(cursor) : undefined,
       projectId,
-      modelKeys: kind ? modelKeysOf(kind) : undefined,
+      // A list of everything is the user's media, so it leaves out written text.
+      modelKeys: modelKeysOf(kind ?? ["image", "video", "upscale"]),
       order,
       since,
       projectType,

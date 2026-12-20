@@ -160,9 +160,31 @@ describe("reserveCredits", () => {
     expect(grants.reduce((s, g) => s + g.reserved, 0)).toBe(90);
   });
 
-  it("rejects a non-integer or non-positive amount", async () => {
+  it("reserves, captures and releases half credits without drifting", async () => {
+    const grant = await insertGrant(testDb, {
+      user_id: userId,
+      kind: "manual",
+      total: 10,
+    });
+    const other = await insertJob(testDb, userId);
+    await tx((trx) =>
+      reserveCredits(trx, { userId, jobId, amount: 0.5, now: t0 }),
+    );
+    await tx((trx) =>
+      reserveCredits(trx, { userId, jobId: other.id, amount: 2.5, now: t0 }),
+    );
+    let row = await testDb(T.creditGrants).where({ id: grant.id }).first();
+    expect(row.reserved).toBe(3);
+    // One job is spent, the other is given back.
+    expect(await tx((trx) => captureCredits(trx, jobId))).toBe(0.5);
+    expect(await tx((trx) => releaseCredits(trx, other.id))).toBe(2.5);
+    row = await testDb(T.creditGrants).where({ id: grant.id }).first();
+    expect([row.used, row.reserved]).toEqual([0.5, 0]);
+  });
+
+  it("rejects an amount that is not a positive multiple of half a credit", async () => {
     await insertGrant(testDb, { user_id: userId, kind: "manual", total: 100 });
-    for (const amount of [0, -1, 1.5]) {
+    for (const amount of [0, -1, -0.5, 0.25, 1.3, Number.NaN]) {
       await expect(
         tx((trx) => reserveCredits(trx, { userId, jobId, amount, now: t0 })),
       ).rejects.toThrow();

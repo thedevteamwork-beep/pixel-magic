@@ -1,13 +1,13 @@
-import { defineFalModel, imageUrls } from "./falModel.js";
+import { defineFalModel, imageUrls } from "../falModel.js";
 import {
   VertexError,
   vertexInteractionResult,
   vertexInteractionStatus,
   type VertexOmniReference,
-} from "../clients/vertex.js";
+} from "../../clients/vertex.js";
 import { imageFromUrl, videoFromUrl } from "./vertexVideoModel.js";
-import type { ModelDefinition } from "./types.js";
-import type { ModelSchema } from "./types.js";
+import type { ModelDefinition } from "../types.js";
+import type { ModelSchema } from "../types.js";
 
 // Google Cloud's Gemini price page: input is $1.50 per 1M tokens, a reference video is up to 5,792
 // tokens per second, an image 1,120 tokens. One credit is $0.034.

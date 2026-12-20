@@ -108,7 +108,7 @@ describe("POST /v1/credits/estimate", () => {
         operation: "generate",
         input: { prompt: "waves", duration: "5" },
       });
-    expect(res.body.creditsPerJob).toBe(13); // 12.5 → 13
+    expect(res.body.creditsPerJob).toBe(12.5); // 12.5 is already a half
   });
 
   it("rounds once per job, not once per meter", async () => {
@@ -135,8 +135,8 @@ describe("POST /v1/credits/estimate", () => {
         operation: "generate",
         input: { prompt: "waves", duration: "5" },
       });
-    // 6.25 + 6.25 = 12.5 → 13 (rounding each meter would give 14).
-    expect(res.body.creditsPerJob).toBe(13);
+    // 6.25 + 6.25 = 12.5 (rounding each meter up to a half would give 13).
+    expect(res.body.creditsPerJob).toBe(12.5);
   });
 
   it("reserves the per-image price for each image a job asks for", async () => {
@@ -193,7 +193,7 @@ describe("POST /v1/credits/estimate", () => {
       .send(body);
     expect(job.status).toBe(202);
     expect(job.body.creditCost).toBe(estimate.body.creditsPerJob);
-    expect(job.body.creditCost).toBe(13);
+    expect(job.body.creditCost).toBe(12.5);
   });
 
   describe.each([

@@ -4,6 +4,8 @@ import type { Config } from "../config.js";
 import { FalError, type FalResult, type FalStatus } from "./fal.js";
 
 export const VERTEX_TIMEOUT_MS = 30_000;
+/** Writing a long ad prompt from photos and a video takes longer than the other calls. */
+export const VERTEX_TEXT_TIMEOUT_MS = 90_000;
 
 export class VertexError extends FalError {
   constructor(message: string, retryable: boolean, status?: number) {
@@ -42,6 +44,11 @@ export type VertexTextPart =
   | {
       inlineData: { mimeType: string; data: string };
       /** For a video: how many frames Gemini samples a second (default 1). */
+      videoMetadata?: { fps: number };
+    }
+  | {
+      /** A public link Gemini downloads itself. */
+      fileData: { mimeType: string; fileUri: string };
       videoMetadata?: { fps: number };
     };
 
@@ -121,7 +128,11 @@ export function createVertexClient(
     scopes: ["https://www.googleapis.com/auth/cloud-platform"],
   }),
 ): VertexClient {
-  async function request<T>(url: string, body?: unknown): Promise<T> {
+  async function request<T>(
+    url: string,
+    body?: unknown,
+    timeoutMs = VERTEX_TIMEOUT_MS,
+  ): Promise<T> {
     let res: Response;
     try {
       const client = await auth.getClient();
@@ -132,7 +143,7 @@ export function createVertexClient(
         method: body === undefined ? "GET" : "POST",
         headers,
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-        signal: AbortSignal.timeout(VERTEX_TIMEOUT_MS),
+        signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (err) {
       throw new VertexError(
@@ -219,17 +230,21 @@ export function createVertexClient(
       const url = `https://aiplatform.googleapis.com/v1/projects/${encodeURIComponent(project())}/locations/global/publishers/google/models/${encodeURIComponent(input.model)}:generateContent`;
       const response = await request<{
         candidates?: { content?: { parts?: { text?: string }[] } }[];
-      }>(url, {
-        contents: [{ role: "user", parts: input.parts }],
-        generationConfig: {
-          responseModalities: ["TEXT"],
-          thinkingConfig: { thinkingLevel: "medium" },
+      }>(
+        url,
+        {
+          contents: [{ role: "user", parts: input.parts }],
+          generationConfig: {
+            responseModalities: ["TEXT"],
+            thinkingConfig: { thinkingLevel: "medium" },
+          },
+          safetySettings: SAFETY_CATEGORIES.map((category) => ({
+            category,
+            threshold: "OFF",
+          })),
         },
-        safetySettings: SAFETY_CATEGORIES.map((category) => ({
-          category,
-          threshold: "OFF",
-        })),
-      });
+        VERTEX_TEXT_TIMEOUT_MS,
+      );
       const text = response.candidates?.[0]?.content?.parts?.find(
         (p) => typeof p.text === "string" && p.text !== "",
       )?.text;

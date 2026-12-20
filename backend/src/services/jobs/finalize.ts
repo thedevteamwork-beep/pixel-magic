@@ -15,6 +15,7 @@ const EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/webp": "webp",
   "video/mp4": "mp4",
+  "text/plain": "txt",
 };
 
 export function extensionFor(mimeType: string): string {

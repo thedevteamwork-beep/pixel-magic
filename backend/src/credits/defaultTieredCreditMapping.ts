@@ -1970,9 +1970,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         name: "1080p With input video",
         priority: 1,
         // fal: $0.141 per billable second = input + output seconds (4.15 credits, sheet 5), so both at 5.
-        meters: [
-          { metric: "duration", unitSize: 1, rate: 5, round: "ceil" },
-        ],
+        meters: [{ metric: "duration", unitSize: 1, rate: 5, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "1080p" },
@@ -1985,9 +1983,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         priority: 2,
         // fal: $0.094 per billable second = input + output seconds (2.76 credits, sheet 3), so both at 3.
         // fal bills at least 2x the output seconds: the model's billing passes duration = output + max(output, input).
-        meters: [
-          { metric: "duration", unitSize: 1, rate: 3, round: "ceil" },
-        ],
+        meters: [{ metric: "duration", unitSize: 1, rate: 3, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "720p" },
@@ -2076,9 +2072,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p With input video",
         priority: 1,
-        meters: [
-          { metric: "duration", unitSize: 1, rate: 3, round: "ceil" },
-        ],
+        meters: [{ metric: "duration", unitSize: 1, rate: 3, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "720p" },
@@ -2099,9 +2093,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "480p With input video",
         priority: 3,
-        meters: [
-          { metric: "duration", unitSize: 1, rate: 1, round: "ceil" },
-        ],
+        meters: [{ metric: "duration", unitSize: 1, rate: 1, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "480p" },
@@ -2122,9 +2114,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "720p With input video",
         priority: 1,
-        meters: [
-          { metric: "duration", unitSize: 1, rate: 3, round: "ceil" },
-        ],
+        meters: [{ metric: "duration", unitSize: 1, rate: 3, round: "ceil" }],
         conditions: {
           all: [
             { fact: "output_resolution", operator: "equal", value: "720p" },
@@ -2670,5 +2660,14 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         ],
       },
     ],
+  }, // Text. A prompt is written by Gemini 3 Flash (about $0.50 per 1M input tokens, $3 per 1M output tokens):
+  // an ad prompt reads the brief, up to three photos and a video, about $0.017 = 0.5 credit at $0.034 a
+  // credit; an adapted recipe reads less, about 0.25 credit. A job is priced up to the next half credit,
+  // so the second is charged 0.5 too. A failed prompt releases its credits.
+  marketingPrompt_advertisement: {
+    tiers: [{ name: "Ad prompt", isDefault: true, credits: 0.5 }],
+  },
+  marketingPrompt_adapt: {
+    tiers: [{ name: "Template prompt", isDefault: true, credits: 0.25 }],
   },
 };

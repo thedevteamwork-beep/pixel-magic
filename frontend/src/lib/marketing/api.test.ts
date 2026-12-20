@@ -271,24 +271,104 @@ function fakeApi() {
 }
 
 describe("requests", () => {
-  it("writes an ad prompt", async () => {
-    const api = fakeApi();
-    const body = {
-      mode: "advertisement" as const,
-      brief: "b",
-      duration: "12",
-      charactersLimit: 4800,
-      productUploadId: "u",
-      referenceUploadIds: [],
-    };
-    const controller = new AbortController();
-    expect(await writeAdPrompt(api, body, controller.signal)).toBe("written");
-    expect(api.post).toHaveBeenCalledWith("/v1/marketing/prompt", body, { signal: controller.signal });
-  });
+  describe("prompt jobs", () => {
+    const done = { jobId: "j1", status: "completed", text: "written" };
+    // A prompt job answers 202 at once; the first poll already finds it done.
+    function promptApi() {
+      const api = fakeApi();
+      api.post.mockResolvedValue({ jobId: "j1", status: "queued" });
+      api.get.mockResolvedValue(done);
+      return api;
+    }
 
-  it("adapts a prompt", async () => {
-    const api = fakeApi();
-    expect(await adaptAdPrompt(api, { mode: "adapt", prompt: "p", charactersLimit: 1000 })).toBe("written");
+    it("writes an ad prompt as a free job and waits for its text", async () => {
+      const api = promptApi();
+      const body = {
+        mode: "advertisement" as const,
+        brief: "b",
+        duration: "12",
+        charactersLimit: 4800,
+        productUploadId: "u",
+        avatarUploadId: "a",
+        referenceUploadIds: ["r1", "r2"],
+        templateVideoUrl: "/media/assets/x.mp4",
+      };
+      const controller = new AbortController();
+      expect(await writeAdPrompt(api, body, controller.signal)).toBe("written");
+      expect(api.post).toHaveBeenCalledWith(
+        "/v1/jobs/marketingPrompt/advertisement",
+        {
+          input: {
+            brief: "b",
+            duration: "12",
+            characters_limit: 4800,
+            product: ["u"],
+            avatar: ["a"],
+            references: ["r1", "r2"],
+            template_video_url: "/media/assets/x.mp4",
+          },
+        },
+        { idempotencyKey: expect.any(String), signal: controller.signal },
+      );
+      expect(api.get).toHaveBeenCalledWith("/v1/jobs/j1", { signal: controller.signal });
+    });
+
+    it("leaves out what the ad doesn't have", async () => {
+      const api = promptApi();
+      await writeAdPrompt(api, {
+        mode: "advertisement",
+        brief: "b",
+        duration: "8",
+        charactersLimit: 100,
+        productUploadId: "u",
+        referenceUploadIds: [],
+      });
+      expect(api.post.mock.calls[0][1]).toEqual({
+        input: { brief: "b", duration: "8", characters_limit: 100, product: ["u"] },
+      });
+    });
+
+    it("adapts a prompt", async () => {
+      const api = promptApi();
+      const text = await adaptAdPrompt(api, {
+        mode: "adapt",
+        prompt: "p",
+        charactersLimit: 1000,
+        productUploadId: "u",
+        productName: "Mug",
+        avatarUploadId: "a",
+        avatarDescription: "tall",
+      });
+      expect(text).toBe("written");
+      expect(api.post).toHaveBeenCalledWith(
+        "/v1/jobs/marketingPrompt/adapt",
+        {
+          input: {
+            prompt: "p",
+            characters_limit: 1000,
+            product: ["u"],
+            product_name: "Mug",
+            avatar: ["a"],
+            avatar_description: "tall",
+          },
+        },
+        { idempotencyKey: expect.any(String), signal: undefined },
+      );
+    });
+
+    it("uses a new idempotency key for each prompt", async () => {
+      const api = promptApi();
+      await adaptAdPrompt(api, { mode: "adapt", prompt: "p", charactersLimit: 1 });
+      await adaptAdPrompt(api, { mode: "adapt", prompt: "p", charactersLimit: 1 });
+      const keys = api.post.mock.calls.map((call) => call[2].idempotencyKey);
+      expect(keys[0]).not.toBe(keys[1]);
+    });
+
+    it("fails when the finished job has no text", async () => {
+      const api = promptApi();
+      api.get.mockResolvedValue({ jobId: "j1", status: "completed" });
+      await expect(adaptAdPrompt(api, { mode: "adapt", prompt: "p", charactersLimit: 1 })).rejects.toThrow(/empty/);
+    });
   });
 
   it("starts the ad's job in its project, with the idempotency key", async () => {

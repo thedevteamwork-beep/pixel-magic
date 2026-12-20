@@ -2,6 +2,7 @@ import { mediaPath } from "@/constants/media";
 import { ApiError } from "@/lib/api/client";
 import type { PublicModel } from "@/lib/api/types";
 import { isSessionEnded, messageForError, OUT_OF_CREDITS_MESSAGE } from "@/lib/generate/messages";
+import { JobFailedError } from "@/lib/generate/pollJob";
 import type { AdAsset, MarketingAdData, SavedAd } from "@/types/marketing";
 import { promptLimit, type AdaptPromptBody, type WritePromptBody } from "./api";
 import { buildBrief } from "./brief";
@@ -85,6 +86,8 @@ export function adTitle(state: ComposerState): string {
  * said when the cause is unknown.
  */
 export function adErrorMessage(error: unknown, fallback = START_FAILED): { text: string; retry: boolean } {
+  // The prompt job ran and failed (Gemini said no, or timed out): writing it again can work.
+  if (error instanceof JobFailedError) return { text: PROMPT_FAILED, retry: true };
   if (!(error instanceof ApiError)) return { text: fallback, retry: true };
   if (isSessionEnded(error)) return { text: messageForError(error), retry: false };
   if (error.status === 402 || error.code === "INSUFFICIENT_CREDITS")

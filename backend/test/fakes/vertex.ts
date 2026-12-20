@@ -24,8 +24,18 @@ export class FakeVertex implements VertexClient {
     return this.generated;
   }
 
-  async generateText(): Promise<string> {
-    return "ok";
+  /** Every `generateText` call, in order. */
+  textCalls: Parameters<VertexClient["generateText"]>[0][] = [];
+  /** One reply per call, in order; an Error is thrown. Empty queue replies "ok". */
+  textReplies: Array<string | Error> = [];
+
+  async generateText(
+    input: Parameters<VertexClient["generateText"]>[0],
+  ): Promise<string> {
+    this.textCalls.push(input);
+    const reply = this.textReplies.shift() ?? "ok";
+    if (reply instanceof Error) throw reply;
+    return reply;
   }
 
   async downloadGcsUri(uri: string): Promise<Buffer> {

@@ -1,4 +1,4 @@
-import { defineVertexVideoModel } from "../../../vertexVideoModel.js";
+import { defineVertexVideoModel } from "../../../vertex/vertexVideoModel.js";
 import { schema } from "./schema.js";
 
 export const veo31Generate = defineVertexVideoModel({

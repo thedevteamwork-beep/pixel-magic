@@ -11,6 +11,7 @@ import {
   creditRange,
   estimateCredits,
   loadCreditMapping,
+  roundUpToStep,
 } from "../../src/services/credits/estimate.js";
 import { readmeExampleMapping } from "../helpers/creditMappings.js";
 
@@ -99,7 +100,7 @@ describe("loadCreditMapping", () => {
       /^TIERED_CREDIT_MAPPING invalid \(fluxSchnell_generate, tier Basic\): /,
     );
     expect(start).toThrow(price);
-    expect(start).toThrow(/it must be 1 to 2147483647/);
+    expect(start).toThrow(/it must be 0.5 to 2147483647/);
   });
 
   it("refuses a price only an image job reaches", () => {
@@ -133,7 +134,7 @@ describe("estimateCredits", () => {
     const huge = { creditMapping: fluxMeter({ rate: 1e12 }) };
     expect(() =>
       estimateCredits(huge, fluxSchnell, { prompt: "a cat" }),
-    ).toThrow(/it must be 1 to 2147483647/);
+    ).toThrow(/it must be 0.5 to 2147483647/);
   });
 
   it("returns the tier's base credits next to the breakdown", () => {
@@ -153,5 +154,42 @@ describe("estimateCredits", () => {
         { unit: "duration", quantity: 5, units: 5, rate: 7, credits: 35 },
       ],
     });
+  });
+});
+
+describe("half credits", () => {
+  it.each([
+    [0.01, 0.5],
+    [0.27, 0.5],
+    [0.5, 0.5],
+    [0.51, 1],
+    [1, 1],
+    [1.23, 1.5],
+    [1.5, 1.5],
+    [2.01, 2.5],
+  ])("prices %s credits at %s", (total, credits) => {
+    expect(roundUpToStep(total)).toBe(credits);
+  });
+
+  it("prices a job up to the next half credit", () => {
+    const deps = { creditMapping: fluxMeter({ rate: 1.23 }) };
+    expect(
+      estimateCredits(deps, fluxSchnell, { prompt: "a cat" }).creditsPerJob,
+    ).toBe(1.5);
+    const small = { creditMapping: fluxMeter({ rate: 0.27 }) };
+    expect(
+      estimateCredits(small, fluxSchnell, { prompt: "a cat" }).creditsPerJob,
+    ).toBe(0.5);
+  });
+
+  it("prices both prompt models at half a credit", () => {
+    const deps = { creditMapping: DEFAULT_TIERED_CREDIT_MAPPING };
+    for (const key of [
+      "marketingPrompt_advertisement",
+      "marketingPrompt_adapt",
+    ]) {
+      const model = listModels().find((m) => m.key === key)!;
+      expect(creditRange(deps, model)).toEqual({ min: 0.5, max: 0.5 });
+    }
   });
 });

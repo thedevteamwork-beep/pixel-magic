@@ -5,7 +5,7 @@ import {
   IMAGE_CREDITS,
   OUTPUT_CREDITS_PER_SECOND,
   inputSecondWeight,
-} from "../../src/models/vertexOmniModel.js";
+} from "../../src/models/vertex/vertexOmniModel.js";
 import { DEFAULT_TIERED_CREDIT_MAPPING } from "../../src/credits/defaultTieredCreditMapping.js";
 import { priceTier } from "../../src/credits/tieredCredits.js";
 

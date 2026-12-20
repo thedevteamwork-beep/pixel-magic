@@ -1,6 +1,7 @@
-import type { ApiClient } from "@/lib/api/client";
+import { newIdempotencyKey, type ApiClient } from "@/lib/api/client";
 import type { FieldSchema, JobView, ProjectList, ProjectView, PublicModel } from "@/lib/api/types";
 import { ESTIMATE_PROMPT, placeholderUploadId } from "@/lib/generate/estimate";
+import { pollJob } from "@/lib/generate/pollJob";
 import type {
   AdAvatar,
   AdProduct,
@@ -16,6 +17,8 @@ const DEFAULT_PROMPT_LIMIT = 5000;
 // Room kept free for the image tokens added to the prompt.
 const PROMPT_HEADROOM = 200;
 const PAGE_SIZE = 24;
+// A prompt takes about 10 to 40 seconds, so a poll every 2 seconds shows it soon after it is written.
+const PROMPT_POLL_MS = 2000;
 
 export type WritePromptBody = {
   mode: "advertisement";
@@ -45,12 +48,50 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 
 const str = (value: unknown): string | undefined => (typeof value === "string" ? value : undefined);
 
-export async function writeAdPrompt(api: ApiClient, body: WritePromptBody, signal?: AbortSignal): Promise<string> {
-  return (await api.post<{ prompt: string }>("/v1/marketing/prompt", body, { signal })).prompt;
+/** Starts a prompt job (free: no credits) and waits for the text Gemini writes. */
+async function runPromptJob(
+  api: ApiClient,
+  operation: "advertisement" | "adapt",
+  input: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<string> {
+  const job = await api.post<JobView>(
+    `/v1/jobs/marketingPrompt/${operation}`,
+    { input },
+    { idempotencyKey: newIdempotencyKey(), signal },
+  );
+  const done = await pollJob(job.jobId, {
+    get: (path, opts) => api.get<JobView>(path, opts),
+    intervalMs: PROMPT_POLL_MS,
+    signal,
+  });
+  if (!done.text) throw new Error("The ad prompt came back empty.");
+  return done.text;
 }
 
-export async function adaptAdPrompt(api: ApiClient, body: AdaptPromptBody, signal?: AbortSignal): Promise<string> {
-  return (await api.post<{ prompt: string }>("/v1/marketing/prompt", body, { signal })).prompt;
+/** A photo field takes a list of upload ids; a field left out is left off. */
+export function writeAdPrompt(api: ApiClient, body: WritePromptBody, signal?: AbortSignal): Promise<string> {
+  const input: Record<string, unknown> = {
+    brief: body.brief,
+    duration: body.duration,
+    characters_limit: body.charactersLimit,
+    product: [body.productUploadId],
+  };
+  if (body.avatarUploadId) input.avatar = [body.avatarUploadId];
+  if (body.referenceUploadIds.length > 0) input.references = body.referenceUploadIds;
+  if (body.templateVideoUrl) input.template_video_url = body.templateVideoUrl;
+  return runPromptJob(api, "advertisement", input, signal);
+}
+
+export function adaptAdPrompt(api: ApiClient, body: AdaptPromptBody, signal?: AbortSignal): Promise<string> {
+  const input: Record<string, unknown> = { prompt: body.prompt, characters_limit: body.charactersLimit };
+  if (body.productUploadId) input.product = [body.productUploadId];
+  if (body.productName) input.product_name = body.productName;
+  if (body.productDescription) input.product_description = body.productDescription;
+  if (body.avatarUploadId) input.avatar = [body.avatarUploadId];
+  if (body.avatarName) input.avatar_name = body.avatarName;
+  if (body.avatarDescription) input.avatar_description = body.avatarDescription;
+  return runPromptJob(api, "adapt", input, signal);
 }
 
 export async function importProduct(api: ApiClient, url: string): Promise<AdProduct> {

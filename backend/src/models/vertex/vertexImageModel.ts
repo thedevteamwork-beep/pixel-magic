@@ -1,17 +1,17 @@
 import { randomUUID } from "node:crypto";
-import type { FalResult, FalStatus } from "../clients/fal.js";
-import { VertexError, type VertexImage } from "../clients/vertex.js";
+import type { FalResult, FalStatus } from "../../clients/fal.js";
+import { VertexError, type VertexImage } from "../../clients/vertex.js";
 import {
   inputValidator,
   optionsValidator,
   uploadRules,
-} from "./schemaGenerator.js";
+} from "../schemaGenerator.js";
 import {
   OutputInvalidError,
   type ModelDefinition,
   type ModelSchema,
   type PredictionInput,
-} from "./types.js";
+} from "../types.js";
 
 type Config = {
   plugin: string;
@@ -25,7 +25,7 @@ type Config = {
   pricePerImage?: { countField: string };
 };
 
-async function readImage(url: string): Promise<VertexImage> {
+export async function readImage(url: string): Promise<VertexImage> {
   let response: Response;
   try {
     response = await fetch(url, { signal: AbortSignal.timeout(30_000) });

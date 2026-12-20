@@ -1,6 +1,6 @@
 // Hand-written copies of the backend response shapes. Dates arrive as ISO strings.
 
-export type ModelKind = "image" | "video" | "upscale";
+export type ModelKind = "image" | "video" | "upscale" | "text";
 
 /** Per-field limits on uploads. Pixel keys are for images, second keys for video and audio. */
 export type UploadLimits = {
@@ -113,6 +113,8 @@ export type JobView = {
     url?: string;
     expiresAt?: string;
   }[];
+  /** What a text model wrote (an ad prompt), only once the job is `completed`. */
+  text?: string;
   error?: { code: string; message: string };
 };
 

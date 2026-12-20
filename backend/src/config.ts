@@ -72,7 +72,6 @@ const baseSchema = z.object({
     "https://ark.ap-southeast.bytepluses.com/api/v3/images/generations",
   ),
   /** Optional: without it the marketing studio is unavailable. */
-  MARKETING_PROMPT_MODEL: z.string().min(1).default("gemini-3.1-flash-lite"),
   MARKETING_PROMPTS_PER_HOUR: int(120, 1),
   MARKETING_IMPORTS_PER_HOUR: int(30, 1),
   API_PUBLIC_URL: baseUrl(),

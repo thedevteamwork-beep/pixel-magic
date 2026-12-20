@@ -2,8 +2,9 @@ import { mediaPath } from "@/constants/media";
 import { describe, expect, it } from "vitest";
 import { adFormats, galleryTemplates } from "@/components/marketing/templates";
 import { ApiError } from "@/lib/api/client";
-import type { FieldSchema, PublicModel } from "@/lib/api/types";
+import type { FieldSchema, JobView, PublicModel } from "@/lib/api/types";
 import { OUT_OF_CREDITS_MESSAGE } from "@/lib/generate/messages";
+import { JobFailedError } from "@/lib/generate/pollJob";
 import type { AdProduct, AdSettings } from "@/types/marketing";
 import { buildBrief } from "./brief";
 import { adData, applyTemplate, changeFormat, initialComposer, type ComposerState } from "./composer";
@@ -220,6 +221,25 @@ describe("adErrorMessage", () => {
       retry: false,
     });
     expect(adErrorMessage(api(502, "PROMPT_FAILED"))).toEqual({
+      text: "Couldn't write the ad prompt. Try again.",
+      retry: true,
+    });
+  });
+
+  it("says the prompt failed when its job failed, with Retry", () => {
+    const job: JobView = {
+      jobId: "j1",
+      projectId: null,
+      status: "failed",
+      model: "marketingPrompt_advertisement",
+      input: {},
+      creditCost: 0,
+      createdAt: "2026-01-01T00:00:00Z",
+      completedAt: null,
+      outputs: [],
+      error: { code: "SUBMIT_FAILED", message: "The model service was unavailable. Your credits were returned." },
+    };
+    expect(adErrorMessage(new JobFailedError(job))).toEqual({
       text: "Couldn't write the ad prompt. Try again.",
       retry: true,
     });

@@ -106,6 +106,13 @@ describe("model registry", () => {
         `${plugin}_upscale`,
         "upscale",
       ]),
+      [
+        "marketingPrompt",
+        "advertisement",
+        "marketingPrompt_advertisement",
+        "text",
+      ],
+      ["marketingPrompt", "adapt", "marketingPrompt_adapt", "text"],
     ]);
   });
 

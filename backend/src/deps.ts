@@ -11,10 +11,6 @@ import {
   createFalKeySource,
   type FalPublicKeys,
 } from "./clients/falWebhook.js";
-import {
-  createGeminiClientFromConfig,
-  type GeminiClient,
-} from "./clients/gemini.js";
 import { createPaddleClient, type PaddleClient } from "./clients/paddle.js";
 import {
   createSupabaseStorage,
@@ -41,8 +37,6 @@ export type Deps = {
   fal: FalClient;
   vertex?: VertexClient;
   byteplus: BytePlusClient;
-  /** Gemini on Vertex. Null when GCP_PROJECT_ID is not set. */
-  gemini: GeminiClient | null;
   falKeys: FalPublicKeys;
   queue: TaskQueue;
   /** Fetches outside links, refusing private and metadata addresses. */
@@ -73,7 +67,6 @@ export function createDeps(config: Config): Deps {
     fal: createFalClient(config),
     vertex,
     byteplus: createBytePlusClient(config),
-    gemini: createGeminiClientFromConfig(config, vertex),
     falKeys: createFalKeySource(config.FAL_JWKS_URL, systemClock),
     queue: createTaskQueue(config, logger),
     web: createWebFetcher(),

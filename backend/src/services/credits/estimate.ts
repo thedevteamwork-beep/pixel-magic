@@ -34,12 +34,19 @@ export type JobMeasures = {
 /** Pricing only needs the mapping. */
 type PricingDeps = Pick<Deps, "creditMapping">;
 
-const MAX_CREDITS = 2147483647; // the largest credit_cost the database holds
+const MAX_CREDITS = 2147483647; // a sane ceiling for one job
+/** A job is priced in steps of this many credits: the price is rounded up to the next step. */
+export const CREDIT_STEP = 0.5;
+
+/** The price rounded up to the next half credit (0.27 → 0.5, 1.23 → 1.5, 2 → 2). */
+export function roundUpToStep(total: number): number {
+  return Math.ceil(total / CREDIT_STEP) * CREDIT_STEP;
+}
 
 /**
  * Prices one job from its facts. The tier total can be fractional; it is
- * rounded up here, once. A price that is not a whole number from 1 to the
- * database limit is a mapping bug. Startup prices every job a model can
+ * rounded up to the next half credit here, once. A price below one step or
+ * above the ceiling is a mapping bug. Startup prices every job a model can
  * take (see `loadCreditMapping`), so this check is a backstop: if it fails,
  * the estimate and job creation both throw.
  */
@@ -56,10 +63,10 @@ function priceJob(
   const entry = deps.creditMapping[model.key];
   if (!entry) throw new Error(`No credit mapping for model ${model.key}`);
   const { tier, total, baseCredits, breakdown } = priceTier(entry, facts);
-  const credits = Math.ceil(total);
-  if (!Number.isInteger(credits) || credits < 1 || credits > MAX_CREDITS) {
+  const credits = roundUpToStep(total);
+  if (!(credits >= CREDIT_STEP) || credits > MAX_CREDITS) {
     throw new Error(
-      `TIERED_CREDIT_MAPPING invalid (${model.key}, tier ${tier}): prices the job ${JSON.stringify(facts)} at ${total} credits; it must be 1 to ${MAX_CREDITS}`,
+      `TIERED_CREDIT_MAPPING invalid (${model.key}, tier ${tier}): prices the job ${JSON.stringify(facts)} at ${total} credits; it must be ${CREDIT_STEP} to ${MAX_CREDITS}`,
     );
   }
   return { credits, tier, baseCredits, breakdown };

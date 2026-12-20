@@ -1,4 +1,4 @@
-import { defineVertexOmniModel } from "../../../vertexOmniModel.js";
+import { defineVertexOmniModel } from "../../../vertex/vertexOmniModel.js";
 import { schema } from "./schema.js";
 
 export const geminiOmniFlashGenerate = defineVertexOmniModel({

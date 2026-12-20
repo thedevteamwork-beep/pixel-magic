@@ -28,6 +28,7 @@ import { getOperation } from "../../models/registry.js";
 import { schemaProblem } from "../../models/schemaLogic.js";
 import { uploadIdsIn, uploadIdsOf } from "../../models/schemaGenerator.js";
 import { estimateCredits } from "../credits/estimate.js";
+import { useMarketingAllowance } from "../marketing/limits.js";
 import { DOWNLOAD_URL_TTL_SECONDS, signObjects } from "../signing.js";
 import { assertProjectAcceptsModel } from "../projects.js";
 import {
@@ -51,6 +52,8 @@ export type JobView = {
   completedAt: Date | null;
   /** Signed URLs, only once the job is `completed`; empty before. */
   outputs: { index: number; mimeType: string; url: string; expiresAt: Date }[];
+  /** What a text model wrote, only once the job is `completed`. */
+  text?: string;
   error?: { code: JobErrorCode; message: string };
 };
 
@@ -86,10 +89,19 @@ export async function jobViews(deps: Deps, jobs: JobRow[]): Promise<JobView[]> {
             expiresAt,
           }))
         : [],
+    ...(textOf(job) !== undefined ? { text: textOf(job) } : {}),
     ...(job.error_code
       ? { error: { code: job.error_code, message: job.error_message ?? "" } }
       : {}),
   }));
+}
+
+/** The words a finished text job holds (its output is a text file too). */
+function textOf(job: JobRow): string | undefined {
+  if (job.status !== "completed") return undefined;
+  if (!job.outputs?.some((o) => o.mimeType === "text/plain")) return undefined;
+  const text = (job.provider_output as { text?: unknown } | null)?.text;
+  return typeof text === "string" ? text : undefined;
 }
 
 function completedJobs(jobs: JobRow[]): JobRow[] {
@@ -254,6 +266,10 @@ export async function createJob(
         );
       }
       return { job: existing, created: false };
+    }
+    // Writing a prompt costs us money whoever asks, so it is also limited by the hour.
+    if (model.kind === "text") {
+      await useMarketingAllowance(deps, userId, "prompt");
     }
     if (body.projectId) {
       await assertProjectAcceptsModel(

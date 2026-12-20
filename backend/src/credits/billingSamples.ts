@@ -139,6 +139,8 @@ export function billingSamples(model: ModelDefinition): BillingFacts[] {
   const options: [string, (OptionValue | undefined)[]][] = [];
   for (const [name, field] of Object.entries(model.schema.input)) {
     if (name === "prompt" || isUploadField(field)) continue;
+    // A field the model doesn't count as an option can't change the price.
+    if (!(name in model.options.shape)) continue;
     options.push([name, optionChoices(field)]);
   }
   const sizes: (ImageSize | undefined)[] = model.pricedByImageSize

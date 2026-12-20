@@ -1,4 +1,4 @@
-import { defineVertexImageModel } from "../../../vertexImageModel.js";
+import { defineVertexImageModel } from "../../../vertex/vertexImageModel.js";
 import { schema } from "./schema.js";
 
 export const nanoBanana21Generate = defineVertexImageModel({

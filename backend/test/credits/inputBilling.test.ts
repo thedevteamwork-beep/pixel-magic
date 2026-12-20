@@ -114,16 +114,16 @@ describe("Kling 4 with a reference video bills input + output seconds", () => {
 // $0.008 per input image = 0.235 credits, charged as 0.25; the sum is rounded up once.
 describe("Seedream 5.5 adds 0.25 credits per input image", () => {
   it.each([
-    ["2K", 2, 3, 5],
-    ["1.5K", 1, 2, 4],
-    ["1K", 1, 2, 4],
+    ["2K", 2, 2.5, 4.5],
+    ["1.5K", 1, 1.5, 3.5],
+    ["1K", 1, 1.5, 3.5],
   ] as const)("%s", (output_resolution, base, one, ten) => {
     const at = (n: number) =>
       credits(seedream55, { output_resolution, images: ids(n) });
     expect(at(0)).toBe(base);
-    // base + 0.25, rounded up
+    // base + 0.25, rounded up to the next half credit
     expect(at(1)).toBe(one);
-    // base + 10 x 0.25 = base + 2.5, rounded up
+    // base + 10 x 0.25 = base + 2.5, a half already
     expect(at(10)).toBe(ten);
   });
 
@@ -137,18 +137,18 @@ describe("Seedream 5.5 adds 0.25 credits per input image", () => {
 // First image free, $0.003 (0.09 credits) from the 2nd on. 1K output $0.045 = 1.32 credits, 2K $0.09 = 2.65.
 describe("Seedream 5.0 Pro: the first input image is free", () => {
   it.each([
-    ["1K", 2, 2, 3],
-    ["1.5K", 2, 2, 3],
-    ["2K", 3, 3, 4],
+    ["1K", 2, 1.5, 2.5],
+    ["1.5K", 2, 1.5, 2.5],
+    ["2K", 3, 3, 3.5],
   ] as const)("%s", (output_resolution, none, two, ten) => {
     const at = (n: number) =>
       credits(seedream5Pro, { output_resolution, images: ids(n) });
     expect(at(0)).toBe(none);
     // 1 image is the plain tier: no charge for it.
     expect(at(1)).toBe(none);
-    // 1K: 1.32 + 0.09 = 1.41 -> 2; 2K: 2.65 + 0.09 = 2.74 -> 3
+    // 1K: 1.32 + 0.09 = 1.41 -> 1.5; 2K: 2.65 + 0.09 = 2.74 -> 3
     expect(at(2)).toBe(two);
-    // 1K: 1.32 + 9 x 0.09 = 2.13 -> 3; 2K: 2.65 + 0.81 = 3.46 -> 4
+    // 1K: 1.32 + 9 x 0.09 = 2.13 -> 2.5; 2K: 2.65 + 0.81 = 3.46 -> 3.5
     expect(at(10)).toBe(ten);
   });
 });
@@ -165,31 +165,31 @@ describe("Grok Imagine Video 1.5 charges per reference image", () => {
     expect(credits(grokImagine15, { ...options, image: ids(1) })).toBe(25);
   });
 
-  it("1 reference: 25 + 0.30 = 25.30 -> 26", () => {
+  it("1 reference: 25 + 0.30 = 25.30 -> 25.5", () => {
     expect(
       credits(grokImagine15, { ...options, reference_images: ids(1) }),
-    ).toBe(26);
+    ).toBe(25.5);
   });
 
-  it("7 references: 25 + 7 x 0.30 = 27.10 -> 28", () => {
+  it("7 references: 25 + 7 x 0.30 = 27.10 -> 27.5", () => {
     expect(
       credits(grokImagine15, { ...options, reference_images: ids(7) }),
-    ).toBe(28);
+    ).toBe(27.5);
   });
 });
 
 // Edit adds $0.01 per input image (0.30 credits). Bases are unrounded: medium 1K $0.06 = 1.76, 2K $0.08 = 2.35.
 describe("Grok Imagine Image charges per input image", () => {
   it.each([
-    ["1k", 2, 3, 3],
-    ["2k", 3, 3, 4],
+    ["1k", 2, 2.5, 3],
+    ["2k", 2.5, 3, 3.5],
   ] as const)("%s", (output_resolution, none, one, three) => {
     const at = (n: number) =>
       credits(grokImagineImage, { output_resolution, images: ids(n) });
     expect(at(0)).toBe(none);
-    // 1K: 1.76 + 0.30 = 2.06 -> 3; 2K: 2.35 + 0.30 = 2.65 -> 3
+    // 1K: 1.76 + 0.30 = 2.06 -> 2.5; 2K: 2.35 + 0.30 = 2.65 -> 3
     expect(at(1)).toBe(one);
-    // 1K: 1.76 + 0.90 = 2.66 -> 3; 2K: 2.35 + 0.90 = 3.25 -> 4
+    // 1K: 1.76 + 0.90 = 2.66 -> 3; 2K: 2.35 + 0.90 = 3.25 -> 3.5
     expect(at(3)).toBe(three);
   });
 });
@@ -207,16 +207,16 @@ describe("Recraft V4", () => {
 describe("GPT Image 2, 2.5 Flare and 2.5 Sunburst charge 0.24 credits per reference image", () => {
   it.each([
     // [model, resolution, quality, base, credits for 2 references]
-    // gpt2 2K Low: 1 + 0.48 = 1.48 -> 2
-    ["gpt2", gpt2, "2K", "low", 1, 2],
+    // gpt2 2K Low: 1 + 0.48 = 1.48 -> 1.5
+    ["gpt2", gpt2, "2K", "low", 1, 1.5],
     // gpt2 4K Medium: 3 + 2 x 0.35 = 3.70 -> 4
     ["gpt2", gpt2, "4K", "medium", 3, 4],
-    // Flare 1K Medium: 4 + 0.48 = 4.48 -> 5
-    ["gpt25Flare", gpt25Flare, "1K", "medium", 4, 5],
+    // Flare 1K Medium: 4 + 0.48 = 4.48 -> 4.5
+    ["gpt25Flare", gpt25Flare, "1K", "medium", 4, 4.5],
     // Flare 4K Medium: 8 + 0.70 = 8.70 -> 9
     ["gpt25Flare", gpt25Flare, "4K", "medium", 8, 9],
-    // Sunburst 1K Medium: 1 + 0.48 = 1.48 -> 2 (it was 1 + 3 = 4 at 1.5 each)
-    ["gpt25Sunburst", gpt25Sunburst, "1K", "medium", 1, 2],
+    // Sunburst 1K Medium: 1 + 0.48 = 1.48 -> 1.5 (it was 1 + 3 = 4 at 1.5 each)
+    ["gpt25Sunburst", gpt25Sunburst, "1K", "medium", 1, 1.5],
     // Sunburst 4K Medium: 1 + 0.70 = 1.70 -> 2
     ["gpt25Sunburst", gpt25Sunburst, "4K", "medium", 1, 2],
   ] as const)(
@@ -259,7 +259,7 @@ describe("Flux 2 Pro: edit tier and 0.45 credits per input megapixel", () => {
 
   it("a 1 MP input lands on the sheet's edit price", () => {
     const edit = { images: ids(1) };
-    // 0.89 + 0.45 = 1.34, rounded up once
+    // 0.89 + 0.45 = 1.34, rounded up once to the next half credit
     expect(
       credits(
         flux2Pro,
@@ -268,7 +268,7 @@ describe("Flux 2 Pro: edit tier and 0.45 credits per input megapixel", () => {
           inputMegapixels: 1,
         },
       ),
-    ).toBe(2);
+    ).toBe(1.5);
     // 2.21 + 0.45 = 2.66
     expect(
       credits(
@@ -283,7 +283,7 @@ describe("Flux 2 Pro: edit tier and 0.45 credits per input megapixel", () => {
 
   it("a large input costs more", () => {
     const edit = { images: ids(1) };
-    // 0.89 + 12 x 0.45 = 6.29 -> 7
+    // 0.89 + 12 x 0.45 = 6.29 -> 6.5
     expect(
       credits(
         flux2Pro,
@@ -292,7 +292,7 @@ describe("Flux 2 Pro: edit tier and 0.45 credits per input megapixel", () => {
           inputMegapixels: 12,
         },
       ),
-    ).toBe(7);
+    ).toBe(6.5);
     // 2.21 + 12 x 0.45 = 7.61 -> 8
     expect(
       credits(

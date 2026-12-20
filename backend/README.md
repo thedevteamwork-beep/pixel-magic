@@ -62,7 +62,7 @@ Route files only parse and validate; the logic is in `src/services/`.
 | api    | `GET /v1/projects/:id`                             | one project (auth)                                                                                                                                                                                                                                                                                                                                                                                                      |
 | api    | `PATCH /v1/projects/:id`                           | `{title?, data?}`: rename or replace `data` (auth)                                                                                                                                                                                                                                                                                                                                                                      |
 | api    | `DELETE /v1/projects/:id`                          | delete a project; its jobs stay, unlinked (auth)                                                                                                                                                                                                                                                                                                                                                                        |
-| api    | `POST /v1/marketing/prompt`                        | `{mode: "advertisement", brief, duration, charactersLimit, productUploadId, avatarUploadId?, referenceUploadIds?, templateVideoUrl?}` or `{mode: "adapt", prompt, charactersLimit, product*/avatar*?}`: Gemini writes the video ad prompt from the brief and photos, shortened once if over the limit; `{prompt}` (auth; 503 `MARKETING_UNAVAILABLE` without `GCP_PROJECT_ID`, 429 `RATE_LIMITED`, 502 `PROMPT_FAILED`) |
+| api    | `POST /v1/jobs/marketingPrompt/advertisement` and `/adapt` | A free text job: Gemini (Vertex) writes the video ad prompt from the brief and photos, shortened once if over the limit. Poll `GET /v1/jobs/:id`: the finished job has `text` (and a `text/plain` output). No credits; limited by `MARKETING_PROMPTS_PER_HOUR` (429 `RATE_LIMITED`). Left out of `GET /v1/jobs` unless `kind=text` |
 | api    | `POST /v1/marketing/products/import`               | `{url}`: loads a product page, reads its name, description and main photo, stores the photo as your upload and saves a `marketing-product` project; the project view (201) (auth; 429 `RATE_LIMITED`, 422 `PRODUCT_IMPORT_FAILED` with `meta.reason` `blocked_address`, `unreachable`, `not_a_page` or `no_photo`)                                                                                                      |
 | api    | `POST /v1/jobs/:plugin/:operation`                 | `{input, projectId?}`: create a job; `Idempotency-Key` header required (auth)                                                                                                                                                                                                                                                                                                                                           |
 | api    | `GET /v1/jobs`                                     | list your jobs, newest first (`order=asc` for oldest first), with `limit`/`cursor`, `?projectId=`, `?kind=`, `?projectType=` (for example `ai-influencer`) and `?since=` (ISO time) (auth)                                                                                                                                                                                                                              |
@@ -79,52 +79,51 @@ A user needs an email to buy. Users without one get `422 VALIDATION_FAILED`.
 
 ## Environment
 
-| Key                                         | Default               | Purpose                                                       |
-| ------------------------------------------- | --------------------- | ------------------------------------------------------------- |
-| `MODE`                                      | required              | `api` or `worker`                                             |
-| `PORT`                                      | 8080                  | HTTP port                                                     |
-| `NODE_ENV`                                  | development           | `development`, `test` or `production`                         |
-| `LOG_LEVEL`                                 | info                  | winston log level                                             |
-| `DATABASE_URL`                              | required              | app connection string                                         |
-| `DATABASE_MIGRATION_URL`                    | `DATABASE_URL`        | connection used by `npm run migrate`                          |
-| `DB_POOL_MAX`                               | 5                     | max DB pool size                                              |
-| `SUPABASE_URL`                              | required              | JWKS is read from `<url>/auth/v1/.well-known/jwks.json`       |
-| `CORS_ORIGINS`                              | empty                 | comma-separated allowed origins                               |
-| `PADDLE_API_KEY`                            | required              | Paddle API key                                                |
-| `PADDLE_WEBHOOK_SECRET`                     | required              | notification destination secret (`pdl_ntfset_...`)            |
-| `PADDLE_ENV`                                | sandbox               | `sandbox` or `production`                                     |
-| `FREE_PLAN_NAME`                            | free                  | name of the Free plan row                                     |
-| `CARRYOVER_VALIDITY_DAYS`                   | 30                    | how long carried-over credits stay valid                      |
-| `PLAN_CHANGE_LOCK_MINUTES`                  | 60                    | no plan changes this close to renewal                         |
-| `CHECKOUT_REUSE_MINUTES`                    | 30                    | a draft checkout younger than this is reused                  |
-| `RENEWAL_GRACE_MINUTES`                     | 60                    | grace after a period ends before its credits stop             |
-| `SUPABASE_SECRET_KEY`                       | required              | service key for Storage (server only)                         |
-| `FAL_KEY`                                   | required              | fal.ai API key                                                |
-| `BYTEPLUS_ARK_API_KEY`                      | required              | BytePlus ModelArk key (Seedance and Seedream models)          |
-| `BYTEPLUS_VIDEO_URL` / `BYTEPLUS_IMAGE_URL` | ModelArk defaults     | override the ModelArk task and image endpoints                |
-| `MARKETING_PROMPT_MODEL`                    | gemini-3.1-flash-lite | Gemini model (on Vertex) that writes video-ad prompts         |
-| `MARKETING_PROMPTS_PER_HOUR`                | 120                   | prompt writes per user per hour                               |
-| `MARKETING_IMPORTS_PER_HOUR`                | 30                    | product page imports per user per hour                        |
-| `API_PUBLIC_URL`                            | required              | public URL of the API (fal webhook target)                    |
-| `WORKER_URL`                                | required              | URL the task queue calls for worker routes                    |
-| `STORAGE_BUCKET_INPUTS`                     | inputs                | Storage bucket for uploads                                    |
-| `STORAGE_BUCKET_OUTPUTS`                    | outputs               | Storage bucket for generated files                            |
-| `FAL_JWKS_URL`                              | fal public JWKS       | verifies fal webhook signatures                               |
-| `FAL_WEBHOOK_USER_ID`                       | optional              | set in production to our fal user id                          |
-| `TASKS_MODE`                                | http                  | `http` (local) or `cloud` (Cloud Tasks); `cloud` on Cloud Run |
-| `TASKS_QUEUE_GENERATION`                    | generation            | generation queue name                                         |
-| `TASKS_QUEUE_FINALIZATION`                  | finalization          | finalization queue name                                       |
-| `GCP_PROJECT_ID`                            | unset                 | required when `TASKS_MODE=cloud`                              |
-| `GCP_REGION`                                | unset                 | required when `TASKS_MODE=cloud`                              |
-| `VERTEX_OUTPUT_BUCKET`                      | unset                 | GCS bucket for Vertex generated image and video output        |
-| `TASKS_SERVICE_ACCOUNT`                     | unset                 | required when `TASKS_MODE=cloud`                              |
-| `MAX_ACTIVE_JOBS_PER_USER`                  | 4                     | concurrent unfinished jobs per user                           |
-| `UPLOAD_MAX_BYTES`                          | 31457280              | max image upload size in bytes (30 MB)                        |
-| `UPLOAD_MIME_TYPES`                         | png,jpeg,webp         | comma-separated allowed upload MIME types (not empty)         |
-| `UPLOAD_AUDIO_MAX_BYTES`                    | 15728640              | max audio upload size in bytes (15 MB)                        |
-| `UPLOAD_AUDIO_MIME_TYPES`                   | mp3,wav (+ aliases)   | comma-separated allowed audio MIME types (`audio/...`)        |
-| `PROJECT_UPLOAD_URL_TTL_SECONDS`            | 86400                 | seconds a style reference's image link lasts (24 h)           |
-| `TIERED_CREDIT_MAPPING`                     | built-in              | JSON credit prices per model, replaces the default (below)    |
+| Key                                         | Default                | Purpose                                                       |
+| ------------------------------------------- | ---------------------- | ------------------------------------------------------------- |
+| `MODE`                                      | required               | `api` or `worker`                                             |
+| `PORT`                                      | 8080                   | HTTP port                                                     |
+| `NODE_ENV`                                  | development            | `development`, `test` or `production`                         |
+| `LOG_LEVEL`                                 | info                   | winston log level                                             |
+| `DATABASE_URL`                              | required               | app connection string                                         |
+| `DATABASE_MIGRATION_URL`                    | `DATABASE_URL`         | connection used by `npm run migrate`                          |
+| `DB_POOL_MAX`                               | 5                      | max DB pool size                                              |
+| `SUPABASE_URL`                              | required               | JWKS is read from `<url>/auth/v1/.well-known/jwks.json`       |
+| `CORS_ORIGINS`                              | empty                  | comma-separated allowed origins                               |
+| `PADDLE_API_KEY`                            | required               | Paddle API key                                                |
+| `PADDLE_WEBHOOK_SECRET`                     | required               | notification destination secret (`pdl_ntfset_...`)            |
+| `PADDLE_ENV`                                | sandbox                | `sandbox` or `production`                                     |
+| `FREE_PLAN_NAME`                            | free                   | name of the Free plan row                                     |
+| `CARRYOVER_VALIDITY_DAYS`                   | 30                     | how long carried-over credits stay valid                      |
+| `PLAN_CHANGE_LOCK_MINUTES`                  | 60                     | no plan changes this close to renewal                         |
+| `CHECKOUT_REUSE_MINUTES`                    | 30                     | a draft checkout younger than this is reused                  |
+| `RENEWAL_GRACE_MINUTES`                     | 60                     | grace after a period ends before its credits stop             |
+| `SUPABASE_SECRET_KEY`                       | required               | service key for Storage (server only)                         |
+| `FAL_KEY`                                   | required               | fal.ai API key                                                |
+| `BYTEPLUS_ARK_API_KEY`                      | required               | BytePlus ModelArk key (Seedance and Seedream models)          |
+| `BYTEPLUS_VIDEO_URL` / `BYTEPLUS_IMAGE_URL` | ModelArk defaults      | override the ModelArk task and image endpoints                |
+| `MARKETING_PROMPTS_PER_HOUR`                | 120                    | prompt writes per user per hour                               |
+| `MARKETING_IMPORTS_PER_HOUR`                | 30                     | product page imports per user per hour                        |
+| `API_PUBLIC_URL`                            | required               | public URL of the API (fal webhook target)                    |
+| `WORKER_URL`                                | required               | URL the task queue calls for worker routes                    |
+| `STORAGE_BUCKET_INPUTS`                     | inputs                 | Storage bucket for uploads                                    |
+| `STORAGE_BUCKET_OUTPUTS`                    | outputs                | Storage bucket for generated files                            |
+| `FAL_JWKS_URL`                              | fal public JWKS        | verifies fal webhook signatures                               |
+| `FAL_WEBHOOK_USER_ID`                       | optional               | set in production to our fal user id                          |
+| `TASKS_MODE`                                | http                   | `http` (local) or `cloud` (Cloud Tasks); `cloud` on Cloud Run |
+| `TASKS_QUEUE_GENERATION`                    | generation             | generation queue name                                         |
+| `TASKS_QUEUE_FINALIZATION`                  | finalization           | finalization queue name                                       |
+| `GCP_PROJECT_ID`                            | unset                  | required when `TASKS_MODE=cloud`                              |
+| `GCP_REGION`                                | unset                  | required when `TASKS_MODE=cloud`                              |
+| `VERTEX_OUTPUT_BUCKET`                      | unset                  | GCS bucket for Vertex generated image and video output        |
+| `TASKS_SERVICE_ACCOUNT`                     | unset                  | required when `TASKS_MODE=cloud`                              |
+| `MAX_ACTIVE_JOBS_PER_USER`                  | 4                      | concurrent unfinished jobs per user                           |
+| `UPLOAD_MAX_BYTES`                          | 31457280               | max image upload size in bytes (30 MB)                        |
+| `UPLOAD_MIME_TYPES`                         | png,jpeg,webp          | comma-separated allowed upload MIME types (not empty)         |
+| `UPLOAD_AUDIO_MAX_BYTES`                    | 15728640               | max audio upload size in bytes (15 MB)                        |
+| `UPLOAD_AUDIO_MIME_TYPES`                   | mp3,wav (+ aliases)    | comma-separated allowed audio MIME types (`audio/...`)        |
+| `PROJECT_UPLOAD_URL_TTL_SECONDS`            | 86400                  | seconds a style reference's image link lasts (24 h)           |
+| `TIERED_CREDIT_MAPPING`                     | built-in               | JSON credit prices per model, replaces the default (below)    |
 
 An optional key set to an empty value (`KEY=`) counts as unset. One trailing slash on `API_PUBLIC_URL` and `WORKER_URL` is dropped. On Cloud Run (where `K_SERVICE` is set) the app refuses to start with `TASKS_MODE=http`: the local queue's fire-and-forget POSTs have no retries or auth.
 
@@ -210,7 +209,7 @@ Public. Body (strict): `{ "plugin": "kling21", "operation": "generate", "input":
 
 Models are laid out like jiraiya's prediction plugins: `src/models/plugins/<plugin>/<operation>/` holds an operation's `schema.ts` (its `info` and `input` fields) and `index.ts`, and each plugin's `index.ts` lists its operations. `src/models/registry.ts` registers the plugins; at startup it checks every schema and that each operation's key is `<plugin>_<operation>` (for example `kling21_generate`). Jobs store that key as `model_key`, and `GET /v1/models` lists each model's `key`, `plugin`, `operation` and `input`.
 
-The Seedance (video) and Seedream (image) models run on BytePlus ModelArk. Veo 3.1, Veo 3.1 Fast and Gemini Omni use Vertex AI first and fall back to fal on an explicit Vertex quota rejection. Other models run on fal. See "BytePlus models" below for BytePlus; `src/models/vertexVeoModel.ts` and `src/models/vertexOmniModel.ts` define the Vertex video paths. Fal models use `defineFalModel({...})` in `src/models/falModel.ts`:
+The Seedance (video) and Seedream (image) models run on BytePlus ModelArk. Veo 3.1, Veo 3.1 Fast and Gemini Omni use Vertex AI first and fall back to fal on an explicit Vertex quota rejection. Other models run on fal. See "BytePlus models" below for BytePlus; `src/models/vertex/vertexVideoModel.ts` and `src/models/vertex/vertexOmniModel.ts` define the Vertex video paths. Fal models use `defineFalModel({...})` in `src/models/falModel.ts`:
 
 - `endpoint`: the fal endpoint, or a function of the input when it differs (an edit endpoint when there are references, a Pro tier for 1080p). A function needs `app`, the fal app (`owner/name`): fal tracks a request by its app, so status, result and cancel use it.
 - `payload`: the fal request body built from the job's input. The image field holds signed URLs: one URL when it takes one image, the full list when it takes several.

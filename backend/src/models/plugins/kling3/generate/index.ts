@@ -28,10 +28,20 @@ export const kling3Generate = defineFalModel({
         }
       : { aspect_ratio: input.aspect_ratio };
 
-    if (input.multi_shot && typeof input.multi_prompt === "string" && input.multi_prompt) {
-      const shots = JSON.parse(input.multi_prompt) as { prompt: string; duration: string }[];
+    if (
+      input.multi_shot &&
+      typeof input.multi_prompt === "string" &&
+      input.multi_prompt
+    ) {
+      const shots = JSON.parse(input.multi_prompt) as {
+        prompt: string;
+        duration: string;
+      }[];
       return {
-        multi_prompt: shots.map((s) => ({ prompt: s.prompt, duration: String(s.duration) })),
+        multi_prompt: shots.map((s) => ({
+          prompt: s.prompt,
+          duration: String(s.duration),
+        })),
         shot_type: input.shot_type ?? "customize",
         duration: input.duration,
         generate_audio: input.audio,
