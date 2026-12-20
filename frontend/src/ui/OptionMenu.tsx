@@ -86,13 +86,19 @@ export function OptionMenu<T extends string>({
       if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) close(false);
     };
     const away = () => close(false);
+    // A long menu scrolls on its own; only a scroll outside it moves the chip away.
+    const scrolled = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Node && menuRef.current?.contains(target)) return;
+      close(false);
+    };
     document.addEventListener("pointerdown", outside);
     window.addEventListener("resize", away);
-    window.addEventListener("scroll", away, true);
+    window.addEventListener("scroll", scrolled, true);
     return () => {
       document.removeEventListener("pointerdown", outside);
       window.removeEventListener("resize", away);
-      window.removeEventListener("scroll", away, true);
+      window.removeEventListener("scroll", scrolled, true);
     };
   }, [open, close]);
 
