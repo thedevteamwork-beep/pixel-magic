@@ -25,7 +25,7 @@ type StyleCardProps = {
   onEdit: () => void;
 };
 
-/** A preview card: the muted preview video (its picture while it loads), the title under it, a pencil to customize. */
+/** A preview card: the muted preview video (its picture while it loads), the name and what it does under it, a pencil to customize. */
 export function StyleCard({ item, chosen, editable, onChoose, onEdit }: StyleCardProps) {
   return (
     <div className={styles.card} data-chosen={chosen}>
@@ -57,6 +57,8 @@ export function StyleCard({ item, chosen, editable, onChoose, onEdit }: StyleCar
           )}
         </span>
         <span className={styles.cardTitle}>{item.title}</span>
+        {/* What this one does, so the name alone does not have to explain it (a tooltip never shows on a phone). */}
+        {item.description && <span className={styles.cardNote}>{item.description}</span>}
       </button>
       {editable && (
         <button
