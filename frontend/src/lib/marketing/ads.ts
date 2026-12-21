@@ -1,5 +1,5 @@
 import type { JobView } from "@/lib/api/types";
-import type { SavedAd } from "@/types/marketing";
+import type { AdSettings, SavedAd } from "@/types/marketing";
 
 const NOT_STARTED = "This ad didn't start. Try again.";
 const DEFAULT_RATIO = "9:16";
@@ -47,4 +47,35 @@ export function adCards(ads: AdInput[], jobs: ReadonlyMap<string, JobView>): AdC
 /** The ids of the jobs still running, to poll. */
 export function adPollIds(cards: AdCard[]): string[] {
   return cards.flatMap((card) => (card.status === "running" && card.job ? [card.job.jobId] : []));
+}
+
+/**
+ * How long after an ad was saved its prompt can still be picked up. Past it the card stays as an ad that didn't start,
+ * with a Retry, so an old ad never starts a video by itself long after the user stopped expecting it.
+ */
+export const RESUME_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** An ad that was saved and had its prompt started, but has no video job: the user left before it finished. */
+export function isResumable(card: AdCard, now: number): boolean {
+  if (card.job || !card.ad.data.promptJobId) return false;
+  const saved = Date.parse(card.ad.createdAt);
+  return Number.isFinite(saved) && now - saved < RESUME_WINDOW_MS;
+}
+
+/** The settings the ad was made with, to start its video the way it was asked for. */
+export function settingsOfAd(ad: AdInput): AdSettings {
+  const { data } = ad;
+  const settings: AdSettings = {
+    modelKey: data.model,
+    duration: data.duration ?? "",
+    aspectRatio: data.aspectRatio ?? DEFAULT_RATIO,
+  };
+  if (data.resolution) settings.resolution = data.resolution;
+  if (data.audio !== undefined) settings.audio = data.audio;
+  return settings;
+}
+
+/** `resuming` ads show as being made, not as failed, while their prompt is picked up. */
+export function withResuming(cards: AdCard[], resuming: ReadonlySet<string>): AdCard[] {
+  return cards.map((card) => (resuming.has(card.projectId) ? { ...card, status: "running", error: undefined } : card));
 }

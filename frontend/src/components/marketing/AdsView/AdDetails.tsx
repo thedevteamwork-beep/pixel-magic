@@ -1,3 +1,4 @@
+import { cssAspectRatio } from "@/helpers/studio";
 import { Modal } from "@/ui/Modal";
 import type { AdCard } from "@/lib/marketing/ads";
 import styles from "./main.module.css";
@@ -26,6 +27,17 @@ export function AdDetails({ card, onClose }: AdDetailsProps) {
     <Modal open={card !== null} onClose={onClose} title="Ad details" className={styles.details}>
       {card && (
         <div className={styles.detailsBody}>
+          {card.videoUrl && (
+            <video
+              className={styles.detailsVideo}
+              src={card.videoUrl}
+              style={{ aspectRatio: cssAspectRatio(card.aspectRatio) }}
+              controls
+              playsInline
+              preload="metadata"
+              aria-label={card.title}
+            />
+          )}
           <section>
             <h3>Your prompt</h3>
             <p>{card.ad.data.userPrompt || "No prompt."}</p>

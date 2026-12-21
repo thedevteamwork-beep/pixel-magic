@@ -54,12 +54,15 @@ async function runPromptJob(
   operation: "advertisement" | "adapt",
   input: Record<string, unknown>,
   signal?: AbortSignal,
+  onStarted?: (jobId: string) => void,
 ): Promise<string> {
   const job = await api.post<JobView>(
     `/v1/jobs/marketingPrompt/${operation}`,
     { input },
     { idempotencyKey: newIdempotencyKey(), signal },
   );
+  // Told before the wait, so the caller can keep the id if the user leaves before the prompt is written.
+  onStarted?.(job.jobId);
   const done = await pollJob(job.jobId, {
     get: (path, opts) => api.get<JobView>(path, opts),
     intervalMs: PROMPT_POLL_MS,
@@ -70,7 +73,12 @@ async function runPromptJob(
 }
 
 /** A photo field takes a list of upload ids; a field left out is left off. */
-export function writeAdPrompt(api: ApiClient, body: WritePromptBody, signal?: AbortSignal): Promise<string> {
+export function writeAdPrompt(
+  api: ApiClient,
+  body: WritePromptBody,
+  signal?: AbortSignal,
+  onStarted?: (jobId: string) => void,
+): Promise<string> {
   const input: Record<string, unknown> = {
     brief: body.brief,
     duration: body.duration,
@@ -80,7 +88,7 @@ export function writeAdPrompt(api: ApiClient, body: WritePromptBody, signal?: Ab
   if (body.avatarUploadId) input.avatar = [body.avatarUploadId];
   if (body.referenceUploadIds.length > 0) input.references = body.referenceUploadIds;
   if (body.templateVideoUrl) input.template_video_url = body.templateVideoUrl;
-  return runPromptJob(api, "advertisement", input, signal);
+  return runPromptJob(api, "advertisement", input, signal, onStarted);
 }
 
 export function adaptAdPrompt(api: ApiClient, body: AdaptPromptBody, signal?: AbortSignal): Promise<string> {
@@ -214,6 +222,8 @@ export function adFromView(v: ProjectView): SavedAd | null {
       source: a.source as NonNullable<MarketingAdData["avatar"]>["source"],
     };
   }
+  const promptJobId = str(d.promptJobId);
+  if (promptJobId) data.promptJobId = promptJobId;
   const duration = str(d.duration);
   if (duration) data.duration = duration;
   const aspectRatio = str(d.aspectRatio);

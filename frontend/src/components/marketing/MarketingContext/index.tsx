@@ -65,6 +65,8 @@ export type AvatarChoice =
 
 export type State = {
   view: MarketingView;
+  // Whether the user (or a Generate) has picked a view. Until then the studio opens on My ads when the user has ads.
+  viewChosen: boolean;
   composer: ComposerState;
   models: PublicModel[];
   modelsStatus: ModelsStatus;
@@ -158,6 +160,7 @@ export function defaultSettings(models: PublicModel[]): AdSettings {
 function initialState(sample: boolean): State {
   return {
     view: "templates",
+    viewChosen: false,
     composer: initialComposer(defaultSettings([])),
     models: [],
     modelsStatus: "loading",
@@ -229,7 +232,7 @@ function reducer(state: State, action: Action): State {
 }
 
 function update(state: State, action: Action): State {
-  if (action.type === "view") return { ...state, view: action.view };
+  if (action.type === "view") return { ...state, view: action.view, viewChosen: true };
   if (action.type === "models-loading") return { ...state, modelsStatus: "loading", modelsError: "" };
   if (action.type === "models-failed") return { ...state, modelsStatus: "error", modelsError: action.message };
   if (action.type === "composer") return { ...state, composer: action.composer };

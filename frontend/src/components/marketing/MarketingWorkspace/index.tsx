@@ -3,7 +3,7 @@
 import { AdsView } from "../AdsView";
 import { Composer } from "../Composer";
 import { Hero } from "../Hero";
-import { MarketingProvider, useMarketing } from "../MarketingContext";
+import { MarketingProvider, useMarketing, type MarketingView } from "../MarketingContext";
 import { MarketingSkeleton } from "../MarketingSkeleton";
 import { TemplatesView } from "../TemplatesView";
 import { useMyAds } from "./useMyAds";
@@ -26,10 +26,14 @@ export function MarketingWorkspace({ sample }: { sample: boolean }) {
 function Studio() {
   const { state, dispatch, retryModels, removeLater, generate } = useMarketing();
   const myAds = useMyAds(state, dispatch, removeLater, generate);
-  const { view } = state;
+  // The studio opens on My ads when the user has ads, and on Templates when there is nothing to show yet. Until
+  // the first ads have loaded it shows the skeleton, so the page never opens on one view and jumps to the other.
+  const view: MarketingView = state.viewChosen ? state.view : myAds.count > 0 ? "ads" : "templates";
+  const loadingAds = !state.sample && !state.viewChosen && myAds.loading && myAds.count === 0;
+  const chooseView = (next: MarketingView) => dispatch({ type: "view", view: next });
   const { anchor, docked, height } = useDockedComposer(state.modelsStatus === "ready" && view === "templates");
 
-  if (state.modelsStatus === "loading") return <MarketingSkeleton />;
+  if (state.modelsStatus === "loading" || loadingAds) return <MarketingSkeleton />;
 
   if (state.modelsStatus === "error") {
     return (
@@ -48,12 +52,7 @@ function Studio() {
     <main id="main-content" className={styles.workspace} data-view={view} tabIndex={-1}>
       <h1 className={styles.srOnly}>Marketing Studio</h1>
       <div className={styles.topbar}>
-        {view === "ads" && (
-          <h2 className={styles.adsTitle}>
-            My ads <span>{myAds.count}</span>
-          </h2>
-        )}
-        <ViewTabs view={view} adCount={myAds.count} onChange={(next) => dispatch({ type: "view", view: next })} />
+        <ViewTabs view={view} adCount={myAds.count} onChange={chooseView} />
       </div>
       <div id="marketing-panel" role="tabpanel" aria-labelledby={`marketing-tab-${view}`} className={styles.panel}>
         {view === "templates" ? (
@@ -77,7 +76,7 @@ function Studio() {
             onDelete={myAds.remove}
             onRetry={myAds.retry}
             onDownload={myAds.download}
-            onBrowseTemplates={() => dispatch({ type: "view", view: "templates" })}
+            onBrowseTemplates={() => chooseView("templates")}
           />
         )}
       </div>

@@ -117,6 +117,12 @@ export function Composer({ docked }: ComposerProps) {
     return () => observer.disconnect();
   }, [docked]);
 
+  // Leaving the studio with Review open stops the prompt job's poll; nothing was created yet.
+  useEffect(() => {
+    if (!review) return;
+    return () => review.controller.abort();
+  }, [review]);
+
   function startReview() {
     const controller = new AbortController();
     setReview({ controller, result: reviewPrompt(controller.signal) });

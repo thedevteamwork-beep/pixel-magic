@@ -5,11 +5,11 @@ import styles from "./main.module.css";
 type ViewTabsProps = { view: MarketingView; adCount: number; onChange: (view: MarketingView) => void };
 
 const VIEWS: { id: MarketingView; label: string }[] = [
-  { id: "templates", label: "Templates" },
   { id: "ads", label: "My ads" },
+  { id: "templates", label: "Templates" },
 ];
 
-/** Templates · My ads, in the Image studio's tab style. Arrow keys move between them. */
+/** My ads · Templates, in the Image studio's tab style. Arrow keys move between them. */
 export function ViewTabs({ view, adCount, onChange }: ViewTabsProps) {
   const list = useRef<HTMLDivElement>(null);
 

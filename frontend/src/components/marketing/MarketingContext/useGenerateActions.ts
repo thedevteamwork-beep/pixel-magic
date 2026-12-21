@@ -2,7 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, type Dispatch } from "react";
 import { api, ApiError, newIdempotencyKey } from "@/lib/api/client";
 import type { PublicModel } from "@/lib/api/types";
 import { notifyCreditsChanged } from "@/lib/balance";
-import { adaptAdPrompt, adJobInput, createAdJob, createMarketing, writeAdPrompt } from "@/lib/marketing/api";
+import {
+  adaptAdPrompt,
+  adJobInput,
+  createAdJob,
+  createMarketing,
+  updateMarketing,
+  writeAdPrompt,
+} from "@/lib/marketing/api";
 import { createLatest } from "@/lib/marketing/assets";
 import { adBlocker, NO_VIDEO_MODELS, type Blocker } from "@/lib/marketing/blockers";
 import { adData, needsAdapt, type ComposerState } from "@/lib/marketing/composer";
@@ -101,6 +108,8 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
   const current = useRef(state);
   const adapt = useRef<Adapt>({ timer: null, call: null, latest: createLatest(), last: null });
   const starting = useRef(false);
+  /** The Generate on its way; aborted when the studio closes, which stops the ad prompt's poll. */
+  const generating = useRef<{ call: AbortController | null }>({ call: null });
   const recreation = useRef<Recreation | null>(null);
   // The last Generate that didn't finish starting, so a Retry of the same request reuses what it made.
   const attempts = useRef<AdAttempt | null>(null);
@@ -119,9 +128,11 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
   useEffect(() => {
     const a = adapt.current;
     const timers = sampleTimers.current;
+    const running = generating.current;
     return () => {
       if (a.timer) clearTimeout(a.timer);
       a.call?.abort();
+      running.call?.abort();
       a.latest.cancel();
       for (const timer of timers) clearTimeout(timer);
       timers.clear();
@@ -385,22 +396,32 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
         const composer = await withUploadedAvatar(s.composer);
         let next = continueAttempt(attempts.current, adRequest(composer, model, reviewed), newIdempotencyKey);
         attempt = attempts.current = next;
-        let prompt = reviewed ?? next.prompt;
-        if (prompt === undefined) {
-          dispatch({ type: "writing", busy: true });
-          try {
-            prompt = await writeAdPrompt(api, advertisementBody(composer, model));
-          } finally {
-            dispatch({ type: "writing", busy: false });
-          }
-          attempt = attempts.current = next = { ...next, prompt };
-        }
+        // The ad is saved before its prompt is written, so leaving the studio or failing here leaves
+        // a card in My ads to retry from, rather than a charge for a prompt with nothing to show.
         const data = adData(composer);
         let ad = next.ad;
         if (!ad) {
           const project = await createMarketing(api, "marketing-ad", adTitle(composer), data);
           ad = { projectId: project.projectId, title: project.title, data, createdAt: project.createdAt };
           attempt = attempts.current = next = { ...next, ad };
+        }
+        let prompt = reviewed ?? next.prompt;
+        if (prompt === undefined) {
+          const call = new AbortController();
+          generating.current.call = call;
+          dispatch({ type: "writing", busy: true });
+          const projectId = ad.projectId;
+          try {
+            prompt = await writeAdPrompt(api, advertisementBody(composer, model), call.signal, (promptJobId) => {
+              // Kept on the ad, so one left before its prompt is written can be picked up again. Best effort:
+              // without it the ad is still there, as one that didn't start.
+              void updateMarketing(api, projectId, { data: { ...data, promptJobId } }).catch(() => undefined);
+            });
+          } finally {
+            generating.current.call = null;
+            dispatch({ type: "writing", busy: false });
+          }
+          attempt = attempts.current = next = { ...next, prompt };
         }
         const input = adJobInput(model, { prompt, uploadIds: adUploadIds(data), settings: composer.settings });
         const job = await createAdJob(api, { model, projectId: ad.projectId, input, idempotencyKey: next.key });
@@ -409,6 +430,8 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
         dispatch({ type: "ad-added", ad: { ...ad, job } });
         dispatch({ type: "view", view: "ads" });
       } catch (error) {
+        // The studio closed: the ad is saved, and My ads offers it with a Retry.
+        if (error instanceof Error && error.name === "AbortError") return;
         if (error instanceof AvatarUploadError) return notify(error.message);
         if (attempt) attempts.current = keepAfterFailure(attempt, error);
         // The project stays: My ads shows it as an ad that didn't start, until a Retry starts its job.

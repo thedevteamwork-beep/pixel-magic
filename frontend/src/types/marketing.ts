@@ -96,6 +96,8 @@ export type MarketingAdData = {
   avatar?: { name: string; uploadId: string; source: "upload" | "influencer" | "preset" | "template" };
   referenceUploadIds: string[];
   userPrompt: string;
+  /** The job writing the ad's prompt; kept so an ad left half-made can pick it up again. */
+  promptJobId?: string;
   model: string;
   duration?: string;
   aspectRatio?: string;
