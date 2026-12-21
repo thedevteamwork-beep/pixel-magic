@@ -6,6 +6,7 @@ import {
 import type { JobRow } from "../../db/rows.js";
 import type { Deps } from "../../deps.js";
 import { getModel, listModels } from "../../models/registry.js";
+import { cleanExpiredJobs } from "./cleanup.js";
 import { failJob } from "./jobs.js";
 
 const BUCKET_LIMIT = 100;
@@ -21,6 +22,8 @@ export type ReconcileCounts = {
   requeuedFinalize: number;
   polled: number;
   timedOut: number;
+  /** Finished text jobs whose content was cleared (see cleanExpiredJobs). */
+  jobsScrubbed: number;
 };
 
 export function reconcileSuffix(attempts: number, now: Date): string {
@@ -39,6 +42,7 @@ export async function runReconcile(deps: Deps): Promise<ReconcileCounts> {
     requeuedFinalize: 0,
     polled: 0,
     timedOut: 0,
+    jobsScrubbed: 0,
   };
 
   // Runs one row; a failure is logged and never stops the run.
@@ -240,6 +244,9 @@ export async function runReconcile(deps: Deps): Promise<ReconcileCounts> {
       }
     },
   );
+
+  // Housekeeping last, so a slow cleanup never delays a job that needs its turn.
+  counts.jobsScrubbed = (await cleanExpiredJobs(deps)).scrubbed;
 
   return counts;
 }

@@ -83,6 +83,7 @@ describe("loadConfig", () => {
     const c = loadConfig(base);
     expect(c).toMatchObject({
       MARKETING_PROMPTS_PER_HOUR: 120,
+      TEXT_JOB_RETENTION_DAYS: 30,
       MARKETING_IMPORTS_PER_HOUR: 30,
     });
   });

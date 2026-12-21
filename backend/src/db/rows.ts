@@ -208,6 +208,10 @@ export interface JobRow {
   lease_expires_at: Date | null;
   attempts: number;
   outputs: JobOutput[] | null;
+  /** When the job's content is wiped; null for a job that is kept. */
+  scrub_after: Date | null;
+  /** When it was wiped: the content is gone and the lists leave the job out. */
+  scrubbed_at: Date | null;
   error_code: JobErrorCode | null;
   error_message: string | null;
   created_at: Date;

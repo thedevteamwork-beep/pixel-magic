@@ -116,7 +116,7 @@ export async function latestCompletedJobs(
   const result = await db.raw(
     `SELECT DISTINCT ON (project_id) *
        FROM ${T.jobs}
-      WHERE project_id = ANY(?) AND status = 'completed'
+      WHERE project_id = ANY(?) AND status = 'completed' AND scrubbed_at IS NULL
       ORDER BY project_id, completed_at DESC, id DESC`,
     [projectIds],
   );

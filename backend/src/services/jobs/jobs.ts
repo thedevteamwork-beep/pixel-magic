@@ -19,9 +19,10 @@ import type {
   UploadRow,
 } from "../../db/rows.js";
 import { totalMegapixels, type ImageSize } from "../../lib/imageSize.js";
-import type { UploadRule } from "../../models/types.js";
+import type { ModelKind, UploadRule } from "../../models/types.js";
 import { AppError } from "../../lib/errors.js";
 import { canonicalJson, sha256Hex } from "../../lib/hash.js";
+import { addDays } from "../../lib/time.js";
 import { fieldLabel, limitProblem } from "../../models/uploadLimits.js";
 import type { MeasuredUpload } from "../../models/uploadLimits.js";
 import { getOperation } from "../../models/registry.js";
@@ -54,10 +55,30 @@ export type JobView = {
   outputs: { index: number; mimeType: string; url: string; expiresAt: Date }[];
   /** What a text model wrote, only once the job is `completed`. */
   text?: string;
+  /** True once the job's content was wiped for its retention; the job itself is left as a record. */
+  expired?: true;
   error?: { code: JobErrorCode; message: string };
 };
 
 export { DOWNLOAD_URL_TTL_SECONDS };
+
+/**
+ * The day a job's content is wiped, or null for one that is kept. The request's own number wins; otherwise a prompt
+ * job gets the server's default, and an image, a video or an upscale gets one only if the server sets one.
+ */
+function retentionFor(
+  deps: Deps,
+  kind: ModelKind,
+  requested: number | undefined,
+  now: Date,
+): Date | null {
+  const days =
+    requested ??
+    (kind === "text"
+      ? deps.config.TEXT_JOB_RETENTION_DAYS
+      : deps.config.MEDIA_JOB_RETENTION_DAYS);
+  return days === undefined ? null : addDays(now, days);
+}
 
 /** The job as the client sees it. A completed job gets fresh signed output URLs. */
 export async function jobView(deps: Deps, job: JobRow): Promise<JobView> {
@@ -90,6 +111,7 @@ export async function jobViews(deps: Deps, jobs: JobRow[]): Promise<JobView[]> {
           }))
         : [],
     ...(textOf(job) !== undefined ? { text: textOf(job) } : {}),
+    ...(job.scrubbed_at ? { expired: true as const } : {}),
     ...(job.error_code
       ? { error: { code: job.error_code, message: job.error_message ?? "" } }
       : {}),
@@ -116,6 +138,8 @@ export async function createJob(
     operation: string;
     input: unknown;
     projectId?: string;
+    /** Days the job keeps its content before it is wiped. Left out, the server's default for its kind applies. */
+    retentionDays?: number;
   },
   idempotencyKey: string,
 ): Promise<{ status: 200 | 202; job: JobView }> {
@@ -295,6 +319,8 @@ export async function createJob(
       idempotency_key: idempotencyKey,
       request_hash: requestHash,
       project_id: body.projectId ?? null,
+      // Worked out here, so a later change of the default does not move a job already made.
+      scrub_after: retentionFor(deps, model.kind, body.retentionDays, now),
       now,
     });
     if (!row) throw new Error("Job insert conflicted under the profile lock");

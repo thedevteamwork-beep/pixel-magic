@@ -142,6 +142,14 @@ export class FakeStorage implements StorageClient {
     this.putBytes(bucket, path, body, mimeType);
   }
 
+  async deleteObjects(bucket: string, paths: string[]): Promise<void> {
+    this.enter("deleteObjects", [bucket, paths]);
+    for (const path of paths) {
+      this.objects.delete(`${bucket}/${path}`);
+      this.contents.delete(`${bucket}/${path}`);
+    }
+  }
+
   async copyFromUrl(
     bucket: string,
     path: string,

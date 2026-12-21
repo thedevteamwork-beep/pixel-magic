@@ -19,6 +19,8 @@ export type NewJob = {
   idempotency_key: string;
   request_hash: string;
   project_id: string | null;
+  /** When the content is wiped; leave it out for a job that is kept. */
+  scrub_after?: Date | null;
   now: Date;
 };
 
@@ -87,6 +89,8 @@ export async function listUserJobs(
   const query = db(T.jobs)
     .select(`${T.jobs}.*`, db.raw(cursorAtSql(`${T.jobs}.created_at`)))
     .where(`${T.jobs}.user_id`, userId)
+    // A wiped job has nothing left to show.
+    .whereNull(`${T.jobs}.scrubbed_at`)
     .orderBy([
       { column: `${T.jobs}.created_at`, order },
       { column: `${T.jobs}.id`, order },
@@ -238,4 +242,43 @@ export async function touchSubmittedJob(
   await db(T.jobs)
     .where({ id, status: "submitted" })
     .update({ updated_at: now });
+}
+
+/**
+ * Finished jobs whose wipe date has come. A job that is still running waits, whatever its date, so the text a poll is
+ * about to read is not taken away.
+ */
+export async function listJobsToScrub(
+  db: Db,
+  p: { now: Date; limit: number },
+): Promise<Pick<JobRow, "id" | "outputs">[]> {
+  return db(T.jobs)
+    .select("id", "outputs")
+    .whereNotNull("scrub_after")
+    .where("scrub_after", "<=", p.now)
+    .whereIn("status", ["completed", "failed"])
+    .orderBy("scrub_after", "asc")
+    .limit(p.limit);
+}
+
+/**
+ * Clears what a job holds of the user's content, and its wipe date so it is not found again. The row stays: the
+ * credit allocations and the ledger point at it, and they are the billing record.
+ */
+export async function scrubJobs(
+  db: Db,
+  ids: string[],
+  now: Date,
+): Promise<void> {
+  if (ids.length === 0) return;
+  await db(T.jobs)
+    .whereIn("id", ids)
+    .update({
+      input: "{}",
+      upload_ids: db.raw("'{}'::uuid[]"),
+      outputs: null,
+      provider_output: null,
+      scrub_after: null,
+      scrubbed_at: now,
+    });
 }
