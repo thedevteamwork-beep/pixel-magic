@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_TIERED_CREDIT_MAPPING } from "../../src/credits/defaultTieredCreditMapping.js";
+import { priceTier } from "../../src/credits/tieredCredits.js";
 import { hailuo23Generate as hailuo23 } from "../../src/models/plugins/hailuo23/generate/index.js";
 import { klingv3Generate as klingv3 } from "../../src/models/plugins/klingv3/generate/index.js";
 import { veo31FastGenerate as veo31Fast } from "../../src/models/plugins/veo31Fast/generate/index.js";
@@ -100,7 +102,8 @@ describe("klingv3 (ported from Pixelbin)", () => {
         uploadCount: 1,
       }),
     ).toEqual({
-      multi_shot: true,
+      // Off unless the job sends its own shots: the default was changed from true to false in 126be7c.
+      multi_shot: false,
       resolution: "1080p",
       shot_type: "customize",
       aspect_ratio: "16:9",
@@ -109,6 +112,24 @@ describe("klingv3 (ported from Pixelbin)", () => {
       audio: true,
       duration: 8,
     });
+  });
+
+  it("prices the same whether or not the job uses multi-shot", () => {
+    const priced = (multi_shot: boolean) =>
+      priceTier(
+        DEFAULT_TIERED_CREDIT_MAPPING.klingv3_generate!,
+        klingv3.billingInputs({
+          options: klingv3.options.parse({
+            resolution: "1080p",
+            audio: true,
+            duration: "8",
+            multi_shot,
+          }),
+          uploadCount: 1,
+        }),
+      );
+    expect(priced(true).total).toBe(priced(false).total);
+    expect(priced(true).tier).toBe(priced(false).tier);
   });
 
   it("uses the fal app for follow-ups and parses the video", async () => {
