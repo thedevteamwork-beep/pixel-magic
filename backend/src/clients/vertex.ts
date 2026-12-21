@@ -7,6 +7,22 @@ export const VERTEX_TIMEOUT_MS = 30_000;
 /** Writing a long ad prompt from photos and a video takes longer than the other calls. */
 export const VERTEX_TEXT_TIMEOUT_MS = 90_000;
 
+/**
+ * Vertex sometimes answers a Gemini text call with this 403 and the same call works a moment later (an account
+ * eligibility check that comes and goes), so a prompt is asked for again a few times before it is given up on.
+ */
+export const BILLING_403_ATTEMPTS = 4;
+export const BILLING_403_DELAY_MS = 1_000;
+const BILLING_403_TEXT = "eligible paid billing account";
+
+function isBilling403(err: unknown): boolean {
+  return (
+    err instanceof VertexError &&
+    err.status === 403 &&
+    err.message.includes(BILLING_403_TEXT)
+  );
+}
+
 export class VertexError extends FalError {
   constructor(message: string, retryable: boolean, status?: number) {
     super(message, retryable, status);
@@ -127,6 +143,8 @@ export function createVertexClient(
   auth = new GoogleAuth({
     scopes: ["https://www.googleapis.com/auth/cloud-platform"],
   }),
+  sleep = (ms: number) =>
+    new Promise<void>((resolve) => setTimeout(resolve, ms)),
 ): VertexClient {
   async function request<T>(
     url: string,
@@ -228,23 +246,34 @@ export function createVertexClient(
   return {
     async generateText(input) {
       const url = `https://aiplatform.googleapis.com/v1/projects/${encodeURIComponent(project())}/locations/global/publishers/google/models/${encodeURIComponent(input.model)}:generateContent`;
-      const response = await request<{
-        candidates?: { content?: { parts?: { text?: string }[] } }[];
-      }>(
-        url,
-        {
-          contents: [{ role: "user", parts: input.parts }],
-          generationConfig: {
-            responseModalities: ["TEXT"],
-            thinkingConfig: { thinkingLevel: "medium" },
-          },
-          safetySettings: SAFETY_CATEGORIES.map((category) => ({
-            category,
-            threshold: "OFF",
-          })),
+      const body = {
+        contents: [{ role: "user", parts: input.parts }],
+        generationConfig: {
+          responseModalities: ["TEXT"],
+          thinkingConfig: { thinkingLevel: "medium" },
         },
-        VERTEX_TEXT_TIMEOUT_MS,
-      );
+        safetySettings: SAFETY_CATEGORIES.map((category) => ({
+          category,
+          threshold: "OFF",
+        })),
+      };
+      type TextResponse = {
+        candidates?: { content?: { parts?: { text?: string }[] } }[];
+      };
+      let response: TextResponse | undefined;
+      for (let attempt = 1; response === undefined; attempt++) {
+        try {
+          response = await request<TextResponse>(
+            url,
+            body,
+            VERTEX_TEXT_TIMEOUT_MS,
+          );
+        } catch (err) {
+          // Only that 403, and not after the last attempt: any other error is the caller's to handle.
+          if (!isBilling403(err) || attempt >= BILLING_403_ATTEMPTS) throw err;
+          await sleep(BILLING_403_DELAY_MS * attempt);
+        }
+      }
       const text = response.candidates?.[0]?.content?.parts?.find(
         (p) => typeof p.text === "string" && p.text !== "",
       )?.text;
