@@ -28,6 +28,7 @@ import { recraftCreative } from "./plugins/recraftCreative/index.js";
 import { recraftCrisp } from "./plugins/recraftCrisp/index.js";
 import { seedance2 } from "./plugins/seedance2/index.js";
 import { seedance25 } from "./plugins/seedance25/index.js";
+import { seedance26 } from "./plugins/seedance26/index.js";
 import { seedream5Pro } from "./plugins/seedream5Pro/index.js";
 import { seedvr } from "./plugins/seedvr/index.js";
 import { topaz } from "./plugins/topaz/index.js";
@@ -94,6 +95,7 @@ const PLUGINS: Record<string, Record<string, ModelDefinition>> = {
   klingv3,
   seedance2,
   seedance25,
+  seedance26,
   veo31Fast,
   hailuo23,
   wan25,

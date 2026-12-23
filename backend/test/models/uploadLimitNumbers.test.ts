@@ -53,6 +53,14 @@ const rows: [string, string, Record<string, number>][] = [
     "reference_images",
     { maxFileBytes: 30 * MB, maxTotalBytes: 64 * MB, ...BYTEDANCE },
   ],
+  // Seedance 2.6: Pixelbin documents 25 MB for each image and 30 MB for the references together.
+  [
+    "seedance26",
+    "reference_images",
+    { maxFileBytes: 25 * MB, maxTotalBytes: 30 * MB, ...BYTEDANCE },
+  ],
+  ["seedance26", "image", { maxFileBytes: 25 * MB, ...BYTEDANCE }],
+  ["seedance26", "end_image", { maxFileBytes: 25 * MB, ...BYTEDANCE }],
   ["seedance2", "image", { maxFileBytes: 30 * MB, ...BYTEDANCE }],
   ["seedance25", "end_image", { maxFileBytes: 30 * MB, ...BYTEDANCE }],
   ["seedancePro", "end_image", { maxFileBytes: 30 * MB, ...BYTEDANCE }],
@@ -148,6 +156,17 @@ const rows: [string, string, Record<string, number>][] = [
     },
   ],
   [
+    "seedance26",
+    "reference_videos",
+    {
+      maxFileBytes: 100 * MB,
+      maxTotalBytes: 100 * MB,
+      minSeconds: 2,
+      maxSeconds: 30,
+      maxTotalSeconds: 30,
+    },
+  ],
+  [
     "seedance2",
     "reference_audio",
     {
@@ -186,6 +205,17 @@ const rows: [string, string, Record<string, number>][] = [
     {
       maxFileBytes: 15 * MB,
       maxTotalBytes: 75 * MB,
+      minSeconds: 2,
+      maxSeconds: 30,
+      maxTotalSeconds: 30,
+    },
+  ],
+  [
+    "seedance26",
+    "reference_audio",
+    {
+      maxFileBytes: 15 * MB,
+      maxTotalBytes: 100 * MB,
       minSeconds: 2,
       maxSeconds: 30,
       maxTotalSeconds: 30,
@@ -344,6 +374,7 @@ describe("derived combined caps follow the formula", () => {
     "seedance2Fast reference_images",
     "seedance25 reference_images",
     "seedance25Flash reference_images",
+    "seedance26 reference_images",
     "hailuo3 reference_images",
     "hailuo3 reference_videos",
     "wan26 reference_videos",

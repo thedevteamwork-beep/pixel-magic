@@ -39,6 +39,7 @@ describe("billing.estimate matches how each model is priced", () => {
         "kling4_generate",
         "seedance25Flash_generate",
         "seedance25_generate",
+        "seedance26_generate",
         "seedance2Fast_generate",
         "seedance2_generate",
       ].sort(),

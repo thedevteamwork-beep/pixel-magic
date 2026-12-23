@@ -13,6 +13,7 @@ import { kling4Generate as kling4 } from "../../src/models/plugins/kling4/genera
 import { krea2Generate as krea2 } from "../../src/models/plugins/krea2/generate/index.js";
 import { seedance25Generate as seedance25 } from "../../src/models/plugins/seedance25/generate/index.js";
 import { seedance25FlashGenerate as seedance25Flash } from "../../src/models/plugins/seedance25Flash/generate/index.js";
+import { seedance26Generate as seedance26 } from "../../src/models/plugins/seedance26/generate/index.js";
 import { seedance2Generate as seedance2 } from "../../src/models/plugins/seedance2/generate/index.js";
 import { seedance2FastGenerate as seedance2Fast } from "../../src/models/plugins/seedance2Fast/generate/index.js";
 import { seedream55Generate as seedream55 } from "../../src/models/plugins/seedream55/generate/index.js";
@@ -58,6 +59,20 @@ describe("Seedance with a reference video bills its seconds", () => {
     );
   });
 
+  // BytePlus bills USD per second: 720p $0.1522 with video / $0.2544 without, 1080p $0.3767 / $0.6261, 4k $0.6222 /
+  // $1.0110. The mapping turns each into credits (price / $0.034, up under 5 credits, nearest from 5).
+  it.each([
+    ["seedance26 720p", "720p", 5, 7],
+    ["seedance26 1080p", "1080p", 11, 18],
+    ["seedance26 4k", "4k", 18, 30],
+  ] as const)("%s", (_name, resolution, withVideo, without) => {
+    const options = { resolution, duration: "5" };
+    expect(credits(seedance26, options)).toBe(without * 5);
+    expect(credits(seedance26, { ...options, ...video }, tenSeconds)).toBe(
+      withVideo * (5 + 10),
+    );
+  });
+
   it("charges what the job measured, not what the estimate said", () => {
     const options = { resolution: "720p", duration: "5", ...video };
     expect(credits(seedance2, options, { referenceVideoSeconds: 1 })).toBe(
@@ -66,6 +81,37 @@ describe("Seedance with a reference video bills its seconds", () => {
     expect(credits(seedance2, options, { referenceVideoSeconds: 12 })).toBe(
       3 * (5 + 12),
     );
+  });
+
+  describe("Seedance 2.6 bills an input video as at least 4 seconds and at most 30", () => {
+    const options = { resolution: "720p", duration: "5", ...video };
+
+    it.each([
+      // [what the job measured, the seconds billed with the 5 s output]
+      [1, 4],
+      [3.2, 4],
+      [4, 4],
+      [4.2, 5],
+      [10, 10],
+      [30, 30],
+      [45, 30],
+    ])("a %s s clip bills %s s", (clip, billed) => {
+      expect(
+        credits(seedance26, options, { referenceVideoSeconds: clip }),
+      ).toBe(5 * (5 + billed));
+    });
+
+    it("Seedance 2.5 has no floor, so a 1 s clip bills 1 s", () => {
+      expect(credits(seedance25, options, { referenceVideoSeconds: 1 })).toBe(
+        5 * (5 + 1),
+      );
+    });
+
+    it("a job with no input video is not charged the floor", () => {
+      expect(credits(seedance26, { resolution: "720p", duration: "5" })).toBe(
+        7 * 5,
+      );
+    });
   });
 
   it("reference audio alone changes nothing", () => {
