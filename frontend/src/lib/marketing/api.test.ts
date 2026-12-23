@@ -246,6 +246,23 @@ describe("views", () => {
     expect(presetFromView(view({ data: {} }), "setting")).toBeNull();
   });
 
+  it("reads the id of an ad's prompt job when it has one", () => {
+    const data = {
+      productProjectId: "pp",
+      productUploadId: "pu",
+      referenceUploadIds: [],
+      userPrompt: "",
+      model: "seedance25_generate",
+    };
+    expect(adFromView(view({ type: "marketing-ad", data: { ...data, promptJobId: "pj" } }))?.data.promptJobId).toBe(
+      "pj",
+    );
+    expect(adFromView(view({ type: "marketing-ad", data }))?.data.promptJobId).toBeUndefined();
+    expect(
+      adFromView(view({ type: "marketing-ad", data: { ...data, promptJobId: 3 } }))?.data.promptJobId,
+    ).toBeUndefined();
+  });
+
   it("reads a saved ad and rejects malformed data", () => {
     const data = {
       productProjectId: "pp",
@@ -326,6 +343,31 @@ describe("requests", () => {
       expect(api.post.mock.calls[0][1]).toEqual({
         input: { brief: "b", duration: "8", characters_limit: 100, product: ["u"] },
       });
+    });
+
+    it("tells the caller the prompt job's id as soon as the job exists, before it is written", async () => {
+      const api = fakeApi();
+      api.post.mockResolvedValue({ jobId: "j1", status: "queued" });
+      const seen: string[] = [];
+      api.get.mockImplementation(async () => {
+        // The id was handed over before the first poll.
+        expect(seen).toEqual(["j1"]);
+        return done;
+      });
+      await writeAdPrompt(
+        api,
+        {
+          mode: "advertisement",
+          brief: "b",
+          duration: "8",
+          charactersLimit: 100,
+          productUploadId: "u",
+          referenceUploadIds: [],
+        },
+        undefined,
+        (jobId) => seen.push(jobId),
+      );
+      expect(seen).toEqual(["j1"]);
     });
 
     it("adapts a prompt", async () => {

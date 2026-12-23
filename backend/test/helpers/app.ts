@@ -82,6 +82,7 @@ export function makeDeps(overrides: Partial<Deps> = {}): {
     BYTEPLUS_IMAGE_URL:
       "https://ark.ap-southeast.bytepluses.com/api/v3/images/generations",
     MARKETING_PROMPTS_PER_HOUR: 120,
+    TEXT_JOB_RETENTION_DAYS: 30,
     MARKETING_IMPORTS_PER_HOUR: 30,
     API_PUBLIC_URL: "https://api.test",
     WORKER_URL: "https://worker.test",

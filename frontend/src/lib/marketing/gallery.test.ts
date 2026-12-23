@@ -132,3 +132,42 @@ describe("missing references", () => {
     expect(galleryCharacterUrl(t)).toBe("");
   });
 });
+
+describe("styles that need a prop the settings may not have", () => {
+  const settingsText = adSettings.map((s) => s.prompt).join(" ");
+
+  it("no setting supplies a mirror, so a mirror style must say what to do without one", () => {
+    // The backend refuses a filmed mirror reflection unless the setting supplies the mirror.
+    expect(/\bmirror\b/i.test(settingsText)).toBe(false);
+    for (const title of ["Mirror Selfie", "Try-On Haul"]) {
+      const format = adFormats.find((f) => f.title === title)!;
+      expect(format.prompt).toContain("no plausible full-length mirror");
+    }
+    for (const title of ["Mirror Smash", "Page Turn"]) {
+      const hook = adHooks.find((h) => h.title === title)!;
+      expect(hook.prompt).toMatch(/If the (selected )?setting has no plausible/);
+    }
+  });
+});
+
+describe("formats that come with a place of their own", () => {
+  // The backend gives SETTING the location and discards a format's own, which used to take
+  // the format's point with it. Each of these now says what to keep when a setting is chosen.
+  it.each(["Car Vlog", "Gym Session", "Mystery Box"])("%s falls back to the selected setting", (title) => {
+    const format = adFormats.find((f) => f.title === title)!;
+    expect(format.prompt).toContain("With no setting selected");
+    expect(format.prompt).toMatch(/When a setting is selected/);
+    expect(format.prompt).toMatch(/never add (a car|gym equipment|a street) to it/);
+  });
+
+  it("Reboxing stocks something the setting actually has", () => {
+    const format = adFormats.find((f) => f.title === "Reboxing")!;
+    expect(format.prompt).toContain("that belongs to the selected setting");
+  });
+
+  it("Pro Virtual Try On moves inside one setting instead of between places", () => {
+    const format = adFormats.find((f) => f.title === "Pro Virtual Try On")!;
+    expect(format.prompt).toContain("distinct areas of the one selected setting");
+    expect(format.prompt).toContain("never change location type");
+  });
+});

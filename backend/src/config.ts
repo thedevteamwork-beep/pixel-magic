@@ -74,6 +74,16 @@ const baseSchema = z.object({
   /** Optional: without it the marketing studio is unavailable. */
   MARKETING_PROMPTS_PER_HOUR: int(120, 1),
   MARKETING_IMPORTS_PER_HOUR: int(30, 1),
+  /** How many days a prompt job keeps its brief and written text when the request does not say. */
+  TEXT_JOB_RETENTION_DAYS: int(30, 1),
+  /**
+   * Optional. Days an image, a video or an upscale is kept when the request does not say; unset keeps them for good.
+   * Wiping one deletes what the person made, so it is off until you choose it.
+   */
+  MEDIA_JOB_RETENTION_DAYS: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().int().min(1).optional(),
+  ),
   API_PUBLIC_URL: baseUrl(),
   WORKER_URL: baseUrl(),
   STORAGE_BUCKET_INPUTS: z.string().min(1).default("inputs"),

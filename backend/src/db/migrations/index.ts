@@ -11,6 +11,8 @@ import * as monthlyPlanGrants from "./20261205000900_monthly_plan_grants.js";
 import * as planCompareAtAmount from "./20261207001000_plan_compare_at_amount.js";
 import * as jobProviderOutput from "./20261213001100_job_provider_output.js";
 import * as fractionalCredits from "./20261220001200_fractional_credits.js";
+import * as jobScrubAfter from "./20261221001300_job_scrub_after.js";
+import * as jobScrubbedAt from "./20261221001400_job_scrubbed_at.js";
 
 export interface MigrationEntry {
   name: string;
@@ -32,4 +34,6 @@ export const migrations: readonly MigrationEntry[] = [
   { name: "20261207001000_plan_compare_at_amount", ...planCompareAtAmount },
   { name: "20261213001100_job_provider_output", ...jobProviderOutput },
   { name: "20261220001200_fractional_credits", ...fractionalCredits },
+  { name: "20261221001300_job_scrub_after", ...jobScrubAfter },
+  { name: "20261221001400_job_scrubbed_at", ...jobScrubbedAt },
 ];

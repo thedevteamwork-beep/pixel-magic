@@ -5,6 +5,7 @@ import type { AdCard as AdCardData } from "@/lib/marketing/ads";
 import { Button } from "@/ui/Button";
 import { AdCard } from "./AdCard";
 import { AdDetails } from "./AdDetails";
+import { useLoadMoreOnScroll } from "./useLoadMoreOnScroll";
 import styles from "./main.module.css";
 
 type AdsViewProps = {
@@ -36,7 +37,11 @@ export function AdsView({
   onBrowseTemplates,
 }: AdsViewProps) {
   const [detailsId, setDetailsId] = useState<string | null>(null);
+  // One ad plays with sound at a time: turning one on turns the last one off.
+  const [soundId, setSoundId] = useState<string | null>(null);
   const details = cards.find((card) => card.projectId === detailsId) ?? null;
+  // The next page loads as the user nears the end; a failed load waits for its Try again.
+  const marker = useLoadMoreOnScroll(hasMore && cards.length > 0 && !loading && !error, onLoadMore);
 
   return (
     <section className={styles.view} aria-label="My ads">
@@ -45,7 +50,7 @@ export function AdsView({
         {cards.length > 0 && <span>{cards.length}</span>}
       </header>
 
-      {error && (
+      {error && cards.length === 0 && (
         <div className={styles.notice} role="alert">
           <p>{error}</p>
           <Button size="sm" variant="outline" onClick={onRetryLoad}>
@@ -74,6 +79,8 @@ export function AdsView({
             <AdCard
               key={card.projectId}
               card={card}
+              soundOn={soundId === card.projectId}
+              onToggleSound={(c) => setSoundId((now) => (now === c.projectId ? null : c.projectId))}
               onReuse={onReuse}
               onDelete={onDelete}
               onRetry={onRetry}
@@ -84,11 +91,17 @@ export function AdsView({
         </div>
       )}
 
-      {hasMore && cards.length > 0 && (
-        <div className={styles.more}>
-          <Button variant="outline" onClick={onLoadMore} disabled={loading}>
-            {loading ? "Loading…" : "Load more"}
-          </Button>
+      {cards.length > 0 && (
+        <div ref={marker} className={styles.more}>
+          {loading && <p role="status">Loading more ads…</p>}
+          {error && (
+            <div className={styles.notice} role="alert">
+              <p>{error}</p>
+              <Button size="sm" variant="outline" onClick={onRetryLoad}>
+                Try again
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { createVertexClient } from "../../src/clients/vertex.js";
+import {
+  BILLING_403_ATTEMPTS,
+  createVertexClient,
+} from "../../src/clients/vertex.js";
 
 const auth = {
   getClient: async () => ({ getRequestHeaders: async () => ({}) }),
@@ -83,5 +86,71 @@ describe("vertex generateVideo", () => {
     const { parameters } = sentBody(fetchFn);
     expect(parameters).not.toHaveProperty("resolution");
     expect(parameters).not.toHaveProperty("generateAudio");
+  });
+});
+
+describe("vertex generateText on the billing 403", () => {
+  const billing403 = () =>
+    new Response(
+      JSON.stringify({
+        error: {
+          code: 403,
+          message:
+            "Access requires an eligible paid billing account in a supported region, subject to our terms and policies.",
+          status: "PERMISSION_DENIED",
+        },
+      }),
+      { status: 403 },
+    );
+  const answer = () =>
+    new Response(
+      JSON.stringify({
+        candidates: [{ content: { parts: [{ text: "the prompt" }] } }],
+      }),
+      { status: 200 },
+    );
+  const ask = (
+    fetchFn: unknown,
+    sleep = vi.fn().mockResolvedValue(undefined),
+  ) =>
+    createVertexClient(
+      config,
+      fetchFn as typeof fetch,
+      auth,
+      sleep,
+    ).generateText({
+      model: "gemini-3-flash-preview",
+      parts: [{ text: "hi" }],
+    });
+
+  it("asks again, waiting longer each time, until Vertex answers", async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce(billing403())
+      .mockResolvedValueOnce(billing403())
+      .mockResolvedValueOnce(answer());
+    const sleep = vi.fn().mockResolvedValue(undefined);
+    expect(await ask(fetchFn, sleep)).toBe("the prompt");
+    expect(fetchFn).toHaveBeenCalledTimes(3);
+    expect(sleep.mock.calls.map((call) => call[0])).toEqual([1000, 2000]);
+  });
+
+  it("gives up with the 403 after the last attempt", async () => {
+    const fetchFn = vi.fn().mockImplementation(async () => billing403());
+    await expect(ask(fetchFn)).rejects.toMatchObject({
+      status: 403,
+      retryable: false,
+    });
+    expect(fetchFn).toHaveBeenCalledTimes(BILLING_403_ATTEMPTS);
+  });
+
+  it("does not ask again for any other error", async () => {
+    const other403 = new Response(
+      JSON.stringify({ error: { code: 403, message: "Permission denied" } }),
+      { status: 403 },
+    );
+    const fetchFn = vi.fn().mockResolvedValue(other403);
+    await expect(ask(fetchFn)).rejects.toMatchObject({ status: 403 });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 });

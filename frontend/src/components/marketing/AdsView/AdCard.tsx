@@ -1,15 +1,19 @@
 "use client";
 
-import { Download, Info, MoreHorizontal, RotateCcw, Trash2, Undo2 } from "lucide-react";
+import { Download, Info, MoreHorizontal, RotateCcw, Trash2, Undo2, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cssAspectRatio } from "@/helpers/studio";
 import type { AdCard as AdCardData } from "@/lib/marketing/ads";
 import { Button } from "@/ui/Button";
 import { GenerationLoader } from "@/ui/GenerationLoader";
+import { IconButton } from "@/ui/IconButton";
 import styles from "./main.module.css";
 
 type AdCardProps = {
   card: AdCardData;
+  /** Whether this ad plays with sound. Only one ad at a time does. */
+  soundOn: boolean;
+  onToggleSound: (card: AdCardData) => void;
   onReuse: (card: AdCardData) => void;
   onDelete: (card: AdCardData) => void;
   onRetry: (card: AdCardData) => void;
@@ -18,7 +22,16 @@ type AdCardProps = {
 };
 
 /** One ad tile: a loader while it is made, the video once done, the reason and a retry if it failed. */
-export function AdCard({ card, onReuse, onDelete, onRetry, onDownload, onDetails }: AdCardProps) {
+export function AdCard({
+  card,
+  soundOn,
+  onToggleSound,
+  onReuse,
+  onDelete,
+  onRetry,
+  onDownload,
+  onDetails,
+}: AdCardProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -45,6 +58,11 @@ export function AdCard({ card, onReuse, onDelete, onRetry, onDownload, onDetails
   };
 
   const play = () => void videoRef.current?.play().catch(() => undefined);
+  // Turning sound on starts the ad at once: the click allows it, and the user came to hear it.
+  const toggleSound = () => {
+    onToggleSound(card);
+    if (!soundOn) play();
+  };
   const stop = () => {
     const video = videoRef.current;
     if (!video) return;
@@ -71,7 +89,7 @@ export function AdCard({ card, onReuse, onDelete, onRetry, onDownload, onDetails
             ref={videoRef}
             className={styles.video}
             src={card.videoUrl}
-            muted
+            muted={!soundOn}
             loop
             playsInline
             preload="metadata"
@@ -90,6 +108,18 @@ export function AdCard({ card, onReuse, onDelete, onRetry, onDownload, onDetails
               </Button>
             </div>
           </div>
+        )}
+        {card.status === "done" && card.videoUrl && (
+          <IconButton
+            variant="glass"
+            size="sm"
+            className={styles.sound}
+            label={soundOn ? `Mute ${card.title}` : `Turn on sound for ${card.title}`}
+            pressed={soundOn}
+            onClick={toggleSound}
+          >
+            {soundOn ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />}
+          </IconButton>
         )}
         {card.ad.sample && <span className={styles.badge}>Sample</span>}
         {card.status === "done" && (

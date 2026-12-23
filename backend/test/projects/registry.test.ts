@@ -192,6 +192,18 @@ describe("marketing types", () => {
     ).toThrow(ZodError);
   });
 
+  it("keeps the id of the job writing an ad's prompt, and only a real one", () => {
+    const base = cases[4]!.minimal;
+    const promptJobId = "9b2f3c1e-3d4a-4c85-9d2e-7a1b6c0e8f21";
+    expect(marketingAd.data.parse({ ...base, promptJobId }).promptJobId).toBe(
+      promptJobId,
+    );
+    expect(marketingAd.data.parse(base).promptJobId).toBeUndefined();
+    expect(() =>
+      marketingAd.data.parse({ ...base, promptJobId: "not-a-uuid" }),
+    ).toThrow(ZodError);
+  });
+
   it("rejects an empty hook prompt", () => {
     expect(() => marketingHook.data.parse({ prompt: "" })).toThrow(ZodError);
   });

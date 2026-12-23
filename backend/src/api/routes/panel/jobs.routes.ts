@@ -21,6 +21,8 @@ import { validate } from "../../middlewares/validate.js";
 const createBody = z.strictObject({
   input: z.record(z.string(), z.unknown()),
   projectId: z.string().uuid().optional(),
+  // Days a prompt job keeps its brief and written text. Left out, the server's default applies.
+  retentionDays: z.number().int().min(1).max(365).optional(),
 });
 
 const idempotencyKey = z.string().min(1).max(200);
@@ -67,6 +69,7 @@ export function jobsRoutes(deps: Deps): Router {
           operation,
           input: body.input,
           projectId: body.projectId,
+          retentionDays: body.retentionDays,
         },
         key,
       );

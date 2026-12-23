@@ -70,6 +70,8 @@ export const marketingAd: ProjectTypeDefinition = {
       .optional(),
     referenceUploadIds: z.array(z.string().uuid()).max(4).default([]),
     userPrompt: z.string().max(5000).default(""),
+    // The job writing this ad's prompt, so an ad left half-made can pick it up again.
+    promptJobId: z.string().uuid().optional(),
     model: z.string().max(80),
     duration: z.string().max(10).optional(),
     aspectRatio: z.string().max(10).optional(),

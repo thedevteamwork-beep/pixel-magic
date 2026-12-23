@@ -54,7 +54,7 @@ export const adFormats: readonly AdFormat[] = [
     category: "UGC",
     description: "Driver-seat casual recommendation",
     prompt:
-      "Car vlog UGC video filmed only while the car is safely parked. A single creator (@Image2, when an avatar is supplied) sits in the driver's seat, talks casually to a dashboard-mounted phone camera, and holds @Image1 clearly in frame while giving a relaxed recommendation. Use a believable phone-camera look, natural gestures and skin tones, subtle exterior ambience, and conversational pacing.",
+      "Car vlog UGC video. With no setting selected, film it in a safely parked car. When a setting is selected, keep the same seated confessional grammar inside that setting instead and never add a car to it. A single creator (@Image2, when an avatar is supplied) sits with the camera fixed at arm's length, talks casually to it, and holds @Image1 clearly in frame while giving a relaxed recommendation. Use a believable phone-camera look, natural gestures and skin tones, subtle exterior ambience, and conversational pacing.",
     previewUrl: `${MEDIA_BASE_URL}/assets/_ugc_studio/format/car-vlog.mp4`,
     imageUrl: `${MEDIA_BASE_URL}/assets/_ugc_studio/format/car-vlog.webp`,
     tone: "green",
@@ -74,7 +74,7 @@ export const adFormats: readonly AdFormat[] = [
     category: "UGC",
     description: "Post-workout endorphin energy",
     prompt:
-      "Gym-session UGC video. A single creator (@Image2, when an avatar is supplied) pauses after a workout, takes @Image1 from a nearby gym bag, and shows its main visible surface to the camera without using it or implying an unsupported fitness benefit. Use slight handheld motion, authentic post-workout energy, practical gym lighting, and a confident but natural reaction.",
+      "Gym-session UGC video. With no setting selected, film it in a gym. When a setting is selected, keep the same beat inside that setting instead and never add gym equipment to it. A single creator (@Image2, when an avatar is supplied) pauses mid-activity, takes @Image1 from a bag or surface already present in the setting, and shows its main visible surface to the camera without using it or implying an unsupported fitness benefit. Use slight handheld motion, authentic catching-their-breath energy, the setting's own practical light, and a confident but natural reaction.",
     previewUrl: `${MEDIA_BASE_URL}/assets/_ugc_studio/format/gym-session.mp4`,
     imageUrl: `${MEDIA_BASE_URL}/assets/_ugc_studio/format/gym-session.webp`,
     tone: "yellow",
@@ -94,7 +94,7 @@ export const adFormats: readonly AdFormat[] = [
     category: "UGC",
     description: "Phone-in-mirror static hero beat",
     prompt:
-      "Mirror-selfie video. A single creator (@Image2, when an avatar is supplied) films vertically through a full-length mirror, holding the phone in one hand and @Image1 in the other. They make one small posture change and angle only @Image1's known front surface toward the mirror. Use natural phone-shot framing, available light, and an authentic social-media feel within the selected setting.",
+      "Mirror-selfie video. A single creator (@Image2, when an avatar is supplied) films vertically through a full-length mirror, holding the phone in one hand and @Image1 in the other. They make one small posture change and angle only @Image1's known front surface toward the mirror. If the selected setting has no plausible full-length mirror, keep the same square-on standing framing and posture change without a mirror or a visible phone, and never invent a mirror or a location change. Use natural phone-shot framing, available light, and an authentic social-media feel within the selected setting.",
     previewUrl: `${MEDIA_BASE_URL}/assets/_ugc_studio/format/mirror-selfie.mp4`,
     imageUrl: `${MEDIA_BASE_URL}/assets/_ugc_studio/format/mirror-selfie.webp`,
     tone: "neutral",
@@ -104,7 +104,7 @@ export const adFormats: readonly AdFormat[] = [
     category: "UGC",
     description: "Wearable fashion styling and try-on",
     prompt:
-      "Try-on haul for a wearable fashion product. When product-state rules allow wearing, a single creator (@Image2, when an avatar is supplied) models @Image1 (the exact supplied garment or accessory) in a vertical mirror shot and makes one confident turn. When wearing is prohibited or @Image1 is not wearable, keep the same mirror-shot haul grammar but have the creator hold and present the unchanged @Image1 through one confident body turn and one clean reframing transition; never wear it or invent a second styling. Preserve its color, construction, visible details, and branding without replacing it. Use casual phone-on-tripod framing and upbeat creator energy.",
+      "Try-on haul for a wearable fashion product. When product-state rules allow wearing, a single creator (@Image2, when an avatar is supplied) models @Image1 (the exact supplied garment or accessory) in a vertical mirror shot and makes one confident turn. If the selected setting has no plausible full-length mirror, keep the same head-to-toe framing and confident turn without a mirror or a visible phone, and never invent a mirror or a location change. When wearing is prohibited or @Image1 is not wearable, keep the same mirror-shot haul grammar but have the creator hold and present the unchanged @Image1 through one confident body turn and one clean reframing transition; never wear it or invent a second styling. Preserve its color, construction, visible details, and branding without replacing it. Use casual phone-on-tripod framing and upbeat creator energy.",
     previewUrl: `${MEDIA_BASE_URL}/assets/_ugc_studio/format/try-on-haul.mp4`,
     imageUrl: `${MEDIA_BASE_URL}/assets/_ugc_studio/format/try-on-haul.webp`,
     tone: "beige",
@@ -329,7 +329,7 @@ export const adFormats: readonly AdFormat[] = [
     category: "Commercial",
     description: "Suspenseful mystery box reveals",
     prompt:
-      "Mystery-box reveal video. In a public outdoor setting, a seller/handoff person offers the @Image2 recipient (when an avatar is supplied) a choice between cash and a plain or reference-matched box; the recipient chooses the box, opens the lid/tissue, and reveals @Image1 for a close surprised reaction. Allow the seller or their hands to remain visible only for the choice and handoff, and keep @Image2 as the recipient/reaction identity. Keep @Image1's supplied design, color, label, and state stable after the reveal; if USER INTENT explicitly says the product rises, hovers, lights, or activates, preserve only that visible reveal action. Use handheld street-level framing, brief natural live dialogue offering the choice and reacting, and outdoor ambience. Do not invent claims, product features, or extra cast.",
+      "Mystery-box reveal video. With no setting selected, stage it on a public outdoor street. When a setting is selected, stage the same cash-or-box choice and handoff inside that setting instead, keeping both people and the box, and never add a street to it. A seller/handoff person offers the @Image2 recipient (when an avatar is supplied) a choice between cash and a plain or reference-matched box; the recipient chooses the box, opens the lid/tissue, and reveals @Image1 for a close surprised reaction. Allow the seller or their hands to remain visible only for the choice and handoff, and keep @Image2 as the recipient/reaction identity. Keep @Image1's supplied design, color, label, and state stable after the reveal; if USER INTENT explicitly says the product rises, hovers, lights, or activates, preserve only that visible reveal action. Use handheld eye-level framing, brief natural live dialogue offering the choice and reacting, and the setting's own ambience. Do not invent claims, product features, or extra cast.",
     previewUrl: `${MEDIA_BASE_URL}/assets/__marketing-studio/mystery-box_1__creative-v2.mp4`,
     type: "mystery-box",
   },
@@ -338,7 +338,7 @@ export const adFormats: readonly AdFormat[] = [
     category: "Commercial",
     description: "Repackaging and reboxing reveals",
     prompt:
-      "First-person restocking commercial. From a first-person hands-only point of view, hands place many units of @Image1 into an initially empty fridge, freezer, or shelf, progressing from a few items to neat fully packed rows, with macro cutaways to labels, caps, windows, condensation, and surface detail, then close the storage door or lid. This format intentionally duplicates @Image1; when USER INTENT names colors/flavors/variants, keep them in the same brand/package family and vary only those named colors/labels, otherwise make all units visually identical to @Image1. If @Image2 is supplied, use it only as hands/forearms; no face, speaker, or dialogue. Use steady POV framing, music/foley only, and a satisfying orderly empty-to-full build.",
+      "First-person restocking commercial. From a first-person hands-only point of view, hands place many units of @Image1 into an initially empty fridge, freezer, shelf, cabinet, or display that belongs to the selected setting, progressing from a few items to neat fully packed rows, with macro cutaways to labels, caps, windows, condensation, and surface detail, then close the storage door or lid. This format intentionally duplicates @Image1; when USER INTENT names colors/flavors/variants, keep them in the same brand/package family and vary only those named colors/labels, otherwise make all units visually identical to @Image1. If @Image2 is supplied, use it only as hands/forearms; no face, speaker, or dialogue. Use steady POV framing, music/foley only, and a satisfying orderly empty-to-full build.",
     previewUrl: `${MEDIA_BASE_URL}/assets/__marketing-studio/reboxing_1__creative-v2.mp4`,
     type: "reboxing",
   },
@@ -401,7 +401,7 @@ export const adFormats: readonly AdFormat[] = [
     category: "Commercial",
     description: "Advanced virtual try-on",
     prompt:
-      "Professional cinematic try-on montage. A model (@Image2, when supplied) is already wearing @Image1 as the featured garment or outfit, preserving its color, pattern, logo/label, fit, and construction through all cuts. Use a fashion editorial sequence of motivated architectural, urban, interior, or exterior areas named in USER INTENT rather than compressing to one room: wide establishing walks, macro fabric/zipper/logo/detail shots, profile/back views, pauses, poses, and movement. Music-led, no dialogue; do not invent fit, sizing, performance, material, or styling claims.",
+      "Professional cinematic try-on montage. A model (@Image2, when supplied) is already wearing @Image1 as the featured garment or outfit, preserving its color, pattern, logo/label, fit, and construction through all cuts. Use a fashion editorial sequence that moves between distinct areas of the one selected setting rather than standing in a single spot, and never change location type or cut to a place the setting does not contain: wide establishing walks, macro fabric/zipper/logo/detail shots, profile/back views, pauses, poses, and movement. Music-led, no dialogue; do not invent fit, sizing, performance, material, or styling claims.",
     previewUrl: `${MEDIA_BASE_URL}/assets/__marketing-studio/pro-virtual-try-on_1__creative-v2.mp4`,
     type: "pro-virtual-try-on",
   },
@@ -456,7 +456,7 @@ export const adHooks: readonly PromptPreset[] = [
     tag: "[ mirror smash ]",
     description: "Tap on mirror, reflection comically shatters into VFX glass.",
     prompt:
-      "The existing creator taps a mirror and the reflection safely separates into stylized CGI glass-like tiles, which immediately re-form around one unchanged featured product. Make the effect clearly virtual with no real impact, damage, or sharp debris. Keep the product's known front surface visible and use the selected setting's light.",
+      "The existing creator taps a mirror or other reflective surface that belongs naturally to the selected setting, and the reflection safely separates into stylized CGI glass-like tiles, which immediately re-form around one unchanged featured product. If the setting has no plausible mirror or reflective surface, play the same effect across the air directly in front of the lens instead; never invent a mirror, a second room, or a location change. Make the effect clearly virtual with no real impact, damage, or sharp debris. Keep the product's known front surface visible and use the selected setting's light.",
     previewUrl: `${MEDIA_BASE_URL}/assets/_ugc_studio/hooks/mirror-smash.mp4`,
     imageUrl: `${MEDIA_BASE_URL}/assets/_ugc_studio/hooks/mirror-smash.webp`,
     slug: "hooks__stunt__mirror-smash",
@@ -566,7 +566,7 @@ export const adHooks: readonly PromptPreset[] = [
     tag: "[ page turn ]",
     description: "A journal page-turn transitions to the hero product.",
     prompt:
-      "Use a top-down view of an open journal with blank or purely decorative pages and optional pressed flowers. The existing creator's hand turns the page when an avatar is supplied; otherwise use one anonymous hand. Use that movement as a match-cut transition to the single featured product in a clean hero frame. Do not place the physical product inside the book or generate readable handwriting. Use warm ambience and quiet paper-turn audio.",
+      "Use a top-down view of an open journal with blank or purely decorative pages and optional pressed flowers. The existing creator's hand turns the page when an avatar is supplied; otherwise use one anonymous hand. Use that movement as a match-cut transition to the single featured product in a clean hero frame. If the selected setting has no plausible place for a journal, apply the same top-down page-turn match-cut to a flat object that does belong there, and never invent a second room or a location change. Do not place the physical product inside the book or generate readable handwriting. Use warm ambience and quiet paper-turn audio.",
     previewUrl: `${MEDIA_BASE_URL}/assets/_ugc_studio/hooks/page-turn.mp4`,
     imageUrl: `${MEDIA_BASE_URL}/assets/_ugc_studio/hooks/page-turn.webp`,
     slug: "hooks__subtle__page-turn",
@@ -594,9 +594,9 @@ export const adHooks: readonly PromptPreset[] = [
     slug: "hooks__subtle__slow-reveal",
   },
   {
-    title: "Spicy",
+    title: "Beauty Close-Up",
     category: "Subtle",
-    tag: "[ spicy close-up ]",
+    tag: "[ beauty close-up ]",
     description: "Beauty or fashion close-up pulls back to the product.",
     prompt:
       "For beauty, jewelry, or fashion creative, start with an elegant close-up of the relevant visible styling detail, then pull back into selfie framing as the existing creator brings the featured product clearly into view. For any other product type, begin on a close-up of the product's own visible material detail instead. Avoid sexualized framing, body claims, or invented product use.",
@@ -630,7 +630,7 @@ export const adHooks: readonly PromptPreset[] = [
     title: "Window Look",
     category: "Subtle",
     tag: "[ window look ]",
-    description: "Pensive side profile by a rain-streaked window.",
+    description: "Pensive side profile looking out, then a turn to camera.",
     prompt:
       "Show the existing creator in a pensive side profile looking through a window or transparent boundary that belongs naturally to the selected setting, with the featured product visible in hand or on a nearby safe surface. If the setting has no plausible boundary, keep the side-profile pause while looking across the setting instead. Never invent a second room, sill, unsafe surface, or location change. They exhale and slowly turn toward the camera. Use a restrained camera push, setting-appropriate light, a contemplative mood, and no dialogue in the opening shot.",
     previewUrl: `${MEDIA_BASE_URL}/assets/_ugc_studio/hooks/window-look.mp4`,

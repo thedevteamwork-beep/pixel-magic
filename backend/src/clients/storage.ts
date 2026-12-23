@@ -49,6 +49,8 @@ export interface StorageClient {
     body: Buffer,
     mimeType: string,
   ): Promise<void>;
+  /** Removes the objects; a path that is already gone is not an error. */
+  deleteObjects(bucket: string, paths: string[]): Promise<void>;
   /** Streams sourceUrl into the bucket, overwriting any existing object. */
   copyFromUrl(
     bucket: string,
@@ -191,6 +193,13 @@ export function createSupabaseStorage(
         const { error } = await supabase.storage
           .from(bucket)
           .upload(path, body, { contentType: mimeType, upsert: true });
+        if (error) throw error;
+      }),
+
+    deleteObjects: (bucket, paths) =>
+      wrap("deleteObjects", async () => {
+        if (paths.length === 0) return;
+        const { error } = await supabase.storage.from(bucket).remove(paths);
         if (error) throw error;
       }),
 

@@ -92,6 +92,7 @@ describe("runReconcile", () => {
       requeuedFinalize: 0,
       polled: 0,
       timedOut: 0,
+      jobsScrubbed: 0,
     });
     expect(h.queue.tasks).toHaveLength(0);
   });
@@ -505,6 +506,7 @@ describe("runReconcile", () => {
       requeuedFinalize: 0,
       polled: 0,
       timedOut: 0,
+      jobsScrubbed: 0,
     });
   });
 });
