@@ -1,0 +1,13 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
+# Only the Next.js app in frontend/ is deployed here; backend/ runs on Google Cloud Run.
+# Node comes from frontend/.nvmrc, and npm from frontend/package-lock.json.
+[build]
+  base = "frontend"
+  publish = ".next"
+  # The app loads its media from NEXT_PUBLIC_SITE_URL, which is fixed at build time and
+  # otherwise falls back to localhost. Use this deploy's own address unless one is set.
+  command = "NEXT_PUBLIC_SITE_URL=\"${NEXT_PUBLIC_SITE_URL:-$DEPLOY_PRIME_URL}\" npm run build"
+
+[context.production]
+  command = "NEXT_PUBLIC_SITE_URL=\"${NEXT_PUBLIC_SITE_URL:-$URL}\" npm run build"
