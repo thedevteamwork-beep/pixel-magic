@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { seedance2Generate as seedance2 } from "../../src/models/plugins/seedance2/generate/index.js";
 import { seedance25Generate as seedance25 } from "../../src/models/plugins/seedance25/generate/index.js";
 import { seedance25FlashGenerate as seedance25Flash } from "../../src/models/plugins/seedance25Flash/generate/index.js";
+import { seedance26Generate as seedance26 } from "../../src/models/plugins/seedance26/generate/index.js";
 import { seedance2FastGenerate as seedance2Fast } from "../../src/models/plugins/seedance2Fast/generate/index.js";
 import { seedanceFastGenerate as seedanceFast } from "../../src/models/plugins/seedanceFast/generate/index.js";
 import { seedanceProGenerate as seedancePro } from "../../src/models/plugins/seedancePro/generate/index.js";
@@ -166,6 +167,88 @@ describe("seedance25", () => {
   });
 });
 
+describe("seedance26", () => {
+  it("text-to-video takes the requested shape", async () => {
+    expect(await body(seedance26, { aspect_ratio: "9:16" })).toEqual({
+      model: "dreamina-seedance-2-6-261215",
+      content: [{ type: "text", text: "a city" }],
+      resolution: "720p",
+      ratio: "9:16",
+      duration: 5,
+      generate_audio: true,
+      watermark: false,
+      callback_url: HOOK,
+    });
+  });
+
+  it.each(["720p", "1080p", "4k"])("sends %s as asked", async (resolution) => {
+    expect(await body(seedance26, { resolution })).toMatchObject({
+      resolution,
+    });
+  });
+
+  it("a start frame sets the shape, so the ratio is adaptive", async () => {
+    expect(
+      await body(seedance26, {
+        aspect_ratio: "9:16",
+        image: START,
+        end_image: END,
+      }),
+    ).toMatchObject({
+      content: [
+        { type: "text", text: "a city" },
+        image(START, "first_frame"),
+        image(END, "last_frame"),
+      ],
+      ratio: "adaptive",
+    });
+  });
+
+  it("references keep the requested shape, and carry their videos and audio", async () => {
+    expect(
+      await body(seedance26, {
+        reference_images: REFS,
+        reference_videos: ["https://x/v.mp4"],
+        reference_audio: ["https://x/a.mp3"],
+      }),
+    ).toMatchObject({
+      content: [
+        { type: "text", text: "a city" },
+        image(REFS[0]!, "reference_image"),
+        image(REFS[1]!, "reference_image"),
+        {
+          type: "video_url",
+          video_url: { url: "https://x/v.mp4" },
+          role: "reference_video",
+        },
+        {
+          type: "audio_url",
+          audio_url: { url: "https://x/a.mp3" },
+          role: "reference_audio",
+        },
+      ],
+      ratio: "16:9",
+    });
+  });
+
+  it("offers 720p, 1080p and 4k, and 4 to 30 seconds", () => {
+    const { resolution, duration } = seedance26.schema.input;
+    expect(resolution).toMatchObject({
+      enum: ["720p", "1080p", "4k"],
+      default: "720p",
+    });
+    if (duration?.type !== "string" || !duration.enum) {
+      throw new Error("duration should be a list of seconds");
+    }
+    const seconds = duration.enum;
+    expect([seconds[0], seconds.at(-1), seconds.length]).toEqual([
+      "4",
+      "30",
+      27,
+    ]);
+  });
+});
+
 describe("seedance25Flash", () => {
   it("text-to-video takes the requested shape", async () => {
     const sent = await body(seedance25Flash, { aspect_ratio: "1:1" });
@@ -213,6 +296,7 @@ describe("every Seedance model", () => {
     seedance2Fast,
     seedance25,
     seedance25Flash,
+    seedance26,
   ];
 
   it("follows its task on BytePlus", async () => {

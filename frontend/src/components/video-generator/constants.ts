@@ -18,6 +18,13 @@ export const videoModelPresentation: Record<string, VideoModelPresentation> = {
     description: "Multi-shot storytelling with steady subjects and fluid camera work.",
     speed: 6,
   },
+  seedance26_generate: {
+    maker: "ByteDance",
+    symbol: "❋",
+    tag: "New",
+    description: "Seedance's newest: up to 4K with native sound, from text, images, video or audio.",
+    speed: 7,
+  },
   seedance2_generate: {
     maker: "ByteDance",
     symbol: "❋",

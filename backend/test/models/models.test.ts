@@ -51,6 +51,7 @@ describe("model registry", () => {
       "klingv3",
       "seedance2",
       "seedance25",
+      "seedance26",
       "veo31Fast",
       "hailuo23",
       "wan25",

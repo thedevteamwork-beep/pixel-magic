@@ -2109,6 +2109,158 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
     ],
   },
   // With a reference video BytePlus bills its seconds too: rate x (output seconds + video seconds). 480p costs 2 with or without a video.
+  // Seedance 2.6 (BytePlus). BytePlus bills each second of the output plus each second of an input video at a price per
+  // second that depends on the resolution and on whether the job has an input video (the `video` fact):
+  //   720p $0.1522 with video / $0.2544 without, 1080p $0.3767 / $0.6261, 4k $0.6222 / $1.0110 (USD per second).
+  // Credits are that price / $0.034, rounded up under 5 credits and to the nearest credit from 5 on, as for 2.5:
+  //   720p 4.48 -> 5 / 7.48 -> 7, 1080p 11.08 -> 11 / 18.42 -> 18, 4k 18.30 -> 18 / 29.74 -> 30.
+  // The model's `billing` folds the input video's seconds (at least 4, at most 30) into `duration`.
+  seedance26_generate: {
+    tiers: [
+      {
+        name: "4k With input video",
+        priority: 1,
+        meters: [
+          {
+            metric: "duration",
+            unitSize: 1,
+            rate: 18,
+            round: "ceil",
+          },
+        ],
+        conditions: {
+          all: [
+            {
+              fact: "output_resolution",
+              operator: "equal",
+              value: "4k",
+            },
+            {
+              fact: "video",
+              operator: "equal",
+              value: true,
+            },
+          ],
+        },
+      },
+      {
+        name: "4k No input video",
+        priority: 2,
+        meters: [
+          {
+            metric: "duration",
+            unitSize: 1,
+            rate: 30,
+            round: "ceil",
+          },
+        ],
+        conditions: {
+          all: [
+            {
+              fact: "output_resolution",
+              operator: "equal",
+              value: "4k",
+            },
+            {
+              fact: "video",
+              operator: "equal",
+              value: false,
+            },
+          ],
+        },
+      },
+      {
+        name: "1080p With input video",
+        priority: 3,
+        meters: [
+          {
+            metric: "duration",
+            unitSize: 1,
+            rate: 11,
+            round: "ceil",
+          },
+        ],
+        conditions: {
+          all: [
+            {
+              fact: "output_resolution",
+              operator: "equal",
+              value: "1080p",
+            },
+            {
+              fact: "video",
+              operator: "equal",
+              value: true,
+            },
+          ],
+        },
+      },
+      {
+        name: "1080p No input video",
+        priority: 4,
+        meters: [
+          {
+            metric: "duration",
+            unitSize: 1,
+            rate: 18,
+            round: "ceil",
+          },
+        ],
+        conditions: {
+          all: [
+            {
+              fact: "output_resolution",
+              operator: "equal",
+              value: "1080p",
+            },
+            {
+              fact: "video",
+              operator: "equal",
+              value: false,
+            },
+          ],
+        },
+      },
+      {
+        name: "720p With input video",
+        priority: 5,
+        meters: [
+          {
+            metric: "duration",
+            unitSize: 1,
+            rate: 5,
+            round: "ceil",
+          },
+        ],
+        conditions: {
+          all: [
+            {
+              fact: "output_resolution",
+              operator: "equal",
+              value: "720p",
+            },
+            {
+              fact: "video",
+              operator: "equal",
+              value: true,
+            },
+          ],
+        },
+      },
+      {
+        name: "720p No input video",
+        isDefault: true,
+        meters: [
+          {
+            metric: "duration",
+            unitSize: 1,
+            rate: 7,
+            round: "ceil",
+          },
+        ],
+      },
+    ],
+  },
   seedance25Flash_generate: {
     tiers: [
       {
