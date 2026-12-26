@@ -190,6 +190,15 @@
   background: var(--primary-hover);
 }
 
+.generate[data-locked="true"] {
+  cursor: pointer;
+  filter: saturate(0.72);
+}
+
+.generate[data-locked="true"]:hover {
+  background: var(--primary-hover);
+}
+
 .generate:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;

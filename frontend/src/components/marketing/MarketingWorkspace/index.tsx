@@ -25,11 +25,11 @@ export function MarketingWorkspace({ sample }: { sample: boolean }) {
  * once scrolled away. My ads: the ads, with the composer docked at the bottom.
  */
 function Studio() {
-  const { state, dispatch, retryModels, removeLater, generate } = useMarketing();
+  const { state, dispatch, retryModels, removeLater, retryAd } = useMarketing();
   // Reuse input and Retry fill the composer that is docked on this tab; on a phone it opens so the inputs are seen.
   const composer = useRef<ComposerHandle>(null);
   const openInputs = useCallback(() => composer.current?.openInputs(), []);
-  const myAds = useMyAds(state, dispatch, removeLater, generate, openInputs);
+  const myAds = useMyAds(state, dispatch, removeLater, retryAd, openInputs);
   // The studio opens on My ads when the user has ads, and on Templates when there is nothing to show yet. Until
   // the first ads have loaded it shows the skeleton, so the page never opens on one view and jumps to the other.
   const view: MarketingView = state.viewChosen ? state.view : myAds.count > 0 ? "ads" : "templates";

@@ -28,7 +28,7 @@ import {
 } from "@/lib/marketing/generate";
 import { SAMPLE_RENDER_MS, finishedSampleJob, sampleAdJob, sampleAdaptedPrompt } from "@/lib/marketing/samples";
 import { uploadFromUrl } from "@/lib/media-library/files";
-import type { AdAvatar, AdSettings } from "@/types/marketing";
+import type { AdAvatar, AdSettings, SavedAd } from "@/types/marketing";
 import { ADAPT_DELAY_MS, NOTES_LIMIT, SAMPLE_ADAPT_MS } from "../constants";
 import { sampleId } from "./useAssetActions";
 import type { Action, Notice, State } from "./index";
@@ -119,6 +119,7 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
     adapt: () => undefined,
     generate: () => undefined,
   });
+  type RetryAd = { ad: SavedAd; prompt?: string };
 
   useEffect(() => {
     current.current = state;
@@ -381,7 +382,7 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
    * attempt: the same project, prompt and job key, so it can't make a second ad or charge twice.
    */
   const generate = useCallback(
-    async (reviewed?: string): Promise<void> => {
+    async (reviewed?: string, retryAd?: RetryAd): Promise<void> => {
       if (starting.current) return;
       const s = current.current;
       const model = selectedModelOf(s);
@@ -394,11 +395,14 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
       let attempt: AdAttempt | null = null;
       try {
         const composer = await withUploadedAvatar(s.composer);
-        let next = continueAttempt(attempts.current, adRequest(composer, model, reviewed), newIdempotencyKey);
+        const request = adRequest(composer, model, reviewed);
+        let next = retryAd
+          ? { request, key: newIdempotencyKey(), prompt: retryAd.prompt, ad: retryAd.ad }
+          : continueAttempt(attempts.current, request, newIdempotencyKey);
         attempt = attempts.current = next;
         // The ad is saved before its prompt is written, so leaving the studio or failing here leaves
         // a card in My ads to retry from, rather than a charge for a prompt with nothing to show.
-        const data = adData(composer);
+        const data = retryAd?.ad.data ?? adData(composer);
         let ad = next.ad;
         if (!ad) {
           const project = await createMarketing(api, "marketing-ad", adTitle(composer), data);
@@ -447,12 +451,15 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
     [addSampleAd, dispatch, notify, withUploadedAvatar],
   );
 
+  /** Retries one saved ad with a fresh job key, keeping its project and written prompt. */
+  const retryAd = useCallback((ad: SavedAd, prompt?: string) => generate(undefined, { ad, prompt }), [generate]);
+
   useEffect(() => {
     retries.current = { adapt: adaptNow, generate: (reviewed) => void generate(reviewed) };
   }, [adaptNow, generate]);
 
   return useMemo(
-    () => ({ generate, reviewPrompt, adaptNow, setPrompt, setSettings, restoreTemplateAvatar, runRecreate }),
-    [generate, reviewPrompt, adaptNow, setPrompt, setSettings, restoreTemplateAvatar, runRecreate],
+    () => ({ generate, retryAd, reviewPrompt, adaptNow, setPrompt, setSettings, restoreTemplateAvatar, runRecreate }),
+    [generate, retryAd, reviewPrompt, adaptNow, setPrompt, setSettings, restoreTemplateAvatar, runRecreate],
   );
 }
