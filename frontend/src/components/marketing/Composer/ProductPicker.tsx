@@ -1,7 +1,7 @@
 "use client";
 
 import { Link2, Pencil, Trash2 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import type { AdProduct } from "@/types/marketing";
 import { Button } from "@/ui/Button";
 import { Modal } from "@/ui/Modal";
@@ -41,6 +41,11 @@ function Body({ error, onPick, onLink, onMedia, onEdit }: Omit<ProductPickerProp
   const { state, products, ensureAssets, removeProduct } = useMarketing();
   const [url, setUrl] = useState("");
   const [linkOpen, setLinkOpen] = useState(false);
+
+  // The body mounts with the modal, so My products is asked for when the picker opens, not before. It loads once.
+  useEffect(() => {
+    void ensureAssets().catch(() => undefined);
+  }, [ensureAssets]);
 
   function submit(event: FormEvent) {
     event.preventDefault();

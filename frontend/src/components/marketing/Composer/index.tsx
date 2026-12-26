@@ -1,7 +1,17 @@
 "use client";
 
 import { ChevronDown, PencilLine, SlidersHorizontal } from "lucide-react";
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type Ref,
+} from "react";
 import { promptLimit, referenceVideoModels } from "@/lib/marketing/api";
 import { dockSpace } from "@/lib/marketing/dock";
 import { imageTokenAssignments } from "@/lib/marketing/tokens";
@@ -27,9 +37,15 @@ export { NOTES_ID } from "./PromptBox";
 /** A prompt being written for the Review dialog, and how to cancel it. */
 type Review = { result: Promise<string>; controller: AbortController };
 
+export type ComposerHandle = {
+  /** Brings the ad's inputs forward after they are filled in: on a phone the docked bar opens as a sheet. */
+  openInputs: () => void;
+};
+
 type ComposerProps = {
   /** Pinned to the bottom of the viewport (scrolled away from its place in the hero, or on My ads). */
   docked: boolean;
+  ref?: Ref<ComposerHandle>;
 };
 
 /**
@@ -37,10 +53,9 @@ type ComposerProps = {
  * Generate. One composer: it sits under the hero's headline and docks at the bottom of the screen when scrolled away
  * (compact there; on a phone a slim bar that opens the whole composer as a sheet).
  */
-export function Composer({ docked }: ComposerProps) {
+export function Composer({ docked, ref }: ComposerProps) {
   const {
     state,
-    ensureAssets,
     selectedModel,
     blocker,
     setPrompt,
@@ -99,11 +114,6 @@ export function Composer({ docked }: ComposerProps) {
     restoreTemplate: restoreTemplateAvatar,
   };
 
-  // My products and My avatars load once, when the composer first shows. A failure is shown in the pickers.
-  useEffect(() => {
-    void ensureAssets().catch(() => undefined);
-  }, [ensureAssets]);
-
   // Docked, the page keeps room at its bottom for the composer's real height.
   useEffect(() => {
     const node = card.current;
@@ -139,10 +149,14 @@ export function Composer({ docked }: ComposerProps) {
     setAnnouncement((current) => ({ id: current.id + 1, text: blocker?.text ?? "" }));
   }
 
-  function openSheet() {
+  const openSheet = useCallback(() => {
     setSheet(true);
     requestAnimationFrame(() => document.getElementById(NOTES_ID)?.focus());
-  }
+  }, []);
+
+  // Reuse input and Retry fill the composer from an ad. Docked, it is a slim bar on a phone, so it opens as a sheet:
+  // the restored notes, product and settings are there to see, without leaving My ads.
+  useImperativeHandle(ref, () => ({ openInputs: () => docked && openSheet() }), [docked, openSheet]);
 
   function closeSheet() {
     setSheet(false);

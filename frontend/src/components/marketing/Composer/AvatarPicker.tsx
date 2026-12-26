@@ -58,6 +58,11 @@ function Body({
   const { state, avatars, ensureAssets, removeAvatar } = useMarketing();
   const [tab, setTab] = useState<Tab>("mine");
 
+  // The body mounts with the modal, so My avatars is asked for when the picker opens, not before. It loads once.
+  useEffect(() => {
+    void ensureAssets().catch(() => undefined);
+  }, [ensureAssets]);
+
   return (
     <div className={styles.productBody}>
       <div className={styles.pickTabs} role="tablist" aria-label="Where to choose an avatar from">

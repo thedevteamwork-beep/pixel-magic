@@ -6,11 +6,11 @@ import { downloadFile } from "@/lib/download";
 import { messageForError } from "@/lib/generate/messages";
 import { adCards, adPollIds, isResumable, settingsOfAd, withResuming, type AdCard } from "@/lib/marketing/ads";
 import { adFromView, adJobInput, createAdJob, listMarketing } from "@/lib/marketing/api";
-import { composerFromAd } from "@/lib/marketing/composer";
+import { composerFromAd, type ComposerState } from "@/lib/marketing/composer";
 import { adUploadIds } from "@/lib/marketing/generate";
 import { notifyCreditsChanged } from "@/lib/balance";
 import { pollJob } from "@/lib/generate/pollJob";
-import type { Action, MarketingAd, State } from "../MarketingContext";
+import { useMarketing, type Action, type MarketingAd, type State } from "../MarketingContext";
 
 const POLL_MS = 4000;
 const PROMPT_POLL_MS = 2000;
@@ -22,8 +22,10 @@ export function useMyAds(
   dispatch: Dispatch<Action>,
   removeLater: (id: string, text: string) => void,
   generate: () => Promise<void>,
+  openInputs: () => void,
 ) {
   const { sample, ads, hidden, products, avatars, models, modelsStatus } = state;
+  const { ensureAssets } = useMarketing();
   const [jobs, setJobs] = useState<ReadonlyMap<string, JobView>>(new Map());
   const [loading, setLoading] = useState(!sample);
   const [error, setError] = useState<string | null>(null);
@@ -180,22 +182,34 @@ export function useMyAds(
     return () => clearInterval(timer);
   }, [pollKey]);
 
+  // Putting an ad back in the composer needs the saved products and avatars, for its own product tile and avatar
+  // image. The pickers load them when they open, which may not have happened, so they are asked for first and read
+  // after the wait. The composer is on this tab too, so the user stays with their ads.
+  const saved = useRef({ products, avatars });
+  useEffect(() => {
+    saved.current = { products, avatars };
+  });
+
   const restore = useCallback(
-    (card: AdCard) => {
-      const product = products.find((p) => p.projectId === card.ad.data.productProjectId);
-      const composer = composerFromAd(card.ad, product, avatars);
+    async (card: AdCard, before?: (composer: ComposerState) => void) => {
+      await ensureAssets().catch(() => undefined);
+      const assets = saved.current;
+      const product = assets.products.find((p) => p.projectId === card.ad.data.productProjectId);
+      const composer = composerFromAd(card.ad, product, assets.avatars);
+      before?.(composer);
       dispatch({ type: "composer", composer });
-      dispatch({ type: "view", view: "templates" });
-      return composer;
+      openInputs();
     },
-    [dispatch, products, avatars],
+    [dispatch, ensureAssets, openInputs],
   );
 
   const reuse = useCallback((card: AdCard) => void restore(card), [restore]);
+  // The composer is marked for Generate before it is dispatched, so the effect below sees it on the next render.
   const retry = useCallback(
-    (card: AdCard) => {
-      retryComposer.current = restore(card);
-    },
+    (card: AdCard) =>
+      void restore(card, (composer) => {
+        retryComposer.current = composer;
+      }),
     [restore],
   );
 
