@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch } from "react";
 import { api } from "@/lib/api/client";
-import type { JobView } from "@/lib/api/types";
-import { listProjectJobs } from "@/lib/ai-influencer/projects";
+import type { JobList, JobView } from "@/lib/api/types";
 import { downloadFile } from "@/lib/download";
 import { messageForError } from "@/lib/generate/messages";
 import { adCards, adPollIds, isResumable, settingsOfAd, withResuming, type AdCard } from "@/lib/marketing/ads";
@@ -40,7 +39,7 @@ export function useMyAds(
     };
   }, []);
 
-  /** One page of ads, then each one's latest job in parallel. */
+  /** One page of ads and their jobs. */
   const load = useCallback(
     async (from?: string) => {
       setLoading(true);
@@ -48,13 +47,18 @@ export function useMyAds(
       try {
         const page = await listMarketing(api, "marketing-ad", from);
         const loaded: MarketingAd[] = page.projects.flatMap((v) => adFromView(v) ?? []);
-        const lists = await Promise.all(
-          loaded.map((ad) => listProjectJobs(api, ad.projectId).then((l) => [ad.projectId, l.jobs[0]] as const)),
-        );
+        const jobsPage = await api.get<JobList>("/v1/jobs?projectType=marketing-ad&limit=50");
+        const latestByProject = new Map<string, JobView>();
+        for (const job of jobsPage.jobs) {
+          if (job.projectId && !latestByProject.has(job.projectId)) latestByProject.set(job.projectId, job);
+        }
         if (!alive.current) return;
         setJobs((prev) => {
           const next = new Map(prev);
-          for (const [id, job] of lists) if (job) next.set(id, job);
+          for (const ad of loaded) {
+            const job = latestByProject.get(ad.projectId);
+            if (job) next.set(ad.projectId, job);
+          }
           return next;
         });
         dispatch({ type: "ads-loaded", ads: loaded });
