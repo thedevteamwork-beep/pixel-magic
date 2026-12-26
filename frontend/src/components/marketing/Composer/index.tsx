@@ -15,6 +15,8 @@ import {
 import { promptLimit, referenceVideoModels } from "@/lib/marketing/api";
 import { dockSpace } from "@/lib/marketing/dock";
 import { imageTokenAssignments } from "@/lib/marketing/tokens";
+import { useSignInToContinue } from "@/lib/auth/useAuthDialog";
+import { useSignedIn } from "@/lib/auth/useSignedIn";
 import { useMarketing } from "../MarketingContext";
 import { useAdEstimate } from "../useAdEstimate";
 import { AvatarSlot, type AvatarTarget } from "./AvatarSlot";
@@ -75,6 +77,8 @@ export function Composer({ docked, ref }: ComposerProps) {
     restoreTemplateAvatar,
   } = useMarketing();
   const { composer, models, adapting, starting } = state;
+  const signedIn = useSignedIn();
+  const askToSignIn = useSignInToContinue(signedIn);
   const [review, setReview] = useState<Review | null>(null);
   const [sheet, setSheet] = useState(false);
   const [announcement, setAnnouncement] = useState({ id: 0, text: "" });
@@ -252,11 +256,22 @@ export function Composer({ docked, ref }: ComposerProps) {
               credits={credits}
               blocker={blocker}
               starting={starting}
+              locked={signedIn !== true}
               describedBy={blockerId}
               onGenerate={() => {
                 setSheet(false);
                 void generate();
               }}
+              onSignIn={() =>
+                askToSignIn({
+                  mode: "sign-up",
+                  reason: "Sign in or create an account to generate your ad.",
+                  resume: () => {
+                    setSheet(false);
+                    void generate();
+                  },
+                })
+              }
               onNeedProduct={askForProduct}
             />
           </div>

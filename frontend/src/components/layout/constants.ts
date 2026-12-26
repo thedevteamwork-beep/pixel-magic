@@ -48,8 +48,7 @@ export const signedInLinks: NavLink[] = [
 ];
 
 /**
- * The site footer. Every link opens a real page, a home page section or a studio with that model picked: add Terms,
- * Privacy or social links here once those pages exist.
+ * The site footer. Every link opens a real page, a home page section or a studio with that model picked.
  */
 export const footerContent: {
   tagline: string;
@@ -105,6 +104,10 @@ export const footerContent: {
         { label: "Pricing", href: "/pricing" },
         { label: "My creations", href: "/creations" },
         { label: "Account", href: "/account" },
+        { label: "Terms & Conditions", href: "/terms" },
+        { label: "Privacy Policy", href: "/privacy" },
+        { label: "Refund Policy", href: "/refunds" },
+        { label: "Contact: thedevteam.work@gmail.com", href: "mailto:thedevteam.work@gmail.com" },
       ],
     },
   ],

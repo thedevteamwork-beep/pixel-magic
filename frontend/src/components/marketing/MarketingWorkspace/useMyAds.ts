@@ -10,6 +10,7 @@ import { adUploadIds } from "@/lib/marketing/generate";
 import { notifyCreditsChanged } from "@/lib/balance";
 import { pollJob } from "@/lib/generate/pollJob";
 import { useMarketing, type Action, type MarketingAd, type State } from "../MarketingContext";
+import type { SavedAd } from "@/types/marketing";
 
 const POLL_MS = 4000;
 const PROMPT_POLL_MS = 2000;
@@ -20,7 +21,7 @@ export function useMyAds(
   state: State,
   dispatch: Dispatch<Action>,
   removeLater: (id: string, text: string) => void,
-  generate: () => Promise<void>,
+  retryAd: (ad: SavedAd, prompt?: string) => Promise<void>,
   openInputs: () => void,
 ) {
   const { sample, ads, hidden, products, avatars, models, modelsStatus } = state;
@@ -30,7 +31,7 @@ export function useMyAds(
   const [error, setError] = useState<string | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const alive = useRef(true);
-  const retryComposer = useRef<unknown>(null);
+  const retryComposer = useRef<{ composer: ComposerState; ad: SavedAd; prompt?: string } | null>(null);
 
   useEffect(() => {
     alive.current = true;
@@ -47,7 +48,7 @@ export function useMyAds(
       try {
         const page = await listMarketing(api, "marketing-ad", from);
         const loaded: MarketingAd[] = page.projects.flatMap((v) => adFromView(v) ?? []);
-        const jobsPage = await api.get<JobList>("/v1/jobs?projectType=marketing-ad&limit=50");
+        const jobsPage = await api.get<JobList>("/v1/jobs?projectType=marketing-ad&limit=50&order=desc");
         const latestByProject = new Map<string, JobView>();
         for (const job of jobsPage.jobs) {
           if (job.projectId && !latestByProject.has(job.projectId)) latestByProject.set(job.projectId, job);
@@ -212,7 +213,12 @@ export function useMyAds(
   const retry = useCallback(
     (card: AdCard) =>
       void restore(card, (composer) => {
-        retryComposer.current = composer;
+        const prompt = card.job?.input.prompt;
+        retryComposer.current = {
+          composer,
+          ad: card.ad,
+          ...(typeof prompt === "string" ? { prompt } : {}),
+        };
       }),
     [restore],
   );
@@ -220,10 +226,11 @@ export function useMyAds(
   // Retry: Generate runs once the restored composer is the studio's current one.
   const { composer } = state;
   useEffect(() => {
-    if (!retryComposer.current || retryComposer.current !== composer) return;
+    const pending = retryComposer.current;
+    if (!pending || pending.composer !== composer) return;
     retryComposer.current = null;
-    setTimeout(() => void generate(), 0);
-  }, [composer, generate]);
+    setTimeout(() => void retryAd(pending.ad, pending.prompt), 0);
+  }, [composer, retryAd]);
 
   const remove = useCallback((card: AdCard) => removeLater(card.projectId, "Ad removed."), [removeLater]);
   const download = useCallback(

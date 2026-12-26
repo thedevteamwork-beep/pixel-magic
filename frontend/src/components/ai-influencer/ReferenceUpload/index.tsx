@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ClipboardEvent } from "react";
 import { MediaLibrary } from "@/components/media-library";
 import { useInfluencer } from "../InfluencerContext";
 import { AttachedPhoto } from "./AttachedPhoto";
@@ -26,8 +26,20 @@ export function ReferenceUpload() {
     if (file) setError(attachReference(file) ?? "");
   }
 
+  function paste(event: ClipboardEvent<HTMLDivElement>) {
+    if (busy) return;
+    const image = Array.from(event.clipboardData.items)
+      .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+      .map((item) => item.getAsFile())
+      .find((file): file is File => file !== null);
+    if (!image) return;
+    event.preventDefault();
+    const file = image.name ? image : new File([image], "pasted-photo.png", { type: image.type });
+    setError(attachReference(file) ?? "");
+  }
+
   return (
-    <div>
+    <div onPaste={paste}>
       {state.reference ? (
         <AttachedPhoto photo={state.reference} note={note} disabled={busy} onRemove={removeReference} />
       ) : (
