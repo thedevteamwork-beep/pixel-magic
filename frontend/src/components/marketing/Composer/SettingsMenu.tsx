@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Settings2 } from "lucide-react";
+import { Settings2 } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -15,6 +15,7 @@ import type { FieldSchema, PublicModel } from "@/lib/api/types";
 import type { AdSettings } from "@/types/marketing";
 import { OptionMenu } from "@/ui/OptionMenu";
 import { RatioIcon } from "@/ui/RatioIcon";
+import { DurationMenu } from "./DurationMenu";
 import styles from "./main.module.css";
 
 type SettingsMenuProps = {
@@ -72,7 +73,6 @@ function Choice({ label, options, value, text, icon, onPick }: ChoiceProps) {
  * from the model's own schema. A setting the model doesn't offer isn't shown.
  */
 export function SettingsMenu({ model, settings, onChange }: SettingsMenuProps) {
-  const durations = offered(model.input.duration);
   const ratios = offered(model.input.aspect_ratio);
   return (
     <>
@@ -86,16 +86,7 @@ export function SettingsMenu({ model, settings, onChange }: SettingsMenuProps) {
           onChange={(aspectRatio) => onChange({ aspectRatio })}
         />
       )}
-      {durations.length > 0 && (
-        <OptionMenu
-          label="Duration"
-          icon={<Clock size={15} aria-hidden="true" />}
-          value={settings.duration}
-          options={durations.map((duration) => ({ value: duration, label: `${duration}s` }))}
-          columns={durations.length > GRID_FROM ? 4 : undefined}
-          onChange={(duration) => onChange({ duration })}
-        />
-      )}
+      <DurationMenu model={model} value={settings.duration} onChange={(duration) => onChange({ duration })} />
       <MoreSettings model={model} settings={settings} onChange={onChange} />
     </>
   );
@@ -141,15 +132,23 @@ function MoreSettings({ model, settings, onChange }: SettingsMenuProps) {
       if (!panel.current?.contains(target) && !button.current?.contains(target)) close(false);
     };
     const away = () => close(false);
+    // Only close when the button the panel is anchored to actually moved under it: scrolling the
+    // panel's own content doesn't move it, and neither does a trackpad's trailing momentum scroll
+    // still firing after the gesture that opened this panel already ended.
+    const scrolled = () => {
+      const rect = button.current?.getBoundingClientRect();
+      if (rect && anchor && Math.abs(rect.top - anchor.top) < 1 && Math.abs(rect.left - anchor.left) < 1) return;
+      close(false);
+    };
     document.addEventListener("pointerdown", outside);
     window.addEventListener("resize", away);
-    window.addEventListener("scroll", away, true);
+    window.addEventListener("scroll", scrolled, true);
     return () => {
       document.removeEventListener("pointerdown", outside);
       window.removeEventListener("resize", away);
-      window.removeEventListener("scroll", away, true);
+      window.removeEventListener("scroll", scrolled, true);
     };
-  }, [open, close]);
+  }, [open, close, anchor]);
 
   function onPanelKey(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key !== "Escape") return;

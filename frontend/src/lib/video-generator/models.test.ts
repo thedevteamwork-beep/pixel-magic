@@ -19,8 +19,7 @@ describe("toVideoModel", () => {
     });
     expect(seedance.durations).toHaveLength(27);
     expect(seedance.durations[0]).toBe(4);
-    expect(seedance.durationMarks).toEqual([4, 11, 17, 24, 30]);
-    expect(kling21).toMatchObject({ resolutions: [], audio: false, durations: [5, 10], durationMarks: undefined });
+    expect(kling21).toMatchObject({ resolutions: [], audio: false, durations: [5, 10] });
   });
 
   it("orders resolutions by size, 4K last", () => {

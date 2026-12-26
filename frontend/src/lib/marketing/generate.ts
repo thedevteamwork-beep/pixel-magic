@@ -1,7 +1,7 @@
 import { mediaPath } from "@/constants/media";
 import { ApiError } from "@/lib/api/client";
 import type { PublicModel } from "@/lib/api/types";
-import { isSessionEnded, messageForError, OUT_OF_CREDITS_MESSAGE } from "@/lib/generate/messages";
+import { isOutOfCredits, isSessionEnded, messageForError, OUT_OF_CREDITS_MESSAGE } from "@/lib/generate/messages";
 import { JobFailedError } from "@/lib/generate/pollJob";
 import type { AdAsset, MarketingAdData, SavedAd } from "@/types/marketing";
 import { promptLimit, type AdaptPromptBody, type WritePromptBody } from "./api";
@@ -90,8 +90,7 @@ export function adErrorMessage(error: unknown, fallback = START_FAILED): { text:
   if (error instanceof JobFailedError) return { text: PROMPT_FAILED, retry: true };
   if (!(error instanceof ApiError)) return { text: fallback, retry: true };
   if (isSessionEnded(error)) return { text: messageForError(error), retry: false };
-  if (error.status === 402 || error.code === "INSUFFICIENT_CREDITS")
-    return { text: OUT_OF_CREDITS_MESSAGE, retry: false };
+  if (isOutOfCredits(error)) return { text: OUT_OF_CREDITS_MESSAGE, retry: false };
   if (error.code === "TOO_MANY_ACTIVE_JOBS") return { text: messageForError(error), retry: false };
   if (error.status === 429) return { text: RATE_LIMITED, retry: false };
   if (error.status === 503) return { text: UNAVAILABLE, retry: false };

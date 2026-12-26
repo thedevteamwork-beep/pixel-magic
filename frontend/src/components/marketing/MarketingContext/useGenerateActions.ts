@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, type Dispatch } from "react";
-import { api, ApiError, newIdempotencyKey } from "@/lib/api/client";
+import { api, newIdempotencyKey } from "@/lib/api/client";
 import type { PublicModel } from "@/lib/api/types";
 import { notifyCreditsChanged } from "@/lib/balance";
+import { useOutOfCreditsAlert } from "@/lib/billing/useOutOfCreditsAlert";
+import { isOutOfCredits } from "@/lib/generate/messages";
 import {
   adaptAdPrompt,
   adJobInput,
@@ -76,9 +78,6 @@ class AvatarUploadError extends Error {
   }
 }
 
-const isOutOfCredits = (error: unknown) =>
-  error instanceof ApiError && (error.status === 402 || error.code === "INSUFFICIENT_CREDITS");
-
 function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -105,6 +104,7 @@ export function blockerOf(state: State): Blocker | null {
  * Generate. All are stable; they read the latest state from a ref.
  */
 export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
+  const alertOutOfCredits = useOutOfCreditsAlert();
   const current = useRef(state);
   const adapt = useRef<Adapt>({ timer: null, call: null, latest: createLatest(), last: null });
   const starting = useRef(false);
@@ -437,6 +437,7 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
         // The project stays: My ads shows it as an ad that didn't start, until a Retry starts its job.
         if (attempt?.ad) dispatch({ type: "ad-added", ad: attempt.ad });
         if (isOutOfCredits(error)) notifyCreditsChanged();
+        alertOutOfCredits(error);
         const { text, retry } = adErrorMessage(error);
         notify(text, retry ? { label: "Retry", run: () => retries.current.generate(reviewed) } : undefined);
       } finally {
@@ -444,7 +445,7 @@ export function useGenerateActions(dispatch: Dispatch<Action>, state: State) {
         dispatch({ type: "starting", busy: false });
       }
     },
-    [addSampleAd, dispatch, notify, withUploadedAvatar],
+    [addSampleAd, alertOutOfCredits, dispatch, notify, withUploadedAvatar],
   );
 
   useEffect(() => {

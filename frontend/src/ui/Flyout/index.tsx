@@ -36,6 +36,7 @@ export function Flyout({
   const id = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const anchorRect = useRef<DOMRect | null>(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -46,6 +47,7 @@ export function Flyout({
       const anchor = triggerRef.current;
       if (toggle.newState !== "open" || !anchor || !panel) return;
       const rect = anchor.getBoundingClientRect();
+      anchorRect.current = rect;
       const viewportWidth = window.innerWidth;
       const viewportHeight = window.innerHeight;
       const panelWidth = Math.min(width === "trigger" ? rect.width : width, viewportWidth - EDGE * 2);
@@ -98,11 +100,16 @@ export function Flyout({
     };
   }, [placement, width]);
 
-  // A fixed panel would drift from its trigger, so close it when the page moves.
+  // A fixed panel would drift from its trigger, so close it when the page moves. Scrolling the
+  // panel's own content doesn't move the trigger, and neither does a trackpad's trailing momentum
+  // scroll still firing after the gesture that opened this panel already ended, so only close when
+  // the trigger actually moved.
   useEffect(() => {
     if (!open) return;
-    const close = (event: Event) => {
-      if (event.type === "scroll" && event.target instanceof Node && panelRef.current?.contains(event.target)) return;
+    const close = () => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      const prev = anchorRect.current;
+      if (rect && prev && Math.abs(rect.top - prev.top) < 1 && Math.abs(rect.left - prev.left) < 1) return;
       panelRef.current?.hidePopover();
     };
     window.addEventListener("resize", close);

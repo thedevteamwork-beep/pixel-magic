@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 // The site's own address: media is loaded from `${site}/media` (see src/constants/media.ts).
 const site = new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000");
 
+// Supabase Storage, where user uploads and generated results are served from.
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL) : undefined;
+
 const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
@@ -32,6 +35,16 @@ const nextConfig: NextConfig = {
         port: site.port,
         pathname: "/media/**",
       },
+      ...(supabaseUrl
+        ? [
+            {
+              protocol: supabaseUrl.protocol === "https:" ? ("https" as const) : ("http" as const),
+              hostname: supabaseUrl.hostname,
+              port: supabaseUrl.port,
+              pathname: "/storage/v1/object/**",
+            },
+          ]
+        : []),
     ],
   },
   turbopack: {

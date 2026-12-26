@@ -86,10 +86,12 @@ export function OptionMenu<T extends string>({
       if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) close(false);
     };
     const away = () => close(false);
-    // A long menu scrolls on its own; only a scroll outside it moves the chip away.
-    const scrolled = (event: Event) => {
-      const target = event.target;
-      if (target instanceof Node && menuRef.current?.contains(target)) return;
+    // Only close when the button the menu is anchored to actually moved under it: scrolling the
+    // menu's own option list doesn't move it, and neither does a trackpad's trailing momentum
+    // scroll still firing after the gesture that opened this menu already ended.
+    const scrolled = () => {
+      const rect = buttonRef.current?.getBoundingClientRect();
+      if (rect && anchor && Math.abs(rect.top - anchor.top) < 1 && Math.abs(rect.left - anchor.left) < 1) return;
       close(false);
     };
     document.addEventListener("pointerdown", outside);
@@ -100,7 +102,7 @@ export function OptionMenu<T extends string>({
       window.removeEventListener("resize", away);
       window.removeEventListener("scroll", scrolled, true);
     };
-  }, [open, close]);
+  }, [open, close, anchor]);
 
   function onMenuKey(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Escape" || event.key === "Tab") {
@@ -162,6 +164,9 @@ export function OptionMenu<T extends string>({
             className={cn(
               "fixed z-50 max-h-[min(560px,70dvh)] overflow-y-auto rounded-[var(--radius-card)] border border-border-strong bg-surface-raised p-1.5",
               "shadow-[0_18px_50px_color-mix(in_srgb,var(--shadow-color)_45%,transparent)]",
+              // A visible scroll hint: macOS hides the native scrollbar until a scroll happens, so a long list
+              // looks like it ends at the last visible option.
+              "[scrollbar-width:thin] [scrollbar-color:var(--border-strong)_transparent]",
             )}
           >
             <p className="m-0 px-2.5 pt-1.5 pb-2 text-[length:var(--fs-2xs)] font-semibold tracking-[0.14em] text-muted uppercase">

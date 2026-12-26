@@ -117,8 +117,6 @@ export type VideoModel = {
   modes: readonly VideoMode[];
   /** Every selectable length, in seconds, ascending. */
   durations: readonly number[];
-  /** Labels under the duration slider when there are many stops. */
-  durationMarks?: readonly number[];
   resolutions: readonly VideoResolution[];
   aspectRatios: readonly string[];
   /** Image to video can also land on an end frame. */

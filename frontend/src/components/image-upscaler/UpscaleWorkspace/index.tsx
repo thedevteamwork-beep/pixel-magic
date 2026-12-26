@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { ApiError } from "@/lib/api/client";
 import { downloadFile } from "@/lib/download";
-import { isSessionEnded, messageForError } from "@/lib/generate/messages";
+import { isOutOfCredits, isSessionEnded, messageForError } from "@/lib/generate/messages";
 import { handoffPaths, sendImage, type HandoffTarget } from "@/lib/handoff/image";
 import { useIncomingImage } from "@/lib/handoff/useIncomingImage";
 import { defaultValues, formatScale, formatSize, jobValues, outputSize, scaleOf } from "@/lib/image-upscaler/models";
 import type { ImageSize, UpscaleValue, UpscaleValues } from "@/lib/image-upscaler/types";
 import { useSignInToContinue } from "@/lib/auth/useAuthDialog";
 import { useSignedIn } from "@/lib/auth/useSignedIn";
+import { useOutOfCreditsAlert } from "@/lib/billing/useOutOfCreditsAlert";
 import { upscaleNextSteps } from "../constants";
 import { UpscaleCompare } from "./UpscaleCompare";
 import { UpscaleResultBar } from "./UpscaleResultBar";
@@ -27,7 +28,7 @@ const EXTENSIONS: Record<string, string> = { "image/png": "png", "image/jpeg": "
 function errorMessage(error: unknown): string {
   if (error instanceof UpscaleStillRunningError)
     return "This is taking longer than usual. It will finish in the background; try again in a few minutes.";
-  if (error instanceof ApiError && error.code === "INSUFFICIENT_CREDITS")
+  if (isOutOfCredits(error))
     return "You don’t have enough credits for this upscale. Add credits on the Pricing page, or pick a smaller scale.";
   if (error instanceof Error && !(error instanceof ApiError) && error.name !== "JobFailedError") return error.message;
   return messageForError(error);
@@ -42,8 +43,12 @@ export function UpscaleWorkspace({ sample = false }: { sample?: boolean }) {
   const signedIn = useSignedIn();
   // Signing in happens in a dialog over the studio, so the image stays.
   const askToSignIn = useSignInToContinue(signedIn);
+  const alertOutOfCredits = useOutOfCreditsAlert();
   const { models, error: modelsError, retry: retryModels } = useUpscaleModels();
   const { source, result, stage, error, setError, loadFile, upscale, cancel, reset } = useUpscale(models, sample);
+  useEffect(() => {
+    if (error) alertOutOfCredits(error);
+  }, [error, alertOutOfCredits]);
   const [modelKey, setModelKey] = useState<string | null>(null);
   const [edits, setEdits] = useState<Record<string, UpscaleValues>>({});
   const [resultSize, setResultSize] = useState<{ url: string; size: ImageSize } | null>(null);

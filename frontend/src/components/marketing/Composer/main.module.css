@@ -96,21 +96,37 @@
 }
 
 /* The chips under the notes: one row that scrolls sideways (with a fade at the edge) rather than wrapping. The padding
-   leaves room for focus rings, which the scroll would otherwise clip. */
+   leaves room for focus rings, which the scroll would otherwise clip. The fade is a non-interactive overlay (not a
+   mask-image on .toolbar itself): a mask, like a transform or filter, would make .toolbar a containing block for its
+   model/duration/aspect-ratio menus (all position: fixed), clipping them to its own one-row height once it overflows. */
+.toolbarWrap {
+  position: relative;
+  margin: auto -3px -3px;
+}
+
 .toolbar {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   gap: 8px;
-  margin: auto -3px -3px;
   padding: 3px;
   overflow-x: auto;
   scrollbar-width: none;
 }
 
-.toolbar[data-overflow="true"] {
+.toolbarWrap[data-overflow="true"] .toolbar {
   padding-right: 32px;
-  mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+}
+
+.toolbarWrap[data-overflow="true"]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 32px;
+  background: linear-gradient(90deg, transparent, var(--surface-raised));
+  pointer-events: none;
 }
 
 /* Review prompt as a chip, in place of the footer, while docked. */

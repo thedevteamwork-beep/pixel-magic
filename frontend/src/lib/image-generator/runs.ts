@@ -1,5 +1,5 @@
 import { ApiError } from "@/lib/api/client";
-import { messageForError } from "@/lib/generate/messages";
+import { isOutOfCredits, messageForError } from "@/lib/generate/messages";
 import type { ImageRun } from "@/types/image-generator";
 
 /** A run still worth a card: not finished, finished but not yet seen, or on the canvas now. */
@@ -35,7 +35,7 @@ export function runningCount(runs: readonly ImageRun[]): number {
 
 /** Plain words for why a generation didn't come through, with what to do about it. */
 export function generationError(error: unknown): string {
-  if (error instanceof ApiError && error.code === "INSUFFICIENT_CREDITS") {
+  if (isOutOfCredits(error)) {
     return "You don’t have enough credits for this. Add credits on the Pricing page, or create fewer images.";
   }
   if (error instanceof ApiError && error.code === "TOO_MANY_ACTIVE_JOBS") {

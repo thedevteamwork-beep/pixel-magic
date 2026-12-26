@@ -2,7 +2,7 @@
 
 import { Check, ChevronDown, Plus, X } from "lucide-react";
 import type { VideoShot } from "@/types/video-generator";
-import { Flyout } from "../Flyout";
+import { Flyout } from "@/ui/Flyout";
 import styles from "./main.module.css";
 
 type ShotTabsProps = {
@@ -16,7 +16,16 @@ type ShotTabsProps = {
   onDurationChange: (index: number, duration: number) => void;
 };
 
-export function ShotTabs({ shots, activeIndex, canAdd, durations, onSelect, onAdd, onRemove, onDurationChange }: ShotTabsProps) {
+export function ShotTabs({
+  shots,
+  activeIndex,
+  canAdd,
+  durations,
+  onSelect,
+  onAdd,
+  onRemove,
+  onDurationChange,
+}: ShotTabsProps) {
   return (
     <div className={styles.tabs} role="tablist" aria-label="Video shots">
       {shots.map((shot, index) => (
@@ -56,8 +65,7 @@ export function ShotTabs({ shots, activeIndex, canAdd, durations, onSelect, onAd
                     close();
                   }}
                 >
-                  {d}s
-                  {d === shot.duration && <Check size={13} aria-hidden="true" />}
+                  {d}s{d === shot.duration && <Check size={13} aria-hidden="true" />}
                 </button>
               ))
             }

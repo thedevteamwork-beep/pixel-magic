@@ -80,19 +80,24 @@ export function ModelPicker({ models, value, onChange, disabled = false, compact
       const target = event.target as Node;
       if (!menuRef.current?.contains(target) && !buttonRef.current?.contains(target)) close(false);
     };
-    const away = (event: Event) => {
-      if (event.target instanceof Node && menuRef.current?.contains(event.target)) return;
+    const away = () => close(false);
+    // Only close when the button the menu is anchored to actually moved under it: scrolling the
+    // menu's own list doesn't move it, and neither does a trackpad's trailing momentum scroll
+    // still firing after the gesture that opened this menu already ended.
+    const scrolled = () => {
+      const rect = buttonRef.current?.getBoundingClientRect();
+      if (rect && anchor && Math.abs(rect.top - anchor.top) < 1 && Math.abs(rect.left - anchor.left) < 1) return;
       close(false);
     };
     document.addEventListener("pointerdown", outside);
     window.addEventListener("resize", away);
-    window.addEventListener("scroll", away, true);
+    window.addEventListener("scroll", scrolled, true);
     return () => {
       document.removeEventListener("pointerdown", outside);
       window.removeEventListener("resize", away);
-      window.removeEventListener("scroll", away, true);
+      window.removeEventListener("scroll", scrolled, true);
     };
-  }, [open, close]);
+  }, [open, close, anchor]);
 
   function onMenuKey(event: KeyboardEvent<HTMLDivElement>) {
     if (event.key === "Escape") {
@@ -144,7 +149,7 @@ export function ModelPicker({ models, value, onChange, disabled = false, compact
           onKeyDown={onMenuKey}
         >
           <label className={styles.modelSearch}>
-            <Search size={15}aria-hidden="true" />
+            <Search size={15} aria-hidden="true" />
             <input
               ref={searchRef}
               type="search"
@@ -163,7 +168,7 @@ export function ModelPicker({ models, value, onChange, disabled = false, compact
           <div className={styles.modelList} role="listbox" aria-label="Image models">
             {filtered.length > 0 && (
               <p className={styles.modelHeading}>
-                <Sparkles size={12}aria-hidden="true" />
+                <Sparkles size={12} aria-hidden="true" />
                 {query ? "Results" : "Featured models"}
               </p>
             )}

@@ -15,11 +15,12 @@ import {
   Search,
   Sparkles,
 } from "lucide-react";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { videoCounts } from "@/components/video-generator/constants";
 import { durationLabel, ratioValue, resolutionLabel } from "@/lib/video-generator/settings";
+import { DurationSlider } from "@/ui/DurationSlider";
+import { Flyout } from "@/ui/Flyout";
 import type { VideoModel } from "@/types/video-generator";
-import { Flyout } from "../Flyout";
 import styles from "./main.module.css";
 
 /** What a model takes besides the prompt, so people can pick by their inputs. */
@@ -201,10 +202,6 @@ export function DurationTile({
   onChange: (value: number) => void;
   lockedTo?: number;
 }) {
-  const stops = model.durations;
-  const marks = stops.length <= 8 ? stops : (model.durationMarks ?? [stops[0], stops.at(-1)!]);
-  const index = Math.max(0, stops.indexOf(value));
-  const position = (stop: number) => (stops.length > 1 ? stops.indexOf(stop) / (stops.length - 1) : 0);
   if (lockedTo !== undefined) {
     return (
       <div className={styles.tile} data-locked="true" title="Motion control follows the length of your clip">
@@ -234,54 +231,12 @@ export function DurationTile({
       }
     >
       {() => (
-        <div className={styles.durationPanel}>
-          <div className={styles.durationHead}>
-            <p className={styles.durationLabel}>Total duration</p>
-            <p className={styles.durationValue} aria-hidden="true">
-              {value}s
-            </p>
-          </div>
-          <div className={styles.track} style={{ "--p": position(value) } as CSSProperties}>
-            <span className={styles.trackFill} aria-hidden="true" />
-            {marks.map((mark) => (
-              <span
-                key={mark}
-                className={styles.trackDot}
-                style={{ "--p": position(mark) } as CSSProperties}
-                data-past={mark <= value}
-                aria-hidden="true"
-              />
-            ))}
-            <span className={styles.trackThumb} aria-hidden="true" />
-            <input
-              type="range"
-              min={0}
-              max={stops.length - 1}
-              step={1}
-              value={index}
-              aria-label="Total duration"
-              aria-valuetext={`${value} seconds`}
-              data-autofocus
-              onChange={(event) => onChange(stops[Number(event.target.value)])}
-            />
-          </div>
-          <div className={styles.trackLabels} aria-hidden="true">
-            {marks.map((mark) => (
-              <button
-                type="button"
-                tabIndex={-1}
-                key={mark}
-                style={{ left: `${position(mark) * 100}%` }}
-                onClick={() => onChange(mark)}
-              >
-                {mark}
-              </button>
-            ))}
-          </div>
-          <p className={styles.durationHint}>
-            {model.name} renders {durationLabel(model)} clips. Longer clips cost more.
-          </p>
-        </div>
+        <DurationSlider
+          durations={model.durations}
+          value={value}
+          onChange={onChange}
+          hint={`${model.name} renders ${durationLabel(model)} clips. Longer clips cost more.`}
+        />
       )}
     </Flyout>
   );

@@ -5,6 +5,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { LandingProvider } from "@/components/landing/LandingProvider";
 import { SiteChrome } from "@/components/layout/SiteChrome";
+import { OutOfCreditsProvider } from "@/components/pricing/OutOfCreditsDialog";
 import "./globals.css";
 
 const inter = Inter({
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       className={`${inter.variable} ${spaceGrotesk.variable} ${instrumentSerif.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col font-sans">
         <LandingProvider>
@@ -48,9 +50,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             Skip to content
           </a>
           <AuthDialogProvider>
-            <SiteChrome header={<Header />} footer={<Footer />}>
-              {children}
-            </SiteChrome>
+            <OutOfCreditsProvider>
+              <SiteChrome header={<Header />} footer={<Footer />}>
+                {children}
+              </SiteChrome>
+            </OutOfCreditsProvider>
           </AuthDialogProvider>
         </LandingProvider>
       </body>

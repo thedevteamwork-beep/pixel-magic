@@ -2,12 +2,10 @@
 
 import {
   ArrowDownToLine,
-  Camera,
   ChevronLeft,
   ChevronRight,
   Copy,
   Heart,
-  Keyboard,
   Maximize,
   MonitorUp,
   Pause,
@@ -22,9 +20,8 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { Modal } from "@/ui/Modal";
-import { captureVideoFrame } from "@/lib/video-generator/frames";
 import { canRenderIn1080p, downloadName, formatTimecode, modeName, ratioValue } from "@/lib/video-generator/settings";
-import type { FrameImage, VideoModel, VideoResult } from "@/types/video-generator";
+import type { VideoModel, VideoResult } from "@/types/video-generator";
 import styles from "./main.module.css";
 
 const FRAME = 1 / 24;
@@ -40,10 +37,8 @@ type VideoViewerProps = {
   onFavorite: (id: string) => void;
   onReuse: (item: VideoResult) => void;
   onUpscale: (item: VideoResult) => void;
-  onAnimateFrame: (frame: FrameImage) => void;
   onDelete: (id: string) => void;
   onCopy: (text: string, label: string) => void;
-  onError: (message: string) => void;
 };
 
 export function VideoViewer(props: VideoViewerProps) {
@@ -72,10 +67,8 @@ function Player({
   onFavorite,
   onReuse,
   onUpscale,
-  onAnimateFrame,
   onDelete,
   onCopy,
-  onError,
   onClose,
 }: VideoViewerProps & { item: VideoResult; index: number }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -86,8 +79,6 @@ function Player({
   const [muted, setMuted] = useState(true);
   const [loop, setLoop] = useState(true);
   const [rate, setRate] = useState<(typeof rates)[number]>(1);
-  const [capturing, setCapturing] = useState(false);
-  const [shortcuts, setShortcuts] = useState(false);
   const model = models.find((entry) => entry.id === item.model);
   const previous = items[index - 1];
   const next = items[index + 1];
@@ -124,21 +115,6 @@ function Player({
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     else element.requestFullscreen?.().catch(() => {});
   }
-  async function animateFromFrame() {
-    const element = video.current;
-    if (!element || capturing) return;
-    element.pause();
-    setCapturing(true);
-    try {
-      const frame = await captureVideoFrame(element, `Frame at ${formatTimecode(element.currentTime)}`);
-      onAnimateFrame(frame);
-    } catch (error) {
-      onError(error instanceof Error ? error.message : "That frame couldn’t be captured.");
-    } finally {
-      setCapturing(false);
-    }
-  }
-
   function keys(event: KeyboardEvent<HTMLDivElement>) {
     const target = event.target as HTMLElement;
     if (target.closest("input, textarea, select") || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -304,12 +280,6 @@ function Player({
           </button>
         </div>
 
-        <button type="button" className={styles.primary} onClick={animateFromFrame} disabled={capturing}>
-          <Camera size={15} aria-hidden="true" />
-          {capturing ? "Capturing…" : `Animate from ${time > 0.05 ? formatTimecode(time) : "this frame"}`}
-        </button>
-        <p className={styles.hint}>Pause on any moment, then use it as the start frame of your next shot.</p>
-
         <div className={styles.block}>
           <div className={styles.blockHead}>
             <h3>Prompt</h3>
@@ -384,54 +354,6 @@ function Player({
             Delete
           </button>
         </div>
-
-        <button
-          type="button"
-          className={styles.shortcutToggle}
-          aria-expanded={shortcuts}
-          onClick={() => setShortcuts((value) => !value)}
-        >
-          <Keyboard size={13} aria-hidden="true" />
-          Keyboard shortcuts
-        </button>
-        {shortcuts && (
-          <dl className={styles.shortcuts}>
-            <div>
-              <dt>
-                <kbd>Space</kbd> <kbd>K</kbd>
-              </dt>
-              <dd>Play / pause</dd>
-            </div>
-            <div>
-              <dt>
-                <kbd>←</kbd> <kbd>→</kbd>
-              </dt>
-              <dd>Back / forward 1s</dd>
-            </div>
-            <div>
-              <dt>
-                <kbd>,</kbd> <kbd>.</kbd>
-              </dt>
-              <dd>Step one frame</dd>
-            </div>
-            <div>
-              <dt>
-                <kbd>[</kbd> <kbd>]</kbd>
-              </dt>
-              <dd>Previous / next video</dd>
-            </div>
-            <div>
-              <dt>
-                <kbd>M</kbd> <kbd>F</kbd>
-              </dt>
-              <dd>Mute · full screen</dd>
-            </div>
-          </dl>
-        )}
-        <p className={styles.note}>
-          This is a pre-existing sample clip shown with your prompt and settings. It is not AI generated and no credits
-          were used.
-        </p>
       </aside>
     </div>
   );

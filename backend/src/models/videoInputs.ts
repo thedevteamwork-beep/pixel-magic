@@ -137,7 +137,7 @@ export function referenceVideosField(
 ): UploadFieldSchema {
   return {
     type: "video",
-    description: `Clips to keep a person, motion or style from: up to ${maxItems}, MP4 or MOV. Refer to them in the prompt as ${mention}1, ${mention}2…`,
+    description: `Clips to keep a person, motion or style from. Refer to them in the prompt as ${mention}1, ${mention}2…`,
     required: false,
     maxItems,
     supportedContentTypes: [...CLIP_TYPES],
@@ -149,7 +149,7 @@ export function referenceVideosField(
 export function referenceAudioField(
   maxItems: number,
   limits: UploadLimits,
-  description = `Sound to use in the video, such as a voice or music: up to ${maxItems}, MP3 or WAV. Refer to them in the prompt as @Audio1, @Audio2…`,
+  description = "Sound to use in the video, such as a voice or music. Refer to them in the prompt as @Audio1, @Audio2…",
 ): UploadFieldSchema {
   return {
     type: "audio",

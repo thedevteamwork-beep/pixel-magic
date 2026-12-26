@@ -216,37 +216,33 @@ export function Composer({ docked, ref }: ComposerProps) {
                 </button>
               </p>
             )}
-            <div
-              ref={toolbar}
-              className={styles.toolbar}
-              data-overflow={overflowing}
-              role="group"
-              aria-label="Ad settings"
-            >
-              <AddReference />
-              <PresetPicker kind="format" />
-              <PresetPicker kind="hook" />
-              <PresetPicker kind="setting" />
-              <ModelMenu
-                models={videoModels}
-                value={composer.settings.modelKey}
-                onChange={(modelKey) => setSettings({ modelKey })}
-              />
-              {selectedModel && (
-                <SettingsMenu model={selectedModel} settings={composer.settings} onChange={setSettings} />
-              )}
-              <span className={styles.reviewChip} title={blocker?.text ?? "Review prompt"}>
-                <button
-                  type="button"
-                  className={styles.iconChip}
-                  disabled={Boolean(blocker) || starting}
-                  aria-label="Review prompt"
-                  aria-describedby={blocker ? blockerId : undefined}
-                  onClick={startReview}
-                >
-                  <PencilLine size={16} aria-hidden="true" />
-                </button>
-              </span>
+            <div className={styles.toolbarWrap} data-overflow={overflowing}>
+              <div ref={toolbar} className={styles.toolbar} role="group" aria-label="Ad settings">
+                <AddReference />
+                <PresetPicker kind="format" />
+                <PresetPicker kind="hook" />
+                <PresetPicker kind="setting" />
+                <ModelMenu
+                  models={videoModels}
+                  value={composer.settings.modelKey}
+                  onChange={(modelKey) => setSettings({ modelKey })}
+                />
+                {selectedModel && (
+                  <SettingsMenu model={selectedModel} settings={composer.settings} onChange={setSettings} />
+                )}
+                <span className={styles.reviewChip} title={blocker?.text ?? "Review prompt"}>
+                  <button
+                    type="button"
+                    className={styles.iconChip}
+                    disabled={Boolean(blocker) || starting}
+                    aria-label="Review prompt"
+                    aria-describedby={blocker ? blockerId : undefined}
+                    onClick={startReview}
+                  >
+                    <PencilLine size={16} aria-hidden="true" />
+                  </button>
+                </span>
+              </div>
             </div>
           </div>
           <div className={styles.side}>

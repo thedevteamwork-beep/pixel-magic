@@ -71,6 +71,7 @@ import { useSignedIn } from "@/lib/auth/useSignedIn";
 import type { JobList, JobView, ProjectView, PublicModel } from "@/lib/api/types";
 import { notifyCreditsChanged } from "@/lib/balance";
 import { imageFieldName } from "@/lib/generate/formFromSchema";
+import { useOutOfCreditsAlert } from "@/lib/billing/useOutOfCreditsAlert";
 import { messageForError } from "@/lib/generate/messages";
 import { pollJob } from "@/lib/generate/pollJob";
 import { trimContent, validateFields, type FieldErrors, type FieldRules } from "@/lib/validation/validators";
@@ -365,6 +366,7 @@ export function InfluencerProvider({
   const signedIn = useSignedIn();
   // Signing in happens in a dialog over the page, so everything chosen stays.
   const askToSignIn = useSignInToContinue(signedIn);
+  const alertOutOfCredits = useOutOfCreditsAlert();
   /** The latest generate(), to carry on with once signed in. */
   const generateAgain = useRef<() => void>(() => undefined);
   const controller = useRef<AbortController | null>(null);
@@ -803,6 +805,7 @@ export function InfluencerProvider({
         return null;
       }
       if (isSessionEnded(error)) signInAgain();
+      alertOutOfCredits(error);
       dispatch({ type: "fail", message: messageForError(error) });
     } finally {
       running.current = false;
@@ -830,6 +833,7 @@ export function InfluencerProvider({
     aspectRatio,
     loadProjects,
     finishSample,
+    alertOutOfCredits,
   ]);
 
   useEffect(() => {

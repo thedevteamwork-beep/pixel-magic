@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/lib/api/client";
 import { jobView } from "@/lib/generate/fixtures";
-import { messageForError } from "@/lib/generate/messages";
+import { isOutOfCredits, messageForError } from "@/lib/generate/messages";
 import { JobFailedError, PollLostError } from "@/lib/generate/pollJob";
 
 describe("messageForError", () => {
@@ -56,5 +56,17 @@ describe("messageForError", () => {
   it("falls back to a plain message", () => {
     expect(messageForError(new Error("boom"))).toBe("Something went wrong");
     expect(messageForError("nope")).toBe("Something went wrong");
+  });
+});
+
+describe("isOutOfCredits", () => {
+  it("is true for a 402 or an INSUFFICIENT_CREDITS code", () => {
+    expect(isOutOfCredits(new ApiError(402, "SOMETHING_ELSE", "x"))).toBe(true);
+    expect(isOutOfCredits(new ApiError(409, "INSUFFICIENT_CREDITS", "x"))).toBe(true);
+  });
+
+  it("is false for other errors", () => {
+    expect(isOutOfCredits(new ApiError(429, "TOO_MANY_ACTIVE_JOBS", "x"))).toBe(false);
+    expect(isOutOfCredits(new Error("boom"))).toBe(false);
   });
 });

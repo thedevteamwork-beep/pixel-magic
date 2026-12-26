@@ -10,11 +10,12 @@ import {
 } from "@/components/video-generator/constants";
 import { Modal } from "@/ui/Modal";
 import { useLandingMotion } from "@/components/landing/LandingProvider";
-import { api, ApiError } from "@/lib/api/client";
+import { api } from "@/lib/api/client";
 import type { JobList, JobView, ProjectView } from "@/lib/api/types";
 import { useSignInToContinue } from "@/lib/auth/useAuthDialog";
 import { useSignedIn } from "@/lib/auth/useSignedIn";
-import { isSessionEnded, messageForError, OUT_OF_CREDITS_MESSAGE } from "@/lib/generate/messages";
+import { useOutOfCreditsAlert } from "@/lib/billing/useOutOfCreditsAlert";
+import { isOutOfCredits, isSessionEnded, messageForError, OUT_OF_CREDITS_MESSAGE } from "@/lib/generate/messages";
 import { isActiveJob } from "@/lib/image-generator/results";
 import { useIncomingImage } from "@/lib/handoff/useIncomingImage";
 import { checkNewFile, skippedNote, typeIssue, type UploadKind, type UploadLimits } from "@/lib/generate/uploadLimits";
@@ -200,7 +201,7 @@ async function addMeasured<T extends { id: string; url: string; name: string; si
 
 function renderError(error: unknown): string {
   if (error instanceof StillRenderingError) return error.message;
-  if (error instanceof ApiError && error.code === "INSUFFICIENT_CREDITS") return OUT_OF_CREDITS_MESSAGE;
+  if (isOutOfCredits(error)) return OUT_OF_CREDITS_MESSAGE;
   return messageForError(error);
 }
 
@@ -240,6 +241,7 @@ function VideoStudio({
   const signedIn = useSignedIn();
   // Signing in happens in a dialog over the studio, so the prompt, files and settings stay.
   const askToSignIn = useSignInToContinue(signedIn);
+  const alertOutOfCredits = useOutOfCreditsAlert();
   const { motionEnabled } = useLandingMotion();
   const [settings, setSettings] = useState<VideoSettings>(() =>
     initialSettings(models, initialModel, initialPreset, initialPrompt, Boolean(initialReferenceUrls?.length)),
@@ -823,6 +825,7 @@ function VideoStudio({
             notify(caught.message);
             return;
           }
+          alertOutOfCredits(caught);
           const message = renderError(caught);
           setJobs((current) =>
             current.map((entry) => (entry.id === id ? { ...entry, status: "failed", error: message } : entry)),
@@ -833,7 +836,7 @@ function VideoStudio({
           controllers.current.delete(id);
         });
     },
-    [notify, askToSignIn],
+    [notify, askToSignIn, alertOutOfCredits],
   );
 
   // Signed in: the video history, and renders still running from an earlier visit. Sample mode: the samples.
@@ -1344,10 +1347,8 @@ function VideoStudio({
         onFavorite={toggleFavorite}
         onReuse={reuse}
         onUpscale={upscale}
-        onAnimateFrame={(frame) => takeFrame(frame, "Frame captured. Describe what happens next.")}
         onDelete={(id) => remove(new Set([id]), "Video deleted.")}
         onCopy={copy}
-        onError={(message) => notify(message)}
       />
 
       <p className={styles.srOnly} role="status" aria-live="polite" aria-atomic="true">

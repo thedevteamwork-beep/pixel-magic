@@ -18,6 +18,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { REFERENCE_MIME_TYPES } from "@/constants/image-generator";
 import { useSignInToContinue } from "@/lib/auth/useAuthDialog";
 import { useSignedIn } from "@/lib/auth/useSignedIn";
+import { useOutOfCreditsAlert } from "@/lib/billing/useOutOfCreditsAlert";
 import { isSessionEnded } from "@/lib/generate/messages";
 import { handoffPaths, sendImage } from "@/lib/handoff/image";
 import { useIncomingImage } from "@/lib/handoff/useIncomingImage";
@@ -146,6 +147,7 @@ export function ImageWorkspace({
   const signedIn = useSignedIn();
   // Signing in happens in a dialog over the studio, so the composer and references stay.
   const askToSignIn = useSignInToContinue(signedIn);
+  const alertOutOfCredits = useOutOfCreditsAlert();
   const runEvents: RunEvents = {
     onDone: (run, created, onCanvas) => {
       const ready = `${created.length === 1 ? "Your image is" : `${created.length} images are`} ready`;
@@ -173,6 +175,7 @@ export function ImageWorkspace({
         signInAgain();
         return;
       }
+      alertOutOfCredits(caught);
       const message = generationError(caught);
       setAnnouncement(onCanvas ? message : "");
       if (onCanvas) return;

@@ -68,3 +68,8 @@ export function messageForError(error: unknown): string {
 export function isSessionEnded(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 401 || error.code === "UNAUTHENTICATED");
 }
+
+/** The job was refused for lack of credits: the fix is to buy more, not to retry. */
+export function isOutOfCredits(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 402 || error.code === "INSUFFICIENT_CREDITS");
+}

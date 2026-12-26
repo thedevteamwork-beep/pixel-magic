@@ -51,17 +51,6 @@ export function resolutionRank(value: string): number {
   return Number.isFinite(number) ? number : 0;
 }
 
-/** A few labelled stops under a long duration slider: first, last and evenly between. */
-function marksFor(durations: readonly number[]): number[] | undefined {
-  if (durations.length <= 6) return undefined;
-  const steps = 4;
-  const marks = Array.from({ length: steps + 1 }, (_, index) => {
-    const position = Math.round((index * (durations.length - 1)) / steps);
-    return durations[position];
-  });
-  return [...new Set(marks)];
-}
-
 export type UploadField = Extract<FieldSchema, { type: "image" | "video" | "audio" }>;
 
 export function uploadField(field: FieldSchema | undefined): UploadField | undefined {
@@ -111,7 +100,6 @@ export function toVideoModel(model: PublicModel, presentation?: VideoModelPresen
     tag: presentation?.tag,
     modes,
     durations: durations.length ? durations : [5],
-    durationMarks: marksFor(durations),
     resolutions: enumOf(input[VIDEO_FIELDS.resolution]).sort((a, b) => resolutionRank(a) - resolutionRank(b)),
     aspectRatios: enumOf(input[VIDEO_FIELDS.aspectRatio]),
     endFrame: Boolean(uploadField(input[VIDEO_FIELDS.end])),
