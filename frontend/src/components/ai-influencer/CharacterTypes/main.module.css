@@ -50,7 +50,7 @@
 }
 
 .tile[aria-pressed="true"] {
-  border: 4px solid var(--primary);
+  border: 4px solid color-mix(in srgb, var(--primary) 68%, var(--surface));
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary-foreground) 78%, transparent);
 }
 
@@ -121,7 +121,7 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: var(--primary);
+  background: color-mix(in srgb, var(--primary) 68%, var(--surface));
   color: var(--primary-foreground);
   box-shadow: 0 1px 5px rgb(0 0 0 / 38%);
 }

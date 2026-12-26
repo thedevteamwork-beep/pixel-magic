@@ -220,9 +220,13 @@
 }
 
 .styleTile:hover,
-.styleTile:focus-visible,
-.styleTile[data-picked="true"] {
+.styleTile:focus-visible {
   border-color: var(--primary);
+}
+
+.styleTile[data-picked="true"] {
+  border: 4px solid color-mix(in srgb, var(--primary) 68%, var(--surface));
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary-foreground) 78%, transparent);
 }
 
 .styleImage {
@@ -257,10 +261,10 @@
   right: 8px;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: var(--primary);
+  background: color-mix(in srgb, var(--primary) 68%, var(--surface));
   color: var(--primary-foreground);
 }
 
