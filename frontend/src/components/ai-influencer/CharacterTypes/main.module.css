@@ -50,7 +50,8 @@
 }
 
 .tile[aria-pressed="true"] {
-  border: 2px solid var(--primary);
+  border: 4px solid var(--primary);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary-foreground) 78%, transparent);
 }
 
 .tile:disabled {
@@ -113,15 +114,16 @@
 
 .check {
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 9px;
+  right: 9px;
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: var(--primary);
   color: var(--primary-foreground);
+  box-shadow: 0 1px 5px rgb(0 0 0 / 38%);
 }
 
 @media (prefers-reduced-motion: reduce) {
