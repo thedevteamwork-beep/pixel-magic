@@ -9,6 +9,7 @@ import {
   marketingProduct,
   marketingSetting,
 } from "./types/marketing.js";
+import { image } from "./types/image.js";
 import { video } from "./types/video.js";
 
 export type ProjectTypeDefinition = {
@@ -27,6 +28,7 @@ export type ProjectTypeDefinition = {
 const PROJECT_TYPES: Record<string, ProjectTypeDefinition> = {
   "ai-influencer": aiInfluencer,
   "influencer-style": influencerStyle,
+  image,
   video,
   "marketing-product": marketingProduct,
   "marketing-avatar": marketingAvatar,

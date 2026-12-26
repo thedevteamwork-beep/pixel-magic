@@ -27,7 +27,12 @@ import {
   VIDEO_FIELDS,
 } from "@/lib/video-generator/models";
 import { localFile, missingUpload, promptIssue, schemaState, uploadIssues } from "@/lib/video-generator/validate";
-import { listVideoProjects, settingsFromProject, uploadFieldsFromProject } from "@/lib/video-generator/projects";
+import {
+  listVideoProjects,
+  settingsFromProject,
+  uploadFieldsFromProject,
+  VIDEO_PROJECT_TYPE,
+} from "@/lib/video-generator/projects";
 import {
   captureLastFrame,
   FrameError,
@@ -846,7 +851,10 @@ function VideoStudio({
     // The ideas (their settings and start images) and their takes, side by side.
     Promise.all([
       listVideoProjects(api, VIDEO_HISTORY_PAGE_SIZE),
-      api.get<JobList>(`/v1/jobs?kind=video&limit=${VIDEO_HISTORY_PAGE_SIZE}`, { signal }),
+      // Only this studio's own work: video jobs are made in other studios too (marketing's ads).
+      api.get<JobList>(`/v1/jobs?kind=video&projectType=${VIDEO_PROJECT_TYPE}&limit=${VIDEO_HISTORY_PAGE_SIZE}`, {
+        signal,
+      }),
     ])
       .then(([{ projects }, { jobs: history }]) => {
         if (signal.aborted) return;

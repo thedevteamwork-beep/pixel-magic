@@ -9,6 +9,12 @@ import { submitGeneration } from "@/lib/generate/submit";
 import { uploadFile } from "@/lib/generate/uploadFile";
 import { splitImagePrompt } from "@/lib/image-generator/guidance";
 import { imageCount, shapeOf } from "@/lib/image-generator/models";
+import {
+  createImageProject,
+  imageProjectData,
+  updateImageProject,
+  IMAGE_PROJECT_TYPE,
+} from "@/lib/image-generator/projects";
 import { isActiveJob, jobToResults, mergeResults, urlExpired } from "@/lib/image-generator/results";
 import { generationError, pruneRuns, runsBeforeNew } from "@/lib/image-generator/runs";
 import type { ImageOptionValue, ImageResult, ImageRun, StudioModel } from "@/types/image-generator";
@@ -42,7 +48,11 @@ export type RunEvents = {
 
 /** One Generate click. Kept across retries so a retry can never create or upload twice. */
 type Attempt = { key: string; uploadIds: (string | undefined)[] };
-type RunSource = { request: GenerateRequest; attempt: Attempt };
+/**
+ * One Generate click: what it asked for, the attempt that may be retried, and the idea it is saved
+ * as. Every generation is its own idea, and a retry of it stays in that one.
+ */
+type RunSource = { request: GenerateRequest; attempt: Attempt; projectId?: string };
 
 function newAttempt(): Attempt {
   return { key: newIdempotencyKey(), uploadIds: [] };
@@ -180,6 +190,18 @@ export function useImageJobs(
         }
         return job;
       }
+      // The idea is saved before its job, because the job is created inside it. A retry of this run
+      // finds the idea already there and keeps it, so one Generate is never two ideas.
+      const data = imageProjectData({
+        model: request.model.key,
+        prompt: request.prompt,
+        options: request.options,
+        uploadIds: attempt.uploadIds,
+      });
+      if (!source.projectId) {
+        source.projectId = (await createImageProject(api, data)).projectId;
+      }
+      const projectId = source.projectId;
       try {
         const job = await submitGeneration({
           api,
@@ -193,12 +215,26 @@ export function useImageJobs(
           onUploaded: (uploadId, index) => {
             attempt.uploadIds[index] = uploadId;
           },
+          projectId,
         });
         notifyCreditsChanged();
+        // The images are uploaded while the job is made, so the idea learns them only now. Best effort:
+        // without this the idea is still there, only without the images it was made from.
+        if (attempt.uploadIds.some(Boolean)) {
+          const withImages = imageProjectData({
+            model: request.model.key,
+            prompt: request.prompt,
+            options: request.options,
+            uploadIds: attempt.uploadIds,
+          });
+          void updateImageProject(api, projectId, withImages).catch(() => undefined);
+        }
         return job;
       } catch (error) {
         // Unless the server refused, the key and uploads stay: Retry resumes, never duplicates.
         if (refused(error)) source.attempt = newAttempt();
+        // The idea was deleted meanwhile (on another device, say): the retry saves it again.
+        if (error instanceof ApiError && error.status === 404) source.projectId = undefined;
         throw error;
       }
     },
@@ -282,7 +318,11 @@ export function useImageJobs(
   );
 
   const loadHistory = useCallback(async (signal?: AbortSignal): Promise<JobView[]> => {
-    const { jobs } = await api.get<JobList>(`/v1/jobs?kind=image&limit=${HISTORY_PAGE_SIZE}`, { signal });
+    const { jobs } = await api.get<JobList>(
+      // Only this studio's own work: image jobs are made in other studios too (an influencer's portraits).
+      `/v1/jobs?kind=image&projectType=${IMAGE_PROJECT_TYPE}&limit=${HISTORY_PAGE_SIZE}`,
+      { signal },
+    );
     setResults((current) =>
       mergeResults(
         current,

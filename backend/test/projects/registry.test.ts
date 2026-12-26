@@ -6,6 +6,7 @@ import {
 } from "../../src/projects/registry.js";
 import { aiInfluencer } from "../../src/projects/types/aiInfluencer.js";
 import { influencerStyle } from "../../src/projects/types/influencerStyle.js";
+import { image } from "../../src/projects/types/image.js";
 import {
   marketingAd,
   marketingAvatar,
@@ -33,6 +34,7 @@ describe("project type registry", () => {
     expect(listProjectTypes()).toEqual([
       "ai-influencer",
       "influencer-style",
+      "image",
       "video",
       "marketing-product",
       "marketing-avatar",
@@ -40,6 +42,57 @@ describe("project type registry", () => {
       "marketing-setting",
       "marketing-ad",
     ]);
+  });
+});
+
+describe("image data", () => {
+  const uploadId = "6f1c8e1e-6a0a-4d55-9a3a-2a7f0d6f5b11";
+  const other = "0a4b2c6d-9e8f-4a1b-8c2d-3e4f5a6b7c8d";
+
+  it("keeps the prompt, the model, the options as they were sent, and the uploads", () => {
+    expect(
+      image.data.parse({
+        prompt: "a red bicycle",
+        model: "seedream5_generate",
+        options: { image_size: "square_hd", num_images: 2 },
+        imageUploadId: uploadId,
+        referenceUploadIds: [other],
+      }),
+    ).toEqual({
+      prompt: "a red bicycle",
+      model: "seedream5_generate",
+      options: { image_size: "square_hd", num_images: 2 },
+      imageUploadId: uploadId,
+      referenceUploadIds: [other],
+    });
+  });
+
+  it("needs only the model: an idea with no prompt and no options is still one", () => {
+    expect(image.data.parse({ model: "flux2Pro_generate" })).toEqual({
+      prompt: "",
+      model: "flux2Pro_generate",
+      options: {},
+    });
+  });
+
+  it("takes image jobs, and names the upload its view signs", () => {
+    expect(image.modelKinds).toEqual(["image"]);
+    expect(image.uploadField).toBe("imageUploadId");
+  });
+
+  it.each([
+    ["no model", { prompt: "x" }],
+    ["an upload id that is not a uuid", { model: "m", imageUploadId: "abc" }],
+    ["an unknown field", { model: "m", mode: "text" }],
+    [
+      "more than ten extra uploads",
+      {
+        model: "m",
+        referenceUploadIds: Array.from({ length: 11 }, () => other),
+      },
+    ],
+  ])("rejects %s", (_name, input) => {
+    expect(() => image.data.parse(input)).toThrow(ZodError);
   });
 });
 
