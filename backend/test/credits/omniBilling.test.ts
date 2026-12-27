@@ -34,11 +34,11 @@ const credits = (
     ).total,
   );
 
-describe("Gemini Omni input prices (Google Cloud: $1.50 per 1M tokens)", () => {
-  it("a reference video second is 5,792 tokens: 0.2555 credits at $0.034", () =>
-    expect(CLIP_CREDITS_PER_SECOND).toBeCloseTo(0.2555, 4));
+describe("Gemini Omni input prices (fal: $1.50 per 1M tokens)", () => {
+  it("a reference video second estimate rounds to 0.25 credits", () =>
+    expect(CLIP_CREDITS_PER_SECOND).toBe(0.25));
 
-  it("a reference image is 1,120 tokens: 0.0494 credits, charged as 0.05", () => {
+  it("a reference image estimate is 1,120 tokens at fal's input-token rate", () => {
     const exact = (1120 * 1.5) / 1_000_000 / 0.034;
     expect(IMAGE_CREDITS).toBeGreaterThanOrEqual(exact);
     expect(IMAGE_CREDITS).toBeLessThan(0.06);
@@ -104,13 +104,13 @@ describe("Gemini Omni facts", () => {
 
 describe("Gemini Omni credits", () => {
   it("text only: the output seconds at the resolution's rate", () => {
-    expect(credits({ duration: "8", resolution: "720p" })).toBe(24);
-    expect(credits({ duration: "8", resolution: "360p" })).toBe(8);
-    expect(credits({ duration: "8", resolution: "1080p" })).toBe(32);
-    expect(credits({ duration: "8", resolution: "4k" })).toBe(48);
+    expect(credits({ duration: "8", resolution: "720p" })).toBe(20);
+    expect(credits({ duration: "8", resolution: "360p" })).toBe(7);
+    expect(credits({ duration: "8", resolution: "1080p" })).toBe(29);
+    expect(credits({ duration: "8", resolution: "4k" })).toBe(58);
   });
 
-  it("10 images add 0.5 credits, rounded up once with the job", () => {
+  it("10 images add about 0.494 credits, rounded with the job total", () => {
     const f = facts(
       { duration: "8", resolution: "720p" },
       { reference_images: 10 },
@@ -118,13 +118,13 @@ describe("Gemini Omni credits", () => {
     expect(
       priceTier(DEFAULT_TIERED_CREDIT_MAPPING.geminiOmniFlash_generate!, f)
         .total,
-    ).toBeCloseTo(24.5, 9);
+    ).toBeCloseTo(8 * (0.0819 / 0.034) + 10 * IMAGE_CREDITS, 9);
     expect(
       credits({ duration: "8", resolution: "720p" }, { reference_images: 10 }),
-    ).toBe(25);
+    ).toBe(20);
   });
 
-  it("a 10 s clip adds 2.555 credits at every resolution", () => {
+  it("a 10 s clip estimate adds 2.5 credits at every resolution", () => {
     for (const resolution of ["360p", "720p", "1080p", "4k"]) {
       const without = priceTier(
         DEFAULT_TIERED_CREDIT_MAPPING.geminiOmniFlash_generate!,

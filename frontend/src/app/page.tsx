@@ -17,8 +17,8 @@ export default function Home() {
   return (
     <main id="main-content" className="page-container" tabIndex={-1}>
       <div id="top" aria-hidden="true" />
-      <StudioCarousel />
       <HeroShowcase />
+      <StudioCarousel />
       <CollectionShortcuts />
       <DiscoveryGallery />
       <BeforeAfterShowcase />

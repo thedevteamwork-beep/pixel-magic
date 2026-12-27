@@ -522,6 +522,7 @@ export const heroChapters: readonly HeroChapter[] = [
 export const heroCopy = {
   signature: "Pixel Magic / The original edit",
   edition: "Curated · Vol. 01",
+  category: "One creative studio for images, video and campaigns.",
   caption: "A little perspective changes everything.",
   chapterMs: 7000,
 };

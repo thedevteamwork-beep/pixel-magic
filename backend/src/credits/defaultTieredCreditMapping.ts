@@ -12,9 +12,10 @@ import type { TieredCreditMapping } from "./tieredCredits.js";
 // 2.5 Sunburst add 0.24 credits per reference ($0.008 of image input tokens; 0.35 on the 4K
 // tiers, $0.012); Seedream 5.5 adds 0.25 ($0.008 = 0.235); Seedream 5.0 Pro adds 0.09 from the
 // 2nd image; Grok Imagine Image 0.30 and Grok Imagine Video 1.5 (references only) 0.30.
-// Nano Banana (all four) adds nothing: its real input cost is under 1 credit even at 14 images
-// (0.14 / 0.23 / 0.69 / 0.46 credits for nanoBanana / 2 / 2.1 / Pro), and a sub-credit meter on
-// integer credits would round up to +1 credit and over-charge the common case. Accepted under-charge.
+// Nano Banana, 2, 2.1, and Pro use fal per-output prices converted at $0.034/credit and rounded to
+// the nearest 0.05 credit. Nano Banana 2.1 also adds input-image tokens at fal's $1.764/M rate,
+// rounded to 0.05 credit per reference and multiplied by output count. Nano Banana, 2, and Pro have
+// no separate fal input-image fee.
 // `images` means OUTPUT images only. Krea 2 and Flux 2 Pro price an edit (the
 // `image` fact); Flux 2 Pro also adds 0.45 credits per input megapixel.
 // Reference video: the `video` fact picks the cheaper with-video tier. The Seedance
@@ -64,7 +65,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "4K",
         priority: 1,
-        credits: 7,
+        credits: 8.8,
         conditions: {
           all: [
             {
@@ -78,7 +79,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "Standard Resolution",
         isDefault: true,
-        credits: 4,
+        credits: 4.4,
       },
     ],
   },
@@ -87,7 +88,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "4K",
         priority: 1,
-        credits: 5,
+        credits: 4.7,
         conditions: {
           any: [
             {
@@ -101,7 +102,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2K",
         priority: 2,
-        credits: 3,
+        credits: 3.55,
         conditions: {
           any: [
             {
@@ -115,7 +116,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "1K",
         priority: 3,
-        credits: 2,
+        credits: 2.35,
         conditions: {
           any: [
             {
@@ -129,7 +130,7 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "0.5K",
         isDefault: true,
-        credits: 2,
+        credits: 1.75,
       },
     ],
   },
@@ -1128,18 +1129,27 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
   geminiOmniFlash_generate: {
     tiers: [
       {
-        // Google bills output tokens: 17,376 / 8,688 / 5,792 / 1,931 per second at $12 per 1M, which is
-        // $0.2085 / $0.1043 / $0.0695 / $0.0232 per second. At $0.034 a credit that is 6.13 / 3.07 / 2.04 /
-        // 0.68 credits, rounded the way the pricing sheet does (up under 5 credits, else to the nearest).
-        // Input is one flat $1.50 per 1M tokens: a reference image is 1,120 tokens = 0.05 credits (the
-        // `input_images` meter) and a reference video second is up to 5,792 tokens = 0.2555 credits,
-        // which the model folds into `duration` (see vertexOmniModel.ts). Both meters are unrounded so
-        // the job is rounded up once.
+        // fal Gemini Omni Flash 1.2 base output rates: 4K $0.2457/s, 1080p $0.1229/s,
+        // 720p $0.0819/s, 360p $0.0273/s. Divide by $0.034/credit. Add input-image credits
+        // per uploaded image and estimated input-video credits per reference-video second. fal
+        // publishes the $1.50/M input-token rate, but not fixed tokens per media unit; see
+        // vertexOmniModel.ts for the current planning assumptions. Keep all components precise and
+        // ceil the combined job total once.
         name: "4K",
         priority: 1,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 0.05, round: "precise" },
-          { metric: "duration", unitSize: 1, rate: 6, round: "precise" },
+          {
+            metric: "input_images",
+            unitSize: 1,
+            rate: 0.05,
+            round: "precise",
+          },
+          {
+            metric: "duration",
+            unitSize: 1,
+            rate: 7.25,
+            round: "precise",
+          },
         ],
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "4k" }],
@@ -1149,8 +1159,18 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         name: "1080p",
         priority: 2,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 0.05, round: "precise" },
-          { metric: "duration", unitSize: 1, rate: 4, round: "precise" },
+          {
+            metric: "input_images",
+            unitSize: 1,
+            rate: 0.05,
+            round: "precise",
+          },
+          {
+            metric: "duration",
+            unitSize: 1,
+            rate: 3.6,
+            round: "precise",
+          },
         ],
         conditions: {
           all: [
@@ -1162,8 +1182,18 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         name: "720p",
         priority: 3,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 0.05, round: "precise" },
-          { metric: "duration", unitSize: 1, rate: 3, round: "precise" },
+          {
+            metric: "input_images",
+            unitSize: 1,
+            rate: 0.05,
+            round: "precise",
+          },
+          {
+            metric: "duration",
+            unitSize: 1,
+            rate: 2.4,
+            round: "precise",
+          },
         ],
         conditions: {
           all: [
@@ -1175,8 +1205,18 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
         name: "360p",
         isDefault: true,
         meters: [
-          { metric: "input_images", unitSize: 1, rate: 0.05, round: "precise" },
-          { metric: "duration", unitSize: 1, rate: 1, round: "precise" },
+          {
+            metric: "input_images",
+            unitSize: 1,
+            rate: 0.05,
+            round: "precise",
+          },
+          {
+            metric: "duration",
+            unitSize: 1,
+            rate: 0.8,
+            round: "precise",
+          },
         ],
       },
     ],
@@ -2498,14 +2538,23 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
     tiers: [{ name: "Basic", isDefault: true, credits: 2 }],
   },
   nanoBanana_generate: {
-    tiers: [{ name: "Basic", isDefault: true, credits: 3 }],
+    // fal Nano Banana (Gemini 2.5 Flash Image): $0.0398 / $0.034 = 1.17, rounded to 1.15 credits.
+    tiers: [{ name: "Basic", isDefault: true, credits: 1.15 }],
   },
   nanoBanana21_generate: {
     tiers: [
       {
         name: "4K",
         priority: 1,
-        credits: 4,
+        credits: 3.95,
+        meters: [
+          {
+            metric: "input_images",
+            unitSize: 1,
+            rate: 0.05,
+            round: "precise",
+          },
+        ],
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "4K" }],
         },
@@ -2513,12 +2562,32 @@ export const DEFAULT_TIERED_CREDIT_MAPPING: TieredCreditMapping = {
       {
         name: "2K",
         priority: 2,
-        credits: 2,
+        credits: 1.75,
+        meters: [
+          {
+            metric: "input_images",
+            unitSize: 1,
+            rate: 0.05,
+            round: "precise",
+          },
+        ],
         conditions: {
           all: [{ fact: "output_resolution", operator: "equal", value: "2K" }],
         },
       },
-      { name: "1K", isDefault: true, credits: 1 },
+      {
+        name: "1K",
+        isDefault: true,
+        credits: 1.2,
+        meters: [
+          {
+            metric: "input_images",
+            unitSize: 1,
+            rate: 0.05,
+            round: "precise",
+          },
+        ],
+      },
     ],
   },
   gpt25Flare_generate: {

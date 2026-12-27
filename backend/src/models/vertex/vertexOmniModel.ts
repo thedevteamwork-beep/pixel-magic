@@ -9,27 +9,24 @@ import { imageFromUrl, videoFromUrl } from "./vertexVideoModel.js";
 import type { ModelDefinition } from "../types.js";
 import type { ModelSchema } from "../types.js";
 
-// Google Cloud's Gemini price page: input is $1.50 per 1M tokens, a reference video is up to 5,792
-// tokens per second, an image 1,120 tokens. One credit is $0.034.
-const CREDIT_USD = 0.034;
-const INPUT_USD_PER_TOKEN = 1.5 / 1_000_000;
-/** Credits for one second of reference video: 5,792 x $1.50 per 1M / $0.034 = 0.2555. */
-export const CLIP_CREDITS_PER_SECOND =
-  (5792 * INPUT_USD_PER_TOKEN) / CREDIT_USD;
-/** Credits for one reference image, rounded up to a clean rate: 1,120 x $1.50 per 1M / $0.034 = 0.0494. */
+// fal Gemini Omni Flash 1.2: output is billed per second by resolution. Input is $1.50 per 1M
+// tokens. fal does not publish fixed input-token counts for reference media, so the existing Google
+// planning estimate (5,792 tokens per video second and 1,120 per image) is used for input credits.
+// One credit is $0.034.
+/** Estimated reference-video input credits/second from 5,792 tokens at fal's $1.50/M, rounded to 0.05. */
+export const CLIP_CREDITS_PER_SECOND = 0.25;
+/** Estimated reference-image input credits from 1,120 tokens at fal's $1.50/M, rounded to 0.05. */
 export const IMAGE_CREDITS = 0.05;
 
 /**
- * The credits one output second costs at each resolution, as set in the `geminiOmniFlash_generate`
- * mapping. Output tokens differ by resolution (1,931 to 17,376 per second) but a clip's input
- * tokens do not, so a clip second is folded into `duration` at CLIP_CREDITS_PER_SECOND / this rate.
- * A test checks these stay equal to the mapping.
+ * fal output price divided by $0.034 per credit and rounded to the nearest 0.05 at each resolution.
+ * Reference-video input cost is added separately by folding its estimated input credits into duration.
  */
 export const OUTPUT_CREDITS_PER_SECOND: Record<string, number> = {
-  "360p": 1,
-  "720p": 3,
-  "1080p": 4,
-  "4k": 6,
+  "360p": 0.8,
+  "720p": 2.4,
+  "1080p": 3.6,
+  "4k": 7.25,
 };
 
 /** What one second of reference video weighs, in output seconds at this resolution. */
@@ -58,10 +55,11 @@ export function defineVertexOmniModel(config: {
       duration: Number(input.duration),
     }),
     output: "video",
-    // Google bills input tokens at one flat price: a reference video second is up to 5,792 tokens
-    // ($0.0087, 0.2555 credits whatever the output resolution), so `duration` carries the output
-    // seconds plus the clip's seconds x inputSecondWeight(resolution). A reference image is 1,120
-    // tokens ($0.0017), charged per image by the mapping's `input_images` meter (IMAGE_CREDITS).
+    // fal bills output video by resolution and input media at $1.50 per million tokens. We estimate
+    // input video as 5,792 tokens per reference second and input images as 1,120 tokens each (Google
+    // planning assumptions; fal does not publish fixed media token counts). Each rate is rounded to
+    // 0.05 credits. `duration` carries base output seconds plus estimated input-video seconds
+    // weighted into credits. Input images are counted separately by the mapping's `input_images` meter.
     pricedByReferenceVideoLength: true,
     billing: ({ options, uploads, referenceVideoSeconds }) => {
       const video = (uploads.reference_videos ?? 0) > 0;

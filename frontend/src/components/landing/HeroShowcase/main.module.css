@@ -122,9 +122,23 @@
   backdrop-filter: blur(8px);
 }
 
+.category {
+  width: fit-content;
+  margin: auto 0 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--on-media) 24%, transparent);
+  border-radius: 999px;
+  color: color-mix(in srgb, var(--on-media) 88%, transparent);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  background: color-mix(in srgb, var(--media-ink) 32%, transparent);
+  backdrop-filter: blur(8px);
+}
+
 .title {
   min-height: 1.96em;
-  margin: auto 0 18px;
+  margin: 18px 0 18px;
   font-family: var(--font-display), sans-serif;
   font-size: clamp(48px, 5.8vw, 86px);
   font-weight: 600;

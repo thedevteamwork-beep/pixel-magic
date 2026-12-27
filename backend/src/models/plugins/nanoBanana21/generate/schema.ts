@@ -78,5 +78,6 @@ export const schema: ModelSchema = {
     description: "The generated images",
     mimeTypes: ["image/png", "image/jpeg", "image/webp"],
   },
-  billing: { units: ["images"] },
+  // fal bills each reference image as input tokens in addition to every output image.
+  billing: { units: ["images", "input_images"] },
 };

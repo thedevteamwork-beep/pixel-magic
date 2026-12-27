@@ -74,6 +74,8 @@ export function HeroShowcase() {
             <span className={styles.edition}>{heroCopy.edition}</span>
           </div>
 
+          <p className={styles.category}>{heroCopy.category}</p>
+
           {/* Keyed by chapter, so each headline rises in line by line. */}
           <h1 id="hero-title" className={styles.title} key={chapter.id}>
             <span className={styles.line}>
@@ -96,7 +98,7 @@ export function HeroShowcase() {
               variant={signedIn === false ? "glass" : "primary"}
               onClick={() => setFilters(chapter.filters)}
             >
-              Explore the collection
+              Explore what you can make
             </ActionPill>
             <ActionPill variant="glass" onClick={openReel}>
               Watch the reel
