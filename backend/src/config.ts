@@ -100,6 +100,11 @@ const baseSchema = z.object({
   GCP_REGION: optionalString(),
   /** Private GCS bucket used for Vertex video generation results. */
   VERTEX_OUTPUT_BUCKET: optionalString(),
+  /** Route supported Vertex models through fal when enabled. */
+  VERTEX_MODELS_USE_FAL: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((v) => v === "true"),
   TASKS_SERVICE_ACCOUNT: optionalString(),
   MAX_ACTIVE_JOBS_PER_USER: int(4, 1),
   UPLOAD_MAX_BYTES: int(31457280, 1),

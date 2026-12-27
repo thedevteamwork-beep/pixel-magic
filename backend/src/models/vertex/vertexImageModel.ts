@@ -18,6 +18,8 @@ type Config = {
   operation: string;
   schema: ModelSchema;
   modelId: string;
+  /** fal model to use when VERTEX_MODELS_USE_FAL is enabled. */
+  falModelId?: string;
   maxVertexImages: number;
   persistOutput: boolean;
   aspectRatio: (input: PredictionInput) => string | undefined;
@@ -60,6 +62,38 @@ function outputImages(output: unknown): { gcsUri: string; mimeType: string }[] {
   );
 }
 
+const FAL_ROUTE_KEY = "_falModelId";
+
+function storedFalModelId(output: unknown): string | undefined {
+  const id = (output as Record<string, unknown> | null)?.[FAL_ROUTE_KEY];
+  return typeof id === "string" ? id : undefined;
+}
+
+function imageUrls(input: PredictionInput): string[] {
+  return Array.isArray(input.images)
+    ? input.images.filter((url): url is string => typeof url === "string")
+    : typeof input.images === "string"
+      ? [input.images]
+      : [];
+}
+
+function falImagePayload(input: PredictionInput): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    prompt: String(input.prompt),
+    num_images: Number(input.num_images) || 1,
+    output_format: "png",
+  };
+  payload.aspect_ratio =
+    input.aspect_ratio === undefined || input.aspect_ratio === "auto"
+      ? "1:1"
+      : String(input.aspect_ratio);
+  if (input.output_resolution !== undefined)
+    payload.resolution = String(input.output_resolution);
+  const refs = imageUrls(input);
+  if (refs.length > 0) payload.image_urls = refs;
+  return payload;
+}
+
 /** Gemini image generation through Vertex. */
 export function defineVertexImageModel(config: Config): ModelDefinition {
   const uploads = uploadRules(config.schema);
@@ -87,17 +121,22 @@ export function defineVertexImageModel(config: Config): ModelDefinition {
       const count = Number(facts[config.pricePerImage.countField]);
       return Number.isInteger(count) && count > 0 ? count : 1;
     },
-    async requestPrediction({ vertex, input }) {
+    async requestPrediction({ fal, vertex, input, webhook, useFalForVertexModels }) {
+      const refs = imageUrls(input);
+      if (useFalForVertexModels && config.falModelId) {
+        const route =
+          refs.length > 0 ? `${config.falModelId}/edit` : config.falModelId;
+        const submitted = await fal.submit(route, falImagePayload(input), webhook);
+        return {
+          requestId: submitted.requestId,
+          output: { [FAL_ROUTE_KEY]: config.falModelId },
+        };
+      }
       if (!vertex)
         throw new VertexError(
           "Vertex is not configured for image generation",
           false,
         );
-      const refs = Array.isArray(input.images)
-        ? input.images.filter((url): url is string => typeof url === "string")
-        : typeof input.images === "string"
-          ? [input.images]
-          : [];
       if (refs.length > config.maxVertexImages)
         throw new VertexError(
           `This Vertex model accepts at most ${config.maxVertexImages} reference images`,
@@ -128,16 +167,21 @@ export function defineVertexImageModel(config: Config): ModelDefinition {
         },
       };
     },
-    async checkPredictionStatus({ requestId, output }): Promise<FalStatus> {
+    async checkPredictionStatus({ fal, requestId, output }): Promise<FalStatus> {
+      const falRoute = storedFalModelId(output);
+      if (falRoute) return fal.status(falRoute, requestId);
       if (requestId.startsWith("vertex:image:"))
         return outputImages(output).length ? "COMPLETED" : "IN_PROGRESS";
       throw new VertexError("Invalid Vertex image request id", false);
     },
     async getPredictionResult({
+      fal,
       vertex,
       requestId,
       output,
     }): Promise<FalResult> {
+      const falRoute = storedFalModelId(output);
+      if (falRoute) return fal.result(falRoute, requestId);
       if (!requestId.startsWith("vertex:image:"))
         return { ok: false, message: "Invalid Vertex image request id" };
       if (!vertex) return { ok: false, message: "Vertex is not configured" };
@@ -152,12 +196,42 @@ export function defineVertexImageModel(config: Config): ModelDefinition {
       );
       return { ok: true, data: { images: downloaded } };
     },
-    async cancelPrediction({ requestId }) {
+    async cancelPrediction({ fal, requestId, output }) {
+      const falRoute = storedFalModelId(output);
+      if (falRoute) {
+        await fal.cancel(falRoute, requestId);
+        return;
+      }
       if (!requestId.startsWith("vertex:image:"))
         throw new VertexError("Invalid Vertex image request id", false);
     },
     parseOutput(data) {
       const images = (data as { images?: unknown } | null)?.images;
+      if (
+        Array.isArray(images) &&
+        images.every(
+          (image) =>
+            !!image &&
+            typeof image === "object" &&
+            typeof (image as { url?: unknown }).url === "string",
+        )
+      ) {
+        const flags = (data as { has_nsfw_concepts?: unknown } | null)
+          ?.has_nsfw_concepts;
+        const isBlocked = (index: number) =>
+          Array.isArray(flags) && flags[index] === true;
+        return {
+          outputs: images
+            .filter((_, index) => !isBlocked(index))
+            .map((image) => ({
+              url: (image as { url: string }).url,
+              mimeType:
+                (image as { content_type?: string }).content_type ??
+                "image/png",
+            })),
+          blockedCount: images.filter((_, index) => isBlocked(index)).length,
+        };
+      }
       if (
         Array.isArray(images) &&
         images.every(

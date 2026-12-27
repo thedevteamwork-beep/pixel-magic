@@ -98,17 +98,67 @@ export async function veoRequest(
 }
 
 const REFERENCE_PREFIX = "vertex:veo:";
+const FAL_ROUTE_KEY = "_falModelId";
+
+function falModelId(base: string, input: PredictionInput): string {
+  if (imageUrls(input.reference_images).length > 0)
+    return `${base}/reference-to-video`;
+  if (typeof input.end_image === "string")
+    return `${base}/first-last-frame-to-video`;
+  if (typeof input.image === "string") return `${base}/image-to-video`;
+  return base;
+}
+
+function storedFalModelId(output: unknown): string | undefined {
+  const id = (output as Record<string, unknown> | null)?.[FAL_ROUTE_KEY];
+  return typeof id === "string" ? id : undefined;
+}
+
+function falBaseForVertexModel(modelId: string): string | undefined {
+  if (modelId.startsWith("veo-3.1-fast-")) return "fal-ai/veo3.1/fast";
+  if (modelId.startsWith("veo-3.1-")) return "fal-ai/veo3.1";
+  if (modelId.startsWith("veo-3.0-fast-")) return "fal-ai/veo3/fast";
+  if (modelId.startsWith("veo-2.0-")) return "fal-ai/veo2";
+  return undefined;
+}
+
+function falVideoPayload(
+  input: PredictionInput,
+  base: string,
+): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
+    prompt: String(input.prompt),
+    duration:
+      base === "fal-ai/veo2"
+        ? String(input.duration)
+        : `${String(input.duration)}s`,
+    aspect_ratio: String(input.aspect_ratio),
+  };
+  if (!base.endsWith("/veo2")) {
+    payload.resolution = String(input.resolution);
+    payload.generate_audio = Boolean(input.audio);
+  }
+  if (imageUrls(input.reference_images).length > 0) {
+    payload.image_urls = imageUrls(input.reference_images);
+  } else if (typeof input.end_image === "string") {
+    payload.first_frame_url = String(input.image);
+    payload.last_frame_url = input.end_image;
+  } else if (typeof input.image === "string") {
+    payload.image_url = input.image;
+  }
+  return payload;
+}
 
 /**
- * A video model that runs on Vertex. A rejected request fails the job; it is
- * never sent to another provider. Vertex has no callback, so a job is read by
- * polling its operation.
+ * A video model that runs on Vertex unless Veo fal routing is enabled.
+ * Vertex has no callback, so Vertex jobs are read by polling their operation.
  */
 export function defineVertexVideoModel(
   config: VertexVideoConfig,
 ): ModelDefinition {
   const { schema, modelId } = config;
   const request = config.request ?? veoRequest;
+  const falBase = falBaseForVertexModel(modelId);
 
   const operationName = (requestId: string): string => {
     if (!requestId.startsWith(REFERENCE_PREFIX))
@@ -118,7 +168,25 @@ export function defineVertexVideoModel(
 
   return {
     ...modelBase(config, 60),
-    async requestPrediction({ vertex, input }) {
+    async requestPrediction({
+      fal,
+      vertex,
+      input,
+      webhook,
+      useFalForVertexModels,
+    }) {
+      if (useFalForVertexModels && falBase) {
+        const route = falModelId(falBase, input);
+        const submitted = await fal.submit(
+          route,
+          falVideoPayload(input, falBase),
+          webhook,
+        );
+        return {
+          requestId: submitted.requestId,
+          output: { [FAL_ROUTE_KEY]: falBase },
+        };
+      }
       if (!vertex)
         throw new VertexError(
           "Vertex is not configured: set GCP_PROJECT_ID and VERTEX_OUTPUT_BUCKET",
@@ -133,12 +201,16 @@ export function defineVertexVideoModel(
         throw new VertexError("Vertex returned no operation name", false);
       return { requestId: `${REFERENCE_PREFIX}${operation.name}` };
     },
-    async checkPredictionStatus({ vertex, requestId }) {
+    async checkPredictionStatus({ fal, vertex, requestId, output }) {
+      const falRoute = storedFalModelId(output);
+      if (falRoute) return fal.status(falRoute, requestId);
       const name = operationName(requestId);
       if (!vertex) throw new VertexError("Vertex is not configured", false);
       return vertexStatus(await vertex.getVideoOperation(modelId, name));
     },
-    async getPredictionResult({ vertex, requestId }) {
+    async getPredictionResult({ fal, vertex, requestId, output }) {
+      const falRoute = storedFalModelId(output);
+      if (falRoute) return fal.result(falRoute, requestId);
       const name = operationName(requestId);
       if (!vertex) throw new VertexError("Vertex is not configured", false);
       const result = vertexOperationResult(
@@ -156,9 +228,28 @@ export function defineVertexVideoModel(
         },
       };
     },
-    // Vertex video operations do not expose cancellation.
-    async cancelPrediction() {},
+    async cancelPrediction({ fal, requestId, output }) {
+      const falRoute = storedFalModelId(output);
+      if (falRoute) await fal.cancel(falRoute, requestId);
+    },
     parseOutput(data) {
+      const falVideo = (
+        data as { video?: { url?: unknown; content_type?: unknown } } | null
+      )?.video;
+      if (typeof falVideo?.url === "string") {
+        return {
+          outputs: [
+            {
+              url: falVideo.url,
+              mimeType:
+                typeof falVideo.content_type === "string"
+                  ? falVideo.content_type
+                  : "video/mp4",
+            },
+          ],
+          blockedCount: 0,
+        };
+      }
       const bytes = (data as { bytes?: unknown } | null)?.bytes;
       if (!Buffer.isBuffer(bytes))
         throw new OutputInvalidError(`${schema.info.name} output invalid`);

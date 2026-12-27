@@ -52,6 +52,7 @@ async function cancelQuietly(
   model: ModelDefinition,
   hasImage: boolean,
   requestId: string,
+  output: unknown,
 ): Promise<void> {
   try {
     await model.cancelPrediction({
@@ -60,7 +61,7 @@ async function cancelQuietly(
       byteplus: deps.byteplus,
       requestId,
       hasImage,
-      output: null,
+      output,
     });
   } catch (err) {
     deps.logger.warn("Couldn't cancel the provider request", {
@@ -198,6 +199,7 @@ export async function runGenerate(
       vertex: deps.vertex,
       byteplus: deps.byteplus,
       input,
+      useFalForVertexModels: deps.config.VERTEX_MODELS_USE_FAL,
       webhook: falWebhookUrl(deps.config, jobId),
       bytePlusWebhook: bytePlusWebhookUrl(deps.config, jobId),
     }));
@@ -253,7 +255,7 @@ export async function runGenerate(
     } catch {
       // Best effort: fall through and cancel.
     }
-    await cancelQuietly(deps, jobId, model, hasImage, requestId);
+    await cancelQuietly(deps, jobId, model, hasImage, requestId, output);
     deps.logger.error("couldn't save the fal request id", {
       jobId,
       requestId,
@@ -280,7 +282,7 @@ export async function runGenerate(
     });
     return 200;
   }
-  await cancelQuietly(deps, jobId, model, hasImage, requestId);
+  await cancelQuietly(deps, jobId, model, hasImage, requestId, output);
   deps.logger.warn("Duplicate fal submit; cancelled our request", {
     jobId,
     requestId,

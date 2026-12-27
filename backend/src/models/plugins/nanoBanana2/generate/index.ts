@@ -6,6 +6,7 @@ export const nanoBanana2Generate = defineVertexImageModel({
   operation: "generate",
   schema,
   modelId: "gemini-3.1-flash-image",
+  falModelId: "fal-ai/nano-banana-2",
   maxVertexImages: 14,
   persistOutput: true,
   aspectRatio: (input) => String(input.aspect_ratio),

@@ -244,6 +244,8 @@ export type ModelDefinition<O extends z.ZodObject = z.ZodObject> = {
     vertex?: VertexClient;
     byteplus: BytePlusClient;
     input: PredictionInput;
+    /** Select fal for supported Vertex models when the deployment flag is enabled. */
+    useFalForVertexModels?: boolean;
     /** Where fal reports back, and where BytePlus does. */
     webhook: string;
     bytePlusWebhook: string;
