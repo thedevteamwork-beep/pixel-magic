@@ -35,7 +35,7 @@ import { estimateMeasures, resolveOptions, shapeOf, shapeOption } from "@/lib/im
 import { urlsAsFiles } from "@/lib/image-generator/templateFiles";
 import { landingAssets } from "@/constants/landing-media";
 import type { TemplateItem } from "@/types/landing";
-import { generationError, runningCount, stripRuns } from "@/lib/image-generator/runs";
+import { generationError, runningCount } from "@/lib/image-generator/runs";
 import type { ImageOptionValue, ImageResult, ImageSettings, NextStep, ReferenceImage } from "@/types/image-generator";
 import { Modal } from "@/ui/Modal";
 import { useLandingMotion } from "@/components/landing/LandingProvider";
@@ -221,7 +221,6 @@ export function ImageWorkspace({
   }, [jobs.results, hidden, favorites]);
   const running = runningCount(jobs.runs);
   const atRunLimit = running >= MAX_IMAGE_RUNS;
-  const strip = workspaceView === "canvas" ? stripRuns(jobs.runs, jobs.viewing) : [];
 
   // An image sent here ("Edit" in another studio) waits for the models, then becomes a reference.
   const incoming = useRef<File | null>(null);
@@ -713,12 +712,7 @@ export function ImageWorkspace({
       id="main-content"
       tabIndex={-1}
       data-creative-open={creativeOpen && !compactPanel}
-      style={
-        {
-          "--image-dock-height": `${dockHeight}px`,
-          "--image-runs-height": strip.length ? "72px" : "0px",
-        } as CSSProperties
-      }
+      style={{ "--image-dock-height": `${dockHeight}px` } as CSSProperties}
     >
       <h1 className={styles.srOnly}>Pixel Magic image studio</h1>
       <div className={styles.mainColumn}>
@@ -730,9 +724,6 @@ export function ImageWorkspace({
             onViewChange={setWorkspaceView}
             items={items}
             runs={jobs.runs}
-            strip={strip}
-            viewingRunId={jobs.viewing}
-            onViewRun={jobs.view}
             onRetryRun={jobs.retry}
             onDismissRun={jobs.dismiss}
             generationKey={generationKey}
