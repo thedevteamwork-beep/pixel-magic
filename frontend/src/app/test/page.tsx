@@ -1,7 +1,7 @@
 import { TestImage } from "@/app/test/TestImage";
 import { Container } from "@/ui/Container";
 
-export const metadata = { title: "Test — Pixel Magic" };
+export const metadata = { title: "Test", robots: { index: false, follow: false } };
 
 export default function TestPage() {
   return (

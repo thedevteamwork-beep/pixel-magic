@@ -102,6 +102,7 @@ write_env_file() { # $1 = MODE (api|worker), prints the file path
     yaml_line GCP_PROJECT_ID "$GCP_PROJECT_ID"
     yaml_line GCP_REGION "$GCP_REGION"
     yaml_line VERTEX_OUTPUT_BUCKET "${GCP_PROJECT_ID}-pixel-magic-video-output"
+    yaml_line VERTEX_MODELS_USE_FAL "${VERTEX_MODELS_USE_FAL:-false}"
     yaml_line TASKS_SERVICE_ACCOUNT "$(sa_email tasks-sa)"
     yaml_line API_PUBLIC_URL "$API_URL"
     yaml_line WORKER_URL "$WORKER_URL"
@@ -441,9 +442,9 @@ Left to do by hand:
   [ ] Paddle: add a notification destination with the webhook URL above,
       subscribe to subscription.* and transaction.*, put its secret in
       PADDLE_WEBHOOK_SECRET in $ENV_FILE and run this script again.
-  [ ] Vercel: set NEXT_PUBLIC_API_URL=$API_URL (plus the two Supabase
-      NEXT_PUBLIC_* values), deploy, then add the Vercel URL to CORS_ORIGINS
-      in $ENV_FILE and run this script again.
+  [ ] Frontend host: set NEXT_PUBLIC_API_URL=$API_URL (plus the two Supabase
+      NEXT_PUBLIC_* values), deploy, then add each production origin to
+      CORS_ORIGINS in $ENV_FILE and run this script again.
   [ ] Supabase: Auth > URL Configuration: set the Site URL to the production
       URL (https://<your-vercel-domain>) and add the redirect URLs
       http://localhost:3000/** and https://<your-vercel-domain>/**

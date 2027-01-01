@@ -7,7 +7,8 @@ import { landingAssets } from "@/constants/landing-media";
 import { DEFAULT_VIDEO_MODEL, videoInspirations } from "@/components/video-generator/constants";
 
 export const metadata: Metadata = {
-  title: "Video studio — Pixel Magic",
+  title: "AI Video Generator",
+  alternates: { canonical: "/video" },
   description:
     "Direct your next shot. Turn a prompt or a still into motion, choose the camera move, and compare takes in Pixel Magic’s video studio.",
 };

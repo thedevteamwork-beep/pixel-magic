@@ -4,7 +4,8 @@ import { InfluencerSkeleton } from "@/components/ai-influencer/InfluencerSkeleto
 import { InfluencerWorkspace } from "@/components/ai-influencer/InfluencerWorkspace";
 
 export const metadata: Metadata = {
-  title: "AI Influencer — Pixel Magic",
+  title: "AI Influencer Generator",
+  alternates: { canonical: "/influencer" },
   description:
     "Design a consistent AI influencer: choose a look, shape every detail, and save your character for every campaign.",
 };

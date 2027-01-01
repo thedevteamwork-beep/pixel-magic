@@ -5,7 +5,8 @@ import { MarketingWorkspace } from "@/components/marketing/MarketingWorkspace";
 import { isSampleMode } from "@/lib/marketing/samples";
 
 export const metadata: Metadata = {
-  title: "Marketing Studio — Pixel Magic",
+  title: "AI Product Video Ad Maker",
+  alternates: { canonical: "/marketing" },
   description: "Turn any product into a short video ad: pick a template, add your product, and generate.",
 };
 

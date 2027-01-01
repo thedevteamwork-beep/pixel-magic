@@ -5,7 +5,8 @@ import { ImageSkeleton } from "@/components/image-generator/ImageSkeleton";
 import { imageInspirations } from "@/components/image-generator/constants";
 
 export const metadata: Metadata = {
-  title: "Image studio — Pixel Magic",
+  title: "AI Image Generator & Editor",
+  alternates: { canonical: "/image" },
   description:
     "A little idea. Your way. Create images, guide them with references and creative direction, in Pixel Magic’s image studio.",
 };

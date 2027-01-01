@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PolicyPage } from "@/components/legal/PolicyPage";
 
-export const metadata: Metadata = { title: "Terms & Conditions | Pixel Magic" };
+export const metadata: Metadata = { title: "Terms & Conditions", alternates: { canonical: "/terms" } };
 
 export default function TermsPage() {
   return (

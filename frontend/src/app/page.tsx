@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { BeforeAfterShowcase } from "@/components/landing/BeforeAfterShowcase";
 import { CollectionShortcuts } from "@/components/landing/CollectionShortcuts";
 import { CommunityShowcase } from "@/components/landing/CommunityShowcase";
@@ -8,6 +9,10 @@ import { MarketingShowcase } from "@/components/landing/MarketingShowcase";
 import { ModelMarquee } from "@/components/landing/ModelMarquee";
 import { StudioCarousel } from "@/components/landing/StudioCarousel";
 import { DiscoveryGallery } from "@/components/landing/TemplateDiscovery";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 /**
  * The home page, top to bottom. Each section is its own component in `components/landing/`, with its words and

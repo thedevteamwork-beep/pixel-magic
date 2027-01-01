@@ -2,7 +2,10 @@ import { Suspense } from "react";
 import { GenerateForm } from "@/app/generate/GenerateForm";
 import { Container } from "@/ui/Container";
 
-export const metadata = { title: "Generate — Pixel Magic" };
+export const metadata = {
+  title: "Generate",
+  robots: { index: false, follow: false },
+};
 
 export default function GeneratePage({ searchParams }: PageProps<"/generate">) {
   return (

@@ -118,6 +118,7 @@ A user needs an email to buy. Users without one get `422 VALIDATION_FAILED`.
 | `GCP_PROJECT_ID`                            | unset                 | required when `TASKS_MODE=cloud`                                                          |
 | `GCP_REGION`                                | unset                 | required when `TASKS_MODE=cloud`                                                          |
 | `VERTEX_OUTPUT_BUCKET`                      | unset                 | GCS bucket for Vertex generated image and video output                                    |
+| `VERTEX_MODELS_USE_FAL`                     | false                 | route supported Nano Banana and Veo models through fal instead of Vertex                 |
 | `TASKS_SERVICE_ACCOUNT`                     | unset                 | required when `TASKS_MODE=cloud`                                                          |
 | `MAX_ACTIVE_JOBS_PER_USER`                  | 4                     | concurrent unfinished jobs per user                                                       |
 | `UPLOAD_MAX_BYTES`                          | 31457280              | max image upload size in bytes (30 MB)                                                    |

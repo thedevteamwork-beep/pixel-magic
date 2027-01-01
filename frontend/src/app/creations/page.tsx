@@ -3,7 +3,7 @@ import { CreationsView } from "@/app/creations/CreationsView";
 import { isSupabaseEnabled } from "@/lib/env";
 import { Container } from "@/ui/Container";
 
-export const metadata = { title: "My creations — Pixel Magic" };
+export const metadata = { title: "My creations", robots: { index: false, follow: false } };
 
 export default function CreationsPage() {
   if (!isSupabaseEnabled()) {

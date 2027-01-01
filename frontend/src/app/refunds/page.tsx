@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PolicyPage } from "@/components/legal/PolicyPage";
 
-export const metadata: Metadata = { title: "Refund Policy | Pixel Magic" };
+export const metadata: Metadata = { title: "Refund Policy", alternates: { canonical: "/refunds" } };
 
 export default function RefundPolicyPage() {
   return (

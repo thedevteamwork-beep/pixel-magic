@@ -3,7 +3,7 @@ import { AccountView } from "@/app/account/AccountView";
 import { isSupabaseEnabled } from "@/lib/env";
 import { Container } from "@/ui/Container";
 
-export const metadata = { title: "Account — Pixel Magic" };
+export const metadata = { title: "Account", robots: { index: false, follow: false } };
 
 export default function AccountPage() {
   if (!isSupabaseEnabled()) {

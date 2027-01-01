@@ -495,9 +495,8 @@ export const heroChapters: readonly HeroChapter[] = [
   {
     id: "cinema",
     label: "Cinema",
-    heading: { title: "Make something", accent: "worth stopping for." },
-    description:
-      "Films with a feeling. Images with a point of view. Discover something that makes you want to make something.",
+    heading: { title: "Create AI images", accent: "and videos." },
+    description: "Generate images from a prompt, turn stills into video, and shape the result in one creative studio.",
     filters: { category: "video", model: "all" },
     backdrop: { asset: "candlelightFilm", layout: "cover" },
   },

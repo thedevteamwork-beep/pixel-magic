@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AuthPage, type AuthSearchParams } from "@/components/auth/AuthPage";
 
 export const metadata: Metadata = {
-  title: "Choose a new password — Pixel Magic",
+  title: "Choose a new password",
   robots: { index: false, follow: false },
 };
 

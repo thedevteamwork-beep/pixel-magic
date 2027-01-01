@@ -4,7 +4,8 @@ import { UpscaleSkeleton } from "@/components/image-upscaler/UpscaleSkeleton";
 import { UpscaleWorkspace } from "@/components/image-upscaler/UpscaleWorkspace";
 
 export const metadata: Metadata = {
-  title: "Image upscaler — Pixel Magic",
+  title: "AI Image Upscaler",
+  alternates: { canonical: "/upscale" },
   description:
     "Upscale your images with Topaz, SeedVR2, Recraft and Ideogram: sharper detail at up to 10× the size, compared side by side.",
 };

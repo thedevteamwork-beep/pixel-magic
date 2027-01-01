@@ -26,14 +26,34 @@ const instrumentSerif = Instrument_Serif({
   subsets: ["latin"],
 });
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+const websiteStructuredData = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Pixel Magic",
+  url: siteUrl,
+};
+
 export const metadata: Metadata = {
-  title: "Pixel Magic",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Pixel Magic | AI Image & Video Studio",
+    template: "%s — Pixel Magic",
+  },
   description:
-    "Discover cinematic videos, expressive images, and campaign inspiration. A little idea. A whole world of possibility. Pixel Magic.",
+    "Create AI images and videos in one studio. Generate from prompts, animate stills, upscale images, build consistent AI characters, and make product ads.",
   openGraph: {
-    title: "Pixel Magic — Make something worth stopping for",
-    description: "Explore image, video, and marketing template collections for your next creative direction.",
+    title: "Pixel Magic | AI Image & Video Studio",
+    description:
+      "Create AI images and videos in one studio. Generate from prompts, animate stills, upscale images, build consistent AI characters, and make product ads.",
     type: "website",
+    siteName: "Pixel Magic",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Pixel Magic | AI Image & Video Studio",
+    description:
+      "Create AI images and videos in one studio. Generate from prompts, animate stills, upscale images, build consistent AI characters, and make product ads.",
   },
 };
 
@@ -44,7 +64,22 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${inter.variable} ${spaceGrotesk.variable} ${instrumentSerif.variable} h-full antialiased`}
       suppressHydrationWarning
     >
+      <head>
+        <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-N8LDSH44" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "window.dataLayer = window.dataLayer || [];\n" +
+              "function gtag(){dataLayer.push(arguments);}\n" +
+              "gtag('js', new Date());",
+          }}
+        />
+      </head>
       <body className="flex min-h-full flex-col font-sans">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteStructuredData).replace(/</g, "\\u003c") }}
+        />
         <LandingProvider>
           <a className="skip-link" href="#main-content">
             Skip to content
