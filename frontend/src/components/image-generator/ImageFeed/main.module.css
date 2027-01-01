@@ -1,0 +1,314 @@
+/* The canvas's images side by side, scrolling on their own between the toolbar and the composer. */
+.feed {
+  composes: thinScroll from "../../../assets/styles/shared.module.css";
+  --row-height: clamp(180px, calc(var(--image-canvas-height, 520px) * 0.6), 300px);
+  height: var(--image-canvas-height, 600px);
+  padding: 2px 2px 16px;
+}
+
+/* Justified rows: every card shares a height and keeps its own shape. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 10px;
+}
+
+.card {
+  position: relative;
+  isolation: isolate;
+  flex: 0 1 auto;
+  height: var(--row-height);
+  aspect-ratio: var(--ratio);
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--surface-raised);
+  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+.open {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.open:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  border-radius: var(--radius-card);
+}
+
+.open img {
+  object-fit: cover;
+  transition: transform 0.35s ease;
+}
+
+.card:hover .open img {
+  transform: scale(1.03);
+}
+
+/* A shade under the prompt and actions, only while they show. */
+.card::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--media-ink) 85%, transparent),
+    color-mix(in srgb, var(--media-ink) 35%, transparent) 45%,
+    transparent 70%
+  );
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+
+.favorite {
+  position: absolute;
+  z-index: 2;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--media-ink) 50%, transparent);
+  color: var(--on-media);
+  opacity: 0;
+  backdrop-filter: blur(8px);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+}
+
+.favorite:hover {
+  transform: scale(1.08);
+}
+
+.isFavorite {
+  color: var(--primary);
+  opacity: 1;
+}
+
+/* Prompt, model and actions at the bottom; clicks between them still open the image. */
+.overlay {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  color: var(--on-media);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+  pointer-events: none;
+}
+
+.cardPrompt {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-sm);
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.cardMeta {
+  overflow: hidden;
+  color: var(--on-media-muted);
+  font-size: var(--fs-2xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+  pointer-events: auto;
+}
+
+.actions button,
+.actions a {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--on-media) 14%, transparent);
+  color: var(--on-media);
+  backdrop-filter: blur(10px);
+}
+
+.actions .download {
+  margin-left: auto;
+}
+
+.actions button:hover,
+.actions a:hover {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+.card:hover::after,
+.card:focus-within::after,
+.card:hover .favorite,
+.card:focus-within .favorite,
+.card:hover .overlay,
+.card:focus-within .overlay {
+  opacity: 1;
+  transform: none;
+}
+
+.favorite:focus-visible,
+.actions :focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* ---------- On the way ---------- */
+
+.pendingCard {
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.pendingCard::after {
+  display: none;
+}
+
+.pendingLabel {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  overflow: hidden;
+  color: var(--on-media-muted);
+  font-size: var(--fs-2xs);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.failedCard {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  min-width: 220px;
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  background: var(--danger-surface);
+  color: var(--danger);
+  text-align: center;
+}
+
+.failedCard::after {
+  display: none;
+}
+
+.failedCard strong {
+  color: var(--foreground);
+  font-size: var(--fs-md);
+  font-weight: 500;
+}
+
+.failedCard p {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--subtle);
+  font-size: var(--fs-xs);
+  line-height: 1.5;
+}
+
+.failedCard > span {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.failedCard button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--foreground);
+  font-size: var(--fs-xs);
+}
+
+.failedCard button:first-child {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+/* Touch screens: a tap opens the viewer, which has every action, so the card keeps only its heart. */
+@media (hover: none) {
+  .favorite {
+    opacity: 1;
+  }
+
+  .card::after,
+  .overlay {
+    display: none;
+  }
+}
+
+/* Smaller screens: the page scrolls rather than the feed. */
+@media (max-width: 980px) {
+  .feed {
+    height: auto;
+    overflow: visible;
+  }
+}
+
+/* Phones: two images per row. */
+@media (max-width: 700px) {
+  .card {
+    flex: 1 1 calc(50% - 5px);
+    width: calc(50% - 5px);
+    height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    animation: none;
+  }
+
+  .open img,
+  .card::after,
+  .favorite,
+  .overlay {
+    transition: none;
+  }
+}

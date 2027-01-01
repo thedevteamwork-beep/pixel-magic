@@ -5,7 +5,6 @@ import {
   ArrowDownToLine,
   ArrowUpRight,
   Check,
-  CircleAlert,
   CheckCheck,
   CircleHelp,
   Heart,
@@ -13,7 +12,6 @@ import {
   LayoutGrid,
   List,
   LoaderCircle,
-  RotateCcw,
   Search,
   SearchX,
   SlidersHorizontal,
@@ -22,19 +20,9 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type MouseEvent,
-  type CSSProperties,
-} from "react";
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { imageInspirations, imageTemplateArtwork, REMOTE_IMAGE } from "./constants";
 import { downloadResult } from "@/lib/image-generator/download";
-import { parseImageGuidance } from "@/lib/image-generator/guidance";
 import { landingAssets } from "@/constants/landing-media";
 import type {
   ImageResult,
@@ -45,9 +33,9 @@ import type {
   StudioModel,
 } from "@/types/image-generator";
 import { Modal } from "@/ui/Modal";
+import { ImageFeed } from "./ImageFeed";
+import { ImageViewer } from "./ImageViewer";
 import { ImageWelcome } from "./ImageWelcome";
-import { ResultStage } from "./ResultStage";
-import { RunStrip } from "./RunStrip";
 import { cssAspectRatio } from "@/helpers/studio";
 import type { TemplateItem } from "@/types/landing";
 import { GenerationLoader } from "@/ui/GenerationLoader";
@@ -57,11 +45,6 @@ export type ImageResultsProps = {
   items: readonly ImageResult[];
   /** Every generation of this visit that still matters, newest first. */
   runs?: readonly ImageRun[];
-  /** The run cards under the canvas; empty when only one run matters. */
-  strip?: readonly ImageRun[];
-  /** The run on the canvas; with none, the canvas shows the newest image. */
-  viewingRunId?: string | null;
-  onViewRun?: (id: string | null) => void;
   onRetryRun?: (id: string) => void;
   onDismissRun?: (id: string) => void;
   generationKey?: number;
@@ -104,8 +87,6 @@ function download(item: ImageResult) {
     void downloadResult(item);
   };
 }
-
-const MIME_LABELS: Record<string, string> = { "image/jpeg": "JPG", "image/png": "PNG", "image/webp": "WebP" };
 
 function matchesQuery(text: string, query: string) {
   return !query || text.toLocaleLowerCase().includes(query);
@@ -224,57 +205,9 @@ function ResultCard({
   );
 }
 
-function CanvasPending({ run }: { run: ImageRun }) {
-  const images = Math.max(1, run.count);
-  const { modelName: model, ratio } = run;
-  return (
-    <div className={styles.canvasPending} role="status">
-      <div
-        className={styles.canvasPendingFrame}
-        style={{ "--frame-ratio": cssAspectRatio(ratio ?? "1:1") } as CSSProperties}
-      >
-        <GenerationLoader />
-      </div>
-      <h3>A new direction is taking shape.</h3>
-      <p>
-        <LoaderCircle size={13} className={styles.imageResultsSpinner} aria-hidden="true" />
-        Creating {images === 1 ? "your image" : `${images} images`}
-        {model ? ` with ${model}` : ""}.
-      </p>
-      <span>Usually ready in a few seconds, and saved to your History. You can start another one meanwhile.</span>
-    </div>
-  );
-}
-
-function CanvasFailed({ run, onRetry, onDismiss }: { run: ImageRun; onRetry?: () => void; onDismiss?: () => void }) {
-  return (
-    <div className={`${styles.canvasPending} ${styles.canvasFailed}`} role="alert">
-      <CircleAlert size={30} strokeWidth={1.5} aria-hidden="true" />
-      <h3>This one didn’t come through.</h3>
-      <p>“{run.prompt}”</p>
-      <span>{run.error ?? "Please try again."}</span>
-      <div className={styles.canvasFailedActions}>
-        {run.canRetry && onRetry && (
-          <button type="button" onClick={onRetry}>
-            <RotateCcw size={14} aria-hidden="true" /> Retry
-          </button>
-        )}
-        {onDismiss && (
-          <button type="button" onClick={onDismiss}>
-            <X size={14} aria-hidden="true" /> Dismiss
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export function ImageResults({
   items,
   runs = [],
-  strip = [],
-  viewingRunId = null,
-  onViewRun = () => undefined,
   onRetryRun,
   onDismissRun,
   generationKey = 0,
@@ -298,13 +231,13 @@ export function ImageResults({
   onSelectTemplate,
 }: ImageResultsProps) {
   const [localView, setLocalView] = useState<"canvas" | "history">("canvas");
-  const [activeId, setActiveId] = useState<string | null>(null);
+  /** The image open large, and the list its arrows step through (the canvas's, or History's as filtered). */
+  const [viewer, setViewer] = useState<{ id: string; from: "canvas" | "history" } | null>(null);
   const [tab, setTab] = useState<LibraryTab>("all");
   const [query, setQuery] = useState("");
   const [layout, setLayout] = useState<Layout>("grid");
   const [selecting, setSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
-  const [previewId, setPreviewId] = useState<string | null>(null);
   const [downloadsOpen, setDownloadsOpen] = useState(false);
   const [inspirationOpen, setInspirationOpen] = useState(false);
   const tabId = useId();
@@ -316,20 +249,10 @@ export function ImageResults({
   const previousGenerationKey = useRef(generationKey);
   const searchQuery = query.trim().toLocaleLowerCase();
   const favorites = items.filter((item) => item.favorite).length;
-  const preview = items.find((item) => item.id === previewId) ?? null;
   const running = runs.filter((run) => run.status === "running");
   const pending = running.length > 0;
-  const viewingRun = runs.find((run) => run.id === viewingRunId) ?? null;
-  const picked = items.find((item) => item.id === activeId);
-  // A finished run on the canvas shows its own images; otherwise the image picked, else the newest.
-  const active =
-    viewingRun?.status === "done"
-      ? picked?.jobId === viewingRun.jobId
-        ? picked
-        : (items.find((item) => item.jobId === viewingRun.jobId) ?? items[0] ?? null)
-      : (picked ?? items[0] ?? null);
-  // The canvas shows one generation; older ones are in History.
-  const variations = active ? items.filter((item) => item.jobId === active.jobId) : [];
+  // Finished runs are shown by their images; these still need a card of their own.
+  const openRuns = runs.filter((run) => run.status !== "done");
   const selected = items.filter((item) => selectedIds.has(item.id));
   const filtered = useMemo(
     () =>
@@ -362,10 +285,9 @@ export function ImageResults({
     setQuery("");
     setSelecting(false);
     setSelectedIds(new Set());
-    setPreviewId(null);
+    setViewer(null);
     setDownloadsOpen(false);
     setInspirationOpen(false);
-    setActiveId(null);
     setLocalView("canvas");
     onViewChange?.("canvas");
     /* eslint-enable react-hooks/set-state-in-effect */
@@ -404,7 +326,6 @@ export function ImageResults({
 
   function deleteItems(ids: readonly string[]) {
     if (!ids.length) return;
-    setPreviewId(null);
     setDownloadsOpen(false);
     setSelectedIds(new Set());
     setSelecting(false);
@@ -605,44 +526,24 @@ export function ImageResults({
       >
         {showCreativeCanvas ? (
           <div className={styles.creativeCanvas}>
-            {viewingRun?.status === "running" ? (
-              <CanvasPending run={viewingRun} />
-            ) : viewingRun?.status === "failed" ? (
-              <CanvasFailed
-                run={viewingRun}
-                onRetry={onRetryRun && (() => onRetryRun(viewingRun.id))}
-                onDismiss={onDismissRun && (() => onDismissRun(viewingRun.id))}
-              />
-            ) : active ? (
-              <ResultStage
-                active={active}
-                variations={variations}
-                models={models}
+            {items.length > 0 || openRuns.length > 0 ? (
+              <ImageFeed
+                items={items}
+                runs={openRuns}
                 nextSteps={nextSteps}
-                onSelect={setActiveId}
+                onOpen={(id) => setViewer({ id, from: "canvas" })}
                 onFavorite={onFavorite}
-                onRerun={onRerun}
                 onReuse={onReuse}
+                onRerun={onRerun}
                 onNextStep={onNextStep}
-                onDelete={(id) => deleteItems([id])}
+                onRetryRun={onRetryRun}
+                onDismissRun={onDismissRun}
               />
             ) : (
               <ImageWelcome
                 modelName={selectedModelName}
                 onSelectTemplate={onSelectTemplate}
                 onExplore={() => setInspirationOpen(true)}
-              />
-            )}
-            {strip.length > 0 && (
-              <RunStrip
-                runs={strip}
-                viewingId={viewingRunId}
-                items={items}
-                onView={(id) => {
-                  setActiveId(null);
-                  onViewRun(id);
-                }}
-                onDismiss={(id) => onDismissRun?.(id)}
               />
             )}
           </div>
@@ -705,12 +606,7 @@ export function ImageResults({
                     selecting={selecting}
                     selected={selectedIds.has(item.id)}
                     onSelect={() => toggleSelected(item.id)}
-                    onPreview={() => {
-                      // The picked image becomes the canvas's, rather than a run's.
-                      onViewRun(null);
-                      setActiveId(item.id);
-                      setPreviewId(item.id);
-                    }}
+                    onPreview={() => setViewer({ id: item.id, from: "history" })}
                     onFavorite={() => onFavorite(item.id)}
                     onReuse={() => onReuse(item)}
                   />
@@ -747,98 +643,20 @@ export function ImageResults({
         </div>
       </Modal>
 
-      <Modal
-        open={Boolean(preview)}
-        onClose={() => setPreviewId(null)}
-        title="Image details"
-        className={styles.previewModal}
-      >
-        {preview && (
-          <div className={styles.previewLayout}>
-            <div className={styles.previewImage}>
-              <Media
-                media={{ kind: "image", src: preview.url, alt: preview.alt }}
-                fill
-                sizes="(max-width: 750px) 90vw, 650px"
-                imageProps={REMOTE_IMAGE}
-              />
-            </div>
-            <div className={styles.previewDetails}>
-              <div className={styles.previewTitle}>
-                <span>
-                  <Sparkles size={12} aria-hidden="true" /> GENERATED IMAGE
-                </span>
-                <button
-                  type="button"
-                  className={preview.favorite ? styles.isFavorite : ""}
-                  onClick={() => onFavorite(preview.id)}
-                  aria-label={`${preview.favorite ? "Remove image from" : "Add image to"} favorites`}
-                  aria-pressed={preview.favorite}
-                >
-                  <Heart size={17} fill={preview.favorite ? "currentColor" : "none"} aria-hidden="true" />
-                </button>
-              </div>
-              <h3>Your creative direction</h3>
-              <p className={styles.previewPrompt} tabIndex={0} aria-label="Prompt">
-                {preview.prompt}
-              </p>
-              <dl className={styles.metadata}>
-                <div>
-                  <dt>Model</dt>
-                  <dd>{preview.modelName}</dd>
-                </div>
-                <div>
-                  <dt>Size</dt>
-                  <dd>{preview.sizeLabel}</dd>
-                </div>
-                <div>
-                  <dt>Style</dt>
-                  <dd>{parseImageGuidance(preview.guidance).style}</dd>
-                </div>
-                <div>
-                  <dt>File</dt>
-                  <dd>{MIME_LABELS[preview.mimeType] ?? preview.mimeType}</dd>
-                </div>
-                <div>
-                  <dt>Created</dt>
-                  <dd>
-                    {new Date(preview.createdAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-                  </dd>
-                </div>
-              </dl>
-              <div className={styles.previewActions}>
-                <button
-                  type="button"
-                  className={styles.primaryAction}
-                  onClick={() => {
-                    onReuse(preview);
-                    setPreviewId(null);
-                  }}
-                >
-                  <Undo2 size={15} aria-hidden="true" /> Reuse prompt
-                </button>
-                {onReference && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onReference(preview);
-                      setPreviewId(null);
-                    }}
-                  >
-                    <ImagePlus size={15} aria-hidden="true" /> Use as reference
-                  </button>
-                )}
-                <a href={preview.url} onClick={download(preview)}>
-                  <ArrowDownToLine size={15} aria-hidden="true" /> Download
-                </a>
-                <button type="button" className={styles.deleteAction} onClick={() => deleteItems([preview.id])}>
-                  <Trash2 size={15} aria-hidden="true" /> Remove from history
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-      </Modal>
+      <ImageViewer
+        items={viewer?.from === "history" ? filtered : items}
+        activeId={viewer?.id ?? null}
+        models={models}
+        nextSteps={nextSteps}
+        onNavigate={(id) => setViewer((current) => current && { ...current, id })}
+        onClose={() => setViewer(null)}
+        onFavorite={onFavorite}
+        onRerun={onRerun}
+        onReuse={onReuse}
+        onNextStep={onNextStep}
+        onReference={onReference}
+        onDelete={(id) => onDelete([id])}
+      />
 
       <Modal
         open={downloadsOpen && selected.length > 0}
