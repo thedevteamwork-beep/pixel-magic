@@ -2,10 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { api } from "@/lib/api/client";
-import type { Subscription } from "@/lib/api/billingTypes";
+import type { Account, Subscription } from "@/lib/api/billingTypes";
 import { notifyCreditsChanged } from "@/lib/balance";
 import { billingErrorMessage } from "@/lib/billing/messages";
 import { runOnce } from "@/lib/billing/purchase";
+import { ConfirmChange } from "@/components/pricing/ConfirmChange";
+import { usePlanChange } from "@/components/pricing/usePlanChange";
 import { Button, ButtonWithLink } from "@/ui/Button";
 import { SectionHeading } from "@/ui/SectionHeading";
 
@@ -22,6 +24,14 @@ function formatDate(iso: string): string {
 export function PlanSection({ subscription, planNames, onChanged }: PlanSectionProps) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Cancelling is moving to Free: it takes effect at the end of the billing period, after the user confirms.
+  const cancel = usePlanChange("free", (message) => {
+    setNotice(message);
+    // Reload the subscription so "Your plan ends on …" and Undo appear.
+    api.get<Account>("/v1/me").then((account) => onChanged(account.subscription), () => {});
+  });
 
   const undo = useMemo(
     () =>
@@ -78,9 +88,36 @@ export function PlanSection({ subscription, planNames, onChanged }: PlanSectionP
         </p>
       )}
 
-      <ButtonWithLink className="mt-6" size="sm" variant="outline" href="/pricing">
-        Change plan
-      </ButtonWithLink>
+      {notice && (
+        <p role="status" className="mt-3 text-sm text-muted">
+          {notice}
+        </p>
+      )}
+
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <ButtonWithLink size="sm" variant="outline" href="/pricing">
+          Change plan
+        </ButtonWithLink>
+        {!isFree && !next && !cancel.preview && (
+          <Button size="sm" variant="ghost" disabled={cancel.pending} onClick={() => void cancel.start()}>
+            Cancel subscription
+          </Button>
+        )}
+      </div>
+      {!cancel.preview && cancel.error && (
+        <p role="alert" className="mt-3 text-sm text-muted">
+          {cancel.error}
+        </p>
+      )}
+      {cancel.preview && (
+        <ConfirmChange
+          preview={cancel.preview}
+          pending={cancel.pending}
+          error={cancel.error}
+          onConfirm={() => void cancel.confirm()}
+          onBack={cancel.back}
+        />
+      )}
     </section>
   );
 }

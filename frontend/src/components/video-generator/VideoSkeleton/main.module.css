@@ -1,3 +1,7 @@
+.srOnly {
+  composes: srOnly from "../../../assets/styles/shared.module.css";
+}
+
 /* Mirrors VideoWorkspace: a 384px panel beside the feed. */
 .page {
   display: grid;

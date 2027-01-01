@@ -1,3 +1,7 @@
+.srOnly {
+  composes: srOnly from "../../../assets/styles/shared.module.css";
+}
+
 /* Matches the studio's hero and explore grid, so nothing jumps when it loads. */
 .page {
   display: flex;

@@ -13,6 +13,7 @@ const COLUMNS = [
 export function MarketingSkeleton() {
   return (
     <div className={styles.page} role="status" aria-label="Opening the Marketing Studio">
+      <h1 className={styles.srOnly}>Marketing Studio</h1>
       <div className={styles.hero}>
         <Skeleton className={styles.eyebrow} />
         <div className={styles.fan}>
