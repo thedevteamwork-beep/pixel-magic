@@ -1,15 +1,15 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, Suspense } from "react";
 import { api } from "@/lib/api/client";
 import type { Account, Addon, Plan } from "@/lib/api/billingTypes";
+import type { Catalog } from "@/lib/api/catalog";
 import { fetchModels } from "@/lib/api/models";
 import type { PublicModel } from "@/lib/api/types";
 import { useAuthDialog, useSignInToContinue } from "@/lib/auth/useAuthDialog";
 import { notifyCreditsChanged } from "@/lib/balance";
 import { planExamples, yearlySavingsPercent } from "@/lib/billing/pricing";
-import { intentPlan, parsePlanName } from "@/lib/billing/purchase";
+import { intentPlan } from "@/lib/billing/purchase";
 import { isSupabaseEnabled } from "@/lib/env";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { Button } from "@/ui/Button";
@@ -21,17 +21,16 @@ import { OneTimePanel } from "../OneTimePanel";
 import { PlanCard } from "../PlanCard";
 import { PricingSkeleton } from "../PricingSkeleton";
 import { PricingTabs, type PricingTab } from "./PricingTabs";
+import { UrlPlanIntent } from "./UrlPlanIntent";
 import styles from "./main.module.css";
 
-type Catalog = { plans: Plan[]; addons: Addon[] };
 
 const isFree = (plan: Plan) => Number(plan.amount) === 0;
 
-export function PricingView() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+/** `initialCatalog` is the server's copy of the prices; when it is `null` the browser loads them. */
+export function PricingView({ initialCatalog }: { initialCatalog: Catalog | null }) {
   const openAuth = useAuthDialog();
-  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [catalog, setCatalog] = useState<Catalog | null>(initialCatalog);
   const [loadFailed, setLoadFailed] = useState(false);
   /** `undefined` while we don't know yet. With Supabase off nobody can sign in, so it starts `false`. */
   const [signedIn, setSignedIn] = useState<boolean | undefined>(() => (isSupabaseEnabled() ? undefined : false));
@@ -45,7 +44,7 @@ export function PricingView() {
    * The plan they picked before signing in: from the dialog's resume, or from `?plan=` when Google sign-in left the
    * page. Its checkout starts by itself once their account loads.
    */
-  const [intent, setIntent] = useState<string | null>(() => parsePlanName(searchParams.get("plan")));
+  const [intent, setIntent] = useState<string | null>(null);
   const signInToContinue = useSignInToContinue(signedIn ?? null);
 
   /** Bumped by "Try again" to re-run a load effect. */
@@ -61,6 +60,7 @@ export function PricingView() {
   }, []);
 
   useEffect(() => {
+    if (initialCatalog && attempt === 0) return;
     let current = true;
     Promise.all([api.get<Plan[]>("/v1/plans"), api.get<Addon[]>("/v1/addons")]).then(
       ([plans, addons]) => current && setCatalog({ plans, addons }),
@@ -69,7 +69,7 @@ export function PricingView() {
     return () => {
       current = false;
     };
-  }, [attempt]);
+  }, [attempt, initialCatalog]);
 
   // Model prices are extra detail: plans stay usable if they fail to load.
   useEffect(() => {
@@ -118,11 +118,6 @@ export function PricingView() {
   // A choice that can't open checkout (their plan already, Free, or a plan that is gone) is dropped once we know their
   // plan, so it can't start a checkout later on.
   if (intent !== null && catalog !== null && account !== null && pickedPlan === null) setIntent(null);
-
-  // Once the choice is used or dropped, take `?plan=` out of the address so a reload doesn't repeat it.
-  useEffect(() => {
-    if (intent === null && searchParams.has("plan")) router.replace("/pricing", { scroll: false });
-  }, [intent, searchParams, router]);
 
   const costTable = (
     <CostTable
@@ -177,6 +172,9 @@ export function PricingView() {
 
   return (
     <div className={styles.view}>
+      <Suspense fallback={null}>
+        <UrlPlanIntent intent={intent} onIntent={setIntent} />
+      </Suspense>
       <div className={styles.intro}>
         {signedIn === false && freePlan && (
           <p className={styles.freeLine}>
