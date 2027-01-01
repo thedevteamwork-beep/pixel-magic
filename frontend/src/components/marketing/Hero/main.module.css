@@ -24,7 +24,7 @@
   pointer-events: none;
   background:
     radial-gradient(ellipse 34% 52% at 50% 32%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 75%),
-    radial-gradient(ellipse 26% 40% at 66% 22%, color-mix(in srgb, var(--violet-400) 7%, transparent), transparent 76%);
+    radial-gradient(ellipse 26% 40% at 66% 22%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 76%);
 }
 
 .eyebrow {

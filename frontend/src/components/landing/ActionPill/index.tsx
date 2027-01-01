@@ -5,7 +5,7 @@ import styles from "./main.module.css";
 
 type ActionPillProps = {
   children: ReactNode;
-  /** `primary`: the lime call to action with an arrow. `glass`: a frosted pill with a play button, for use over media. */
+  /** `primary` is a gradient call to action with an arrow. `glass` is a frosted pill with a play button for use over media. */
   variant?: "primary" | "glass";
   className?: string;
   onClick?: () => void;

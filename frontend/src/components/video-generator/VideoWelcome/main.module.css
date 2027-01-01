@@ -24,7 +24,7 @@
   font-family: var(--font-editorial);
   font-weight: 400;
   letter-spacing: var(--editorial-tracking);
-  color: var(--primary);
+  color: var(--accent);
 }
 
 .hero p {
@@ -204,7 +204,7 @@
 }
 
 .check {
-  color: var(--primary);
+  color: var(--success);
 }
 
 .chipRow {
@@ -299,7 +299,7 @@
 }
 
 .take[data-best="true"] {
-  border-color: var(--primary);
+  border-color: var(--accent);
   opacity: 1;
 }
 

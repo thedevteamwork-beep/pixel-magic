@@ -45,7 +45,7 @@
   pointer-events: none;
   background:
     radial-gradient(ellipse 45% 50% at 25% 10%, color-mix(in srgb, var(--primary) 9%, transparent), transparent 75%),
-    radial-gradient(ellipse 35% 45% at 85% 5%, color-mix(in srgb, var(--violet-400) 8%, transparent), transparent 76%);
+    radial-gradient(ellipse 35% 45% at 85% 5%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 76%);
 }
 .panelWrap {
   min-height: 0;

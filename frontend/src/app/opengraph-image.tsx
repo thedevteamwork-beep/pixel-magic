@@ -15,11 +15,11 @@ export default function OpenGraphImage() {
         flexDirection: "column",
         justifyContent: "center",
         padding: "0 90px",
-        color: "#ffffff",
-        background: "linear-gradient(135deg, #0b0b12 0%, #1b1240 55%, #3b1d6e 100%)",
+        color: "#f5f2ee",
+        background: "linear-gradient(135deg, #101116 0%, #1a1b23 55%, #17382f 100%)",
       }}
     >
-      <div style={{ fontSize: 34, opacity: 0.8, display: "flex" }}>openmatte</div>
+      <div style={{ fontSize: 34, color: "#ffb38a", display: "flex" }}>openmatte</div>
       <div style={{ fontSize: 84, fontWeight: 700, lineHeight: 1.05, marginTop: 24, display: "flex" }}>
         AI Image &amp; Video Studio
       </div>

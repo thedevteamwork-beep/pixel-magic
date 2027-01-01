@@ -23,7 +23,7 @@
   pointer-events: none;
   background:
     radial-gradient(ellipse 42% 45% at 34% 34%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 75%),
-    radial-gradient(ellipse 32% 40% at 77% 25%, color-mix(in srgb, var(--violet-400) 7%, transparent), transparent 76%);
+    radial-gradient(ellipse 32% 40% at 77% 25%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 76%);
 }
 
 .workspace[data-creative-open="true"] {
@@ -231,6 +231,7 @@
 
 /* One row: the label, with the price beside it once signed in. */
 .generate {
+  composes: primary-action from global;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -240,17 +241,11 @@
   padding: 8px 20px;
   border: 0;
   border-radius: 999px;
-  background: var(--primary);
-  color: var(--primary-foreground);
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
-  transition: background 0.2s;
-}
-
-.generate:hover:enabled {
-  background: var(--primary-hover);
+  transition: box-shadow 0.2s;
 }
 
 .generate:disabled {
@@ -1863,14 +1858,14 @@
   padding: 11px 17px;
   border: 0;
   border-radius: 8px;
-  background: var(--primary);
+  background: var(--primary-gradient);
   color: var(--primary-foreground);
   font-size: 12px;
   font-weight: 500;
 }
 
 .emptyHistory button:hover {
-  background: var(--primary-hover);
+  background: var(--primary-gradient-hover);
 }
 
 .creativeWorkspace > .imageResultsError {

@@ -16,7 +16,7 @@ Open [localhost:3000](http://localhost:3000). For a production check, run `npm r
 
 Edit [`frontend/src/assets/styles/theme.css`](frontend/src/assets/styles/theme.css). The palette feeds semantic variables such as `--primary`, `--primary-foreground`, `--background`, `--surface`, and `--muted`. Buttons, selected filters, focus rings, artwork accents, and banners all use these shared tokens. Spacing, page width, and corner radii live there too. `globals.css` exposes the same tokens to Tailwind and holds only the shared base styles.
 
-To switch the main accent to the violet palette, change `--primary: var(--lime-400)` to `--primary: var(--violet-400)` in that file. Check text contrast when changing foreground/background pairs.
+The Apricot & Jade palette uses `--primary` for actions and `--accent` for editorial highlights and success states. Primary buttons share a gradient derived from `--primary`.
 
 ## Structure
 

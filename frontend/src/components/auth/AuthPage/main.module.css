@@ -68,7 +68,7 @@
   border: 1px solid var(--border);
   border-radius: 24px;
   background:
-    radial-gradient(ellipse at 88% 53%, color-mix(in srgb, var(--primary) 7%, transparent), transparent 55%),
+    radial-gradient(ellipse at 88% 53%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 55%),
     var(--surface);
 }
 
@@ -113,7 +113,7 @@
   font-family: var(--font-editorial);
   font-weight: 400;
   letter-spacing: var(--editorial-tracking);
-  color: var(--primary);
+  color: var(--accent);
 }
 
 .description {

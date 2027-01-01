@@ -226,6 +226,7 @@
 }
 
 .submit {
+  composes: primary-action from global;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -235,20 +236,19 @@
   padding: 13px 20px;
   border: 1px solid var(--primary);
   border-radius: var(--radius-sm);
-  background: var(--primary);
-  color: var(--primary-foreground);
   text-align: center;
   font-size: 13px;
   font-weight: 600;
   transition:
-    background 0.2s,
+    box-shadow 0.2s,
     transform 0.2s;
 }
 
-.submit:hover:enabled,
-a.submit:hover {
-  background: var(--primary-hover);
-  transform: translateY(-1px);
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .submit:hover:enabled,
+  a.submit:hover {
+    transform: translateY(-1px);
+  }
 }
 
 .fields:disabled .submit {
@@ -345,10 +345,10 @@ a.submit:hover {
   width: 66px;
   height: 66px;
   margin-bottom: 30px;
-  border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
+  border: 1px solid color-mix(in srgb, var(--success) 25%, transparent);
   border-radius: 20px;
-  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
-  color: var(--primary);
+  background: color-mix(in srgb, var(--success) 8%, var(--surface));
+  color: var(--success);
 }
 
 .success :is(h1, h2):focus {

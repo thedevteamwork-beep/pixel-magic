@@ -163,8 +163,8 @@ button.tile:hover .tileChevron {
   color: var(--media-ink);
 }
 .tag[data-tag="Audio"] {
-  background: var(--violet-400);
-  color: var(--media-ink);
+  background: var(--accent);
+  color: var(--accent-foreground);
 }
 
 /* Model panel */

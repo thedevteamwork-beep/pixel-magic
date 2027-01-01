@@ -27,8 +27,8 @@
   z-index: 1;
   width: 2px;
   margin-left: -1px;
-  background: var(--primary);
-  box-shadow: 0 0 20px var(--primary);
+  background: var(--accent);
+  box-shadow: 0 0 20px color-mix(in srgb, var(--accent) 65%, transparent);
 }
 
 .compare[data-variant="full"] .line {
@@ -73,8 +73,8 @@
 
 .afterLabel {
   right: 16px;
-  color: var(--primary-foreground);
-  background: var(--primary);
+  color: var(--accent-foreground);
+  background: var(--accent);
 }
 
 .hint {

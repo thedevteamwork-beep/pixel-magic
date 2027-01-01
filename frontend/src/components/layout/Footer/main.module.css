@@ -3,8 +3,8 @@
   margin-top: var(--section-space);
   overflow: hidden;
   background:
-    radial-gradient(120% 70% at 50% 100%, color-mix(in srgb, var(--primary) 42%, transparent), transparent 75%),
-    linear-gradient(to bottom, transparent 20%, color-mix(in srgb, var(--primary) 14%, transparent));
+    radial-gradient(120% 70% at 50% 100%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 75%),
+    linear-gradient(to bottom, transparent 20%, color-mix(in srgb, var(--primary) 10%, transparent));
 }
 
 .top {
@@ -160,8 +160,8 @@
   letter-spacing: var(--editorial-tracking);
   background-image: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--primary) 20%, transparent) 15%,
-    color-mix(in srgb, var(--primary) 55%, var(--foreground))
+    color-mix(in srgb, var(--accent) 20%, transparent) 15%,
+    color-mix(in srgb, var(--accent) 55%, var(--foreground))
   );
 }
 

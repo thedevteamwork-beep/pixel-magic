@@ -9,8 +9,8 @@
   border-radius: var(--radius-panel);
   background: radial-gradient(
     120% 120% at 100% 0%,
-    color-mix(in srgb, var(--art-plum) 85%, var(--surface)) 0%,
-    color-mix(in srgb, var(--art-plum) 35%, var(--surface)) 45%,
+    color-mix(in srgb, var(--accent) 19%, var(--surface)) 0%,
+    color-mix(in srgb, var(--accent) 7%, var(--surface)) 45%,
     var(--surface) 100%
   );
 }

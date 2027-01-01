@@ -90,7 +90,7 @@ export const paletteOptions: readonly {
     value: "cool",
     label: "Cool & understated",
     instruction: "Favor a cool palette of soft sage, muted violet and deep green.",
-    swatches: ["var(--art-sage)", "var(--violet-400)", "var(--art-forest)"],
+    swatches: ["var(--art-sage)", "var(--art-violet)", "var(--art-forest)"],
   },
   {
     value: "earthy",

@@ -1,21 +1,41 @@
 /* Single source of truth. Change the semantic brand tokens to recolor
  * buttons, links, focus rings, active states and banners together. */
 :root {
-  --black-950: #0b0e0b;
-  --black-900: #11150f;
-  --gray-850: #171c15;
-  --gray-800: #222920;
-  --gray-400: #c0c7ba;
-  --gray-500: #9ba493;
-  --white-50: #f3f5ed;
+  --black-950: #101116;
+  --black-900: #1a1b23;
+  --gray-850: #22242d;
+  --gray-800: #2b2e39;
+  --gray-400: #c7c8d2;
+  --gray-500: #a5a7b3;
+  --white-50: #f5f2ee;
   --white: #ffffff;
-  --ink-900: #1b2514;
-  --violet-400: #a083f6;
-  --lime-400: #d0f87b;
+  --ink-900: #221510;
+  --apricot-400: #ffb38a;
+  --jade-400: #65ddb6;
 
-  --primary: var(--lime-400);
+  --primary: var(--apricot-400);
   --primary-foreground: var(--ink-900);
   --primary-hover: color-mix(in srgb, var(--primary) 82%, var(--white));
+  --primary-gradient: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--primary) 62%, var(--white)),
+    var(--primary) 54%,
+    color-mix(in srgb, var(--primary) 88%, var(--primary-foreground))
+  );
+  --primary-gradient-hover: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--primary) 44%, var(--white)),
+    var(--primary-hover) 54%,
+    var(--primary)
+  );
+  --primary-action-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--white) 48%, transparent),
+    0 8px 22px -10px color-mix(in srgb, var(--primary) 55%, transparent);
+  --primary-action-shadow-hover:
+    inset 0 1px 0 color-mix(in srgb, var(--white) 60%, transparent),
+    0 11px 26px -11px color-mix(in srgb, var(--primary) 72%, transparent);
+  --accent: var(--jade-400);
+  --accent-foreground: #0c2921;
   --secondary: var(--white-50);
   --secondary-foreground: var(--ink-900);
   --secondary-hover: color-mix(in srgb, var(--secondary) 85%, transparent);
@@ -29,21 +49,22 @@
   --border-strong: color-mix(in srgb, var(--foreground) 23%, transparent);
   --overlay-hover: color-mix(in srgb, var(--foreground) 6%, transparent);
   --promo-from: color-mix(in srgb, var(--primary) 12%, var(--background));
-  --promo-to: color-mix(in srgb, var(--primary) 40%, var(--background));
+  --promo-to: color-mix(in srgb, var(--accent) 26%, var(--background));
 
   --on-media: var(--white);
-  --on-media-muted: #e0e7dc;
-  --media-ink: #071009;
+  --on-media-muted: #e7e5e2;
+  --media-ink: #0b0e13;
   --art-paper: #eeeae0;
   --art-ink: #243421;
   --art-forest: #173e31;
   --art-plum: #442e44;
   --art-peach: #f1c7b5;
   --art-sage: #d5dfca;
+  --art-violet: #a083f6;
   --shadow-color: #000000;
   --danger: #ffaaa0;
   --danger-surface: color-mix(in srgb, var(--danger) 7%, var(--surface));
-  --success: var(--primary);
+  --success: var(--accent);
 
   --font-editorial: var(--font-instrument-serif), Georgia, "Times New Roman", serif;
   /* Instrument Serif is narrow: the tight tracking of the headings around it would run its words together. */

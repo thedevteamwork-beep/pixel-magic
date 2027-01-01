@@ -9,7 +9,8 @@ const baseClasses =
   "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:pointer-events-none disabled:opacity-50";
 
 const variantClasses: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-primary-foreground hover:bg-primary-hover",
+  primary:
+    "primary-action motion-safe:transition-[translate,box-shadow] motion-safe:hover:-translate-y-px motion-safe:active:translate-y-0",
   secondary: "bg-secondary text-secondary-foreground hover:bg-secondary-hover",
   ghost: "text-foreground hover:bg-overlay-hover",
   outline: "border border-border-strong text-foreground hover:bg-overlay-hover",

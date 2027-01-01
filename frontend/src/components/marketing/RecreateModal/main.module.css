@@ -201,6 +201,7 @@
 }
 
 .recreate {
+  composes: primary-action from global;
   display: inline-flex;
   flex: 1;
   align-items: center;
@@ -210,16 +211,9 @@
   padding: 0 20px;
   border: 0;
   border-radius: 14px;
-  box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--shadow-color) 18%, transparent);
-  background: var(--primary);
-  color: var(--primary-foreground);
   font-size: var(--fs-lg);
   font-weight: 700;
-  transition: background 0.2s;
-}
-
-.recreate:hover:enabled {
-  background: var(--primary-hover);
+  transition: box-shadow 0.2s;
 }
 
 .recreate:focus-visible {
@@ -227,9 +221,7 @@
   outline-offset: 2px;
 }
 
-/* Disabled only for what a click can't fix: neutral, never a see-through lime. */
 .recreate:disabled {
-  box-shadow: none;
   background: var(--overlay-hover);
   color: var(--muted);
   cursor: not-allowed;

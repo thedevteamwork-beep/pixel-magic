@@ -17,6 +17,6 @@
   place-items: center;
   transform: rotate(-9deg);
   border-radius: 8px;
-  background: var(--primary);
+  background: var(--primary-gradient);
   color: var(--primary-foreground);
 }

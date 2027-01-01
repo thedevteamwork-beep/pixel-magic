@@ -312,13 +312,9 @@
 }
 
 .signup {
-  color: var(--primary-foreground);
-  background: var(--primary);
+  composes: primary-action from global;
   cursor: pointer;
-}
-
-.signup:hover {
-  background: var(--primary-hover);
+  transition: box-shadow 0.16s;
 }
 
 .account {

@@ -20,9 +20,7 @@ type GenerateButtonProps = {
 };
 
 /**
- * The composer's primary action: "Generate" over "✦ N credits", tall like the Image studio's. It stays lime and
- * clickable while only the product is missing (a click asks for it); it is disabled, in grey, only for what a click
- * can't fix.
+ * Displays "Generate" over the credit price. When the product is missing, clicking prompts the user to add it.
  */
 export function GenerateButton({
   credits,

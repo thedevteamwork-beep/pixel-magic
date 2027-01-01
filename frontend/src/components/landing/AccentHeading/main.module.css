@@ -7,7 +7,7 @@
 }
 
 .accent {
-  color: var(--primary);
+  color: var(--accent);
   font-family: var(--font-editorial);
   font-size: 1.08em;
   font-style: italic;
