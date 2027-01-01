@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   title: "AI Image Generator & Editor",
   alternates: { canonical: "/image" },
   description:
-    "A little idea. Your way. Create images, guide them with references and creative direction, in Pixel Magic’s image studio.",
+    "A little idea. Your way. Create images, guide them with references and creative direction, in openmatte’s image studio.",
 };
 
 type ImageSearchParams = Promise<Record<string, string | string[] | undefined>>;

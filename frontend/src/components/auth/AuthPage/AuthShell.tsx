@@ -121,7 +121,7 @@ export function AuthShell({ mode, children }: AuthShellProps) {
               Everything in between.
             </p>
             <span className={styles.edition}>
-              THE PIXEL MAGIC EDIT
+              The openmatte edit
               <br />
               <span>Made for your imagination.</span>
             </span>
@@ -131,7 +131,7 @@ export function AuthShell({ mode, children }: AuthShellProps) {
 
       <footer className={styles.footer}>
         <span>A little idea. A whole lot of possibility.</span>
-        <span>Pixel Magic · For curious minds.</span>
+        <span>openmatte · For curious minds.</span>
       </footer>
     </div>
   );

@@ -7,7 +7,7 @@ import { ESTIMATE_PROMPT, placeholderUploadId } from "@/lib/generate/estimate";
 const SHAPE_FIELDS = ["aspect_ratio", "image_size"];
 const COUNT_FIELDS = ["num_images"];
 const FALLBACK_PROMPT_LIMIT = 2000;
-const FALLBACK_PRESENTATION: ModelPresentation = { maker: "Pixel Magic", symbol: "✦" };
+const FALLBACK_PRESENTATION: ModelPresentation = { maker: "openmatte", symbol: "✦" };
 
 type StringField = Extract<FieldSchema, { type: "string" }>;
 type IntegerField = Extract<FieldSchema, { type: "integer" }>;

@@ -5,6 +5,7 @@ import {
   costLabel,
   costRows,
   creditLabel,
+  formatPlanDescription,
   monthlyAmount,
   perCreditLabel,
   planExamples,
@@ -47,6 +48,11 @@ const starterM = plan({ name: "starter_m", priority: 1, interval: "monthly", amo
 const starterY = plan({ name: "starter_y", priority: 1, interval: "yearly", amount: "96.00" });
 const maxM = plan({ name: "max_m", priority: 3, interval: "monthly", amount: "49.00" });
 const maxY = plan({ name: "max_y", priority: 3, interval: "yearly", amount: "504.00" });
+
+it("displays the site brand in catalog descriptions", () => {
+  expect(formatPlanDescription("Try Pixel Magic for free")).toBe("Try openmatte for free");
+  expect(formatPlanDescription("For regular creators")).toBe("For regular creators");
+});
 
 describe("monthlyAmount", () => {
   it("keeps a monthly price", () => {

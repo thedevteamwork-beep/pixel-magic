@@ -1,6 +1,7 @@
 import { Sparkles } from "lucide-react";
 import type { Plan } from "@/lib/api/billingTypes";
 import type { CheckoutSummary } from "@/lib/billing/checkoutSummary";
+import { formatPlanDescription } from "@/lib/billing/pricing";
 import { Skeleton } from "@/ui/Skeleton";
 import styles from "./main.module.css";
 
@@ -28,7 +29,7 @@ export function OrderSummary({ plan, summary }: OrderSummaryProps) {
         ) : (
           <Skeleton className="h-8 w-48" />
         )}
-        {plan?.description && <p className={styles.planDescription}>{plan.description}</p>}
+        {plan?.description && <p className={styles.planDescription}>{formatPlanDescription(plan.description)}</p>}
       </div>
 
       <dl className={styles.totals}>

@@ -111,9 +111,9 @@ export const footerContent: {
       ],
     },
   ],
-  wordmark: { title: "pixel", accent: "magic" },
+  wordmark: { title: "open", accent: "matte" },
   // Fixed string: reading the date at render time would make the page dynamic.
-  copyright: "© 2026 Pixel Magic",
+  copyright: "© 2026 openmatte",
   credits: {
     title: "Preview imagery credits",
     source: { label: "Pexels", href: "https://www.pexels.com" },

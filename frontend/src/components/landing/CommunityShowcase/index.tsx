@@ -27,7 +27,7 @@ export function CommunityShowcase() {
         maxHeight={communitySection.fadeHeight}
         action={<ActionPill onClick={() => setExpanded(true)}>{communitySection.cta}</ActionPill>}
       >
-        <TemplateGrid items={shown} label="Pictures made with Pixel Magic" fullImages />
+        <TemplateGrid items={shown} label="Pictures made with openmatte" fullImages />
       </FadeEnding>
     </section>
   );

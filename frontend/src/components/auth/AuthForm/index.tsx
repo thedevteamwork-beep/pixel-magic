@@ -557,7 +557,7 @@ export function AuthForm({ mode, next, failed, enabled, reason, onSignedIn, onMo
       <p className={styles.switch}>
         {mode === "sign-in" ? (
           <>
-            New to Pixel Magic?{" "}
+            New to openmatte?{" "}
             {switchTo(
               "sign-up",
               <>

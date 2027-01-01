@@ -17,7 +17,7 @@ export function ReelDialog({ open, sceneIndex, autoPlay, onSelect, onClose }: Re
   const media = templateAsset(scene.asset);
 
   return (
-    <Modal open={open} onClose={onClose} title="Pixel Magic / The showreel">
+    <Modal open={open} onClose={onClose} title="openmatte / The showreel">
       {open && (
         <>
           <video

@@ -176,7 +176,7 @@ export function closestAspectRatio(width: number, height: number, options: reado
 
 /** File name for a downloaded video. */
 export function downloadName(item: Pick<VideoResult, "id">) {
-  return `pixel-magic-video-${item.id.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 24)}.mp4`;
+  return `openmatte-video-${item.id.replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 24)}.mp4`;
 }
 
 /** A shot can be rendered again in 1080p when it is smaller and its model offers 1080p. */

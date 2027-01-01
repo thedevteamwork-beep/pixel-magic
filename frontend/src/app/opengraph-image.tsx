@@ -1,10 +1,10 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "Pixel Magic — AI image and video studio";
+export const alt = "openmatte — AI image and video studio";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-/** The preview picture shown when a Pixel Magic link is shared. It covers every page without its own. */
+/** The preview picture shown when a link is shared. It covers every page without its own. */
 export default function OpenGraphImage() {
   return new ImageResponse(
     <div
@@ -19,7 +19,7 @@ export default function OpenGraphImage() {
         background: "linear-gradient(135deg, #0b0b12 0%, #1b1240 55%, #3b1d6e 100%)",
       }}
     >
-      <div style={{ fontSize: 34, opacity: 0.8, display: "flex" }}>Pixel Magic</div>
+      <div style={{ fontSize: 34, opacity: 0.8, display: "flex" }}>openmatte</div>
       <div style={{ fontSize: 84, fontWeight: 700, lineHeight: 1.05, marginTop: 24, display: "flex" }}>
         AI Image &amp; Video Studio
       </div>

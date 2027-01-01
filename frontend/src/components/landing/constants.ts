@@ -519,7 +519,7 @@ export const heroChapters: readonly HeroChapter[] = [
 ];
 
 export const heroCopy = {
-  signature: "Pixel Magic / The original edit",
+  signature: "openmatte / The original edit",
   edition: "Curated · Vol. 01",
   category: "One creative studio for images, video and campaigns.",
   caption: "A little perspective changes everything.",
@@ -802,7 +802,7 @@ export const modelRails: readonly { id: string; label: string; models: readonly 
 
 /** 8 · Community gallery. */
 export const communitySection = {
-  eyebrow: "Made with Pixel Magic",
+  eyebrow: "Made with openmatte",
   heading: { title: "Ideas made to", accent: "stop the scroll." } satisfies AccentTitle,
   description: "Open any piece to make your own version.",
   previewCount: 22,

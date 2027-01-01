@@ -57,7 +57,8 @@ export function Footer() {
         </div>
 
         <p className={styles.wordmark} aria-hidden="true">
-          <span>{wordmark.title}</span> <em>{wordmark.accent}</em>
+          <span>{wordmark.title}</span>
+          <em>{wordmark.accent}</em>
         </p>
       </div>
     </footer>

@@ -60,5 +60,5 @@ const EXTENSIONS: Record<string, string> = { "image/png": "png", "image/jpeg": "
 
 export function downloadName(item: Pick<ImageResult, "jobId" | "id" | "mimeType">): string {
   const index = item.id.split(":").at(-1) ?? "0";
-  return `pixel-magic-${item.jobId.slice(0, 8)}-${Number(index) + 1}.${EXTENSIONS[item.mimeType] ?? "jpg"}`;
+  return `openmatte-${item.jobId.slice(0, 8)}-${Number(index) + 1}.${EXTENSIONS[item.mimeType] ?? "jpg"}`;
 }

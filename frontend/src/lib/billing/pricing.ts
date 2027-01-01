@@ -7,6 +7,10 @@ export type ExampleModel = { key: string; noun: string };
 /** One line of the "What each generation costs" table. */
 export type CostRow = { key: string; name: string; label: string };
 
+export function formatPlanDescription(description: string): string {
+  return description.replace(/\bPixel Magic\b/gi, "openmatte");
+}
+
 function toCents(amount: string): number {
   return Math.round(Number(amount) * 100);
 }

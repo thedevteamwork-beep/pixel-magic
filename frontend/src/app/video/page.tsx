@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   title: "AI Video Generator",
   alternates: { canonical: "/video" },
   description:
-    "Direct your next shot. Turn a prompt or a still into motion, choose the camera move, and compare takes in Pixel Magic’s video studio.",
+    "Direct your next shot. Turn a prompt or a still into motion, choose the camera move, and compare takes in openmatte’s video studio.",
 };
 
 type VideoSearchParams = Promise<Record<string, string | string[] | undefined>>;

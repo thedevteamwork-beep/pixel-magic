@@ -30,28 +30,28 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 const websiteStructuredData = {
   "@context": "https://schema.org",
   "@type": "WebSite",
-  name: "Pixel Magic",
+  name: "openmatte",
   url: siteUrl,
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Pixel Magic | AI Image & Video Studio",
-    template: "%s — Pixel Magic",
+    default: "openmatte | AI Image & Video Studio",
+    template: "%s — openmatte",
   },
   description:
     "Create AI images and videos in one studio. Generate from prompts, animate stills, upscale images, build consistent AI characters, and make product ads.",
   openGraph: {
-    title: "Pixel Magic | AI Image & Video Studio",
+    title: "openmatte | AI Image & Video Studio",
     description:
       "Create AI images and videos in one studio. Generate from prompts, animate stills, upscale images, build consistent AI characters, and make product ads.",
     type: "website",
-    siteName: "Pixel Magic",
+    siteName: "openmatte",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Pixel Magic | AI Image & Video Studio",
+    title: "openmatte | AI Image & Video Studio",
     description:
       "Create AI images and videos in one studio. Generate from prompts, animate stills, upscale images, build consistent AI characters, and make product ads.",
   },

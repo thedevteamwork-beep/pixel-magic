@@ -11,7 +11,7 @@ const cases: [string, string][] = [
   ["ADDON_NOT_AVAILABLE", "That option isn't available any more."],
   ["NO_SCHEDULED_CHANGE", "There's no scheduled change to undo."],
   ["VALIDATION_FAILED", "server text"],
-  ["NETWORK_ERROR", "Can't reach Pixel Magic. Check your connection and try again."],
+  ["NETWORK_ERROR", "Can't reach openmatte. Check your connection and try again."],
   ["SOMETHING_ELSE", "Something went wrong. Try again."],
 ];
 

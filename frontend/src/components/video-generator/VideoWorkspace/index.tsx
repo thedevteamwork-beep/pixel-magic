@@ -1171,7 +1171,7 @@ function VideoStudio({
           event.preventDefault();
       }}
     >
-      <h1 className={styles.srOnly}>Pixel Magic video studio</h1>
+      <h1 className={styles.srOnly}>openmatte video studio</h1>
 
       <div ref={formWrapRef} className={styles.panelWrap}>
         <DirectorPanel

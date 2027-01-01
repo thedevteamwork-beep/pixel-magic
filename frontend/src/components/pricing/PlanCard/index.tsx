@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import type { Account, Plan } from "@/lib/api/billingTypes";
 import { formatMoney } from "@/lib/billing/money";
-import { compareAtMonthlyAmount, monthlyAmount, type PlanExample } from "@/lib/billing/pricing";
+import { compareAtMonthlyAmount, formatPlanDescription, monthlyAmount, type PlanExample } from "@/lib/billing/pricing";
 import { Button } from "@/ui/Button";
 import { Icon } from "@/ui/Icon";
 import { ConfirmChange } from "../ConfirmChange";
@@ -69,7 +69,7 @@ export function PlanCard({
   return (
     <li className={styles.card} data-current={isCurrent}>
       <h3 className={styles.name}>{plan.display}</h3>
-      {plan.description && <p className={styles.description}>{plan.description}</p>}
+      {plan.description && <p className={styles.description}>{formatPlanDescription(plan.description)}</p>}
       <p className={styles.credits}>
         <strong>{plan.credits.toLocaleString("en-US")} credits</strong>/month
       </p>

@@ -22,7 +22,7 @@ export function billingErrorMessage(error: unknown): string {
     case "VALIDATION_FAILED":
       return error.message;
     case "NETWORK_ERROR":
-      return "Can't reach Pixel Magic. Check your connection and try again.";
+      return "Can't reach openmatte. Check your connection and try again.";
     default:
       return FALLBACK;
   }

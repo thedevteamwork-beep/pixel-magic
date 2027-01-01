@@ -714,7 +714,7 @@ export function ImageWorkspace({
       data-creative-open={creativeOpen && !compactPanel}
       style={{ "--image-dock-height": `${dockHeight}px` } as CSSProperties}
     >
-      <h1 className={styles.srOnly}>Pixel Magic image studio</h1>
+      <h1 className={styles.srOnly}>openmatte image studio</h1>
       <div className={styles.mainColumn}>
         <section ref={resultsRef} className={styles.results} aria-label="Image canvas">
           <ImageResults

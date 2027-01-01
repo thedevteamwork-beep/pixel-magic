@@ -3,7 +3,7 @@ import { AuthPage, type AuthSearchParams } from "@/components/auth/AuthPage";
 
 export const metadata: Metadata = {
   title: "Log in",
-  description: "Welcome back to your creative space. Log in to Pixel Magic and pick up where inspiration left off.",
+  description: "Welcome back to your creative space. Log in to openmatte and pick up where inspiration left off.",
   robots: { index: false, follow: false },
 };
 

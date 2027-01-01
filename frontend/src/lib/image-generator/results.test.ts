@@ -59,6 +59,6 @@ describe("image job results", () => {
     const [a, b] = jobToResults(completed, models);
     expect(urlExpired(a, Date.parse("2026-11-15T10:58:30.000Z"))).toBe(false);
     expect(urlExpired(a, Date.parse("2026-11-15T10:59:30.000Z"))).toBe(true);
-    expect(downloadName(b)).toBe("pixel-magic-12345678-2.png");
+    expect(downloadName(b)).toBe("openmatte-12345678-2.png");
   });
 });
