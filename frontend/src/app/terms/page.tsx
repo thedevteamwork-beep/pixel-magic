@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import { PolicyPage } from "@/components/legal/PolicyPage";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = { title: "Terms & Conditions", alternates: { canonical: "/terms" } };
+export const metadata: Metadata = pageMetadata({
+  title: "Terms & Conditions",
+  path: "/terms",
+  description:
+    "The terms for using openmatte: your account, acceptable use, rights in your content and results, and how plans, credits and billing work.",
+});
 
 export default function TermsPage() {
   return (

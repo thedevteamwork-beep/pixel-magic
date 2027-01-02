@@ -3,13 +3,14 @@ import { Suspense } from "react";
 import { ImageWorkspace } from "@/components/image-generator";
 import { ImageSkeleton } from "@/components/image-generator/ImageSkeleton";
 import { imageInspirations } from "@/components/image-generator/constants";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "AI Image Generator & Editor",
-  alternates: { canonical: "/image" },
+  path: "/image",
   description:
-    "A little idea. Your way. Create images, guide them with references and creative direction, in openmatte’s image studio.",
-};
+    "Create and edit AI images from a text prompt with models like GPT Image, Nano Banana, FLUX and Seedream. Add reference images to guide the look.",
+});
 
 type ImageSearchParams = Promise<Record<string, string | string[] | undefined>>;
 

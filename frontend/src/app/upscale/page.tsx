@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { UpscaleSkeleton } from "@/components/image-upscaler/UpscaleSkeleton";
 import { UpscaleWorkspace } from "@/components/image-upscaler/UpscaleWorkspace";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "AI Image Upscaler",
-  alternates: { canonical: "/upscale" },
+  path: "/upscale",
   description:
     "Upscale your images with Topaz, SeedVR2, Recraft and Ideogram: sharper detail at up to 10× the size, compared side by side.",
-};
+});
 
 export default function UpscalePage({ searchParams }: PageProps<"/upscale">) {
   return (

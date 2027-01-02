@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- The header logo mark (components/layout/Logo): the lightning bolt on the tilted apricot tile. -->
+  <defs>
+    <linearGradient id="tile" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#ffd0b7" />
+      <stop offset="0.54" stop-color="#ffb38a" />
+      <stop offset="1" stop-color="#e4a07b" />
+    </linearGradient>
+  </defs>
+  <g transform="rotate(-9 24 24)">
+    <rect x="6" y="4" width="36" height="40" rx="9" fill="url(#tile)" />
+    <path
+      transform="translate(9 9) scale(1.25)"
+      d="M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z"
+      fill="#221510"
+      stroke="#221510"
+      stroke-width="1.2"
+      stroke-linejoin="round"
+    />
+  </g>
+</svg>

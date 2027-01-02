@@ -3,12 +3,14 @@ import { Suspense } from "react";
 import { MarketingSkeleton } from "@/components/marketing/MarketingSkeleton";
 import { MarketingWorkspace } from "@/components/marketing/MarketingWorkspace";
 import { isSampleMode } from "@/lib/marketing/samples";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "AI Product Video Ad Maker",
-  alternates: { canonical: "/marketing" },
-  description: "Turn any product into a short video ad: pick a template, add your product, and generate.",
-};
+  path: "/marketing",
+  description:
+    "Turn any product into a short AI video ad: pick an ad template, add a photo of your product, and generate a ready-to-post clip.",
+});
 
 export default function MarketingPage({ searchParams }: PageProps<"/marketing">) {
   return (

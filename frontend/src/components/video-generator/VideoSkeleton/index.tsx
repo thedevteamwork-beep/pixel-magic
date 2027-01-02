@@ -5,7 +5,7 @@ import styles from "./main.module.css";
 export function VideoSkeleton() {
   return (
     <div className={styles.page} role="status" aria-label="Opening your video studio">
-      <h1 className={styles.srOnly}>Pixel Magic video studio</h1>
+      <h1 className={styles.srOnly}>openmatte video studio</h1>
       <div className={styles.panel}>
         <Skeleton className={styles.fieldTall} />
         <Skeleton className={styles.label} />

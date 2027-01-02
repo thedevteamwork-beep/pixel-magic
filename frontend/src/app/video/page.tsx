@@ -5,13 +5,14 @@ import { VideoWorkspace } from "@/components/video-generator/VideoWorkspace";
 import { discoveryTemplates } from "@/components/landing/constants";
 import { landingAssets } from "@/constants/landing-media";
 import { DEFAULT_VIDEO_MODEL, videoInspirations } from "@/components/video-generator/constants";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "AI Video Generator",
-  alternates: { canonical: "/video" },
+  path: "/video",
   description:
-    "Direct your next shot. Turn a prompt or a still into motion, choose the camera move, and compare takes in openmatte’s video studio.",
-};
+    "Turn a text prompt or a still image into an AI video with models like Kling, Veo and Seedance. Choose the camera move and compare takes.",
+});
 
 type VideoSearchParams = Promise<Record<string, string | string[] | undefined>>;
 

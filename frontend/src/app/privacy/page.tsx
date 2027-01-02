@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import { PolicyPage } from "@/components/legal/PolicyPage";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = { title: "Privacy Policy", alternates: { canonical: "/privacy" } };
+export const metadata: Metadata = pageMetadata({
+  title: "Privacy Policy",
+  path: "/privacy",
+  description:
+    "How openmatte handles your account details, prompts, uploads and generated results, which providers help run the service, and your choices.",
+});
 
 export default function PrivacyPage() {
   return (

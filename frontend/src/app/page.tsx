@@ -9,9 +9,11 @@ import { MarketingShowcase } from "@/components/landing/MarketingShowcase";
 import { ModelMarquee } from "@/components/landing/ModelMarquee";
 import { StudioCarousel } from "@/components/landing/StudioCarousel";
 import { DiscoveryGallery } from "@/components/landing/TemplateDiscovery";
+import { HOME_TITLE, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
+  openGraph: { title: HOME_TITLE, description: SITE_DESCRIPTION, url: "/", type: "website", siteName: SITE_NAME },
 };
 
 /**

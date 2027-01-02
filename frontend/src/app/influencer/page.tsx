@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { InfluencerSkeleton } from "@/components/ai-influencer/InfluencerSkeleton";
 import { InfluencerWorkspace } from "@/components/ai-influencer/InfluencerWorkspace";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "AI Influencer Generator",
-  alternates: { canonical: "/influencer" },
+  path: "/influencer",
   description:
     "Design a consistent AI influencer: choose a look, shape every detail, and save your character for every campaign.",
-};
+});
 
 export default function InfluencerPage({ searchParams }: PageProps<"/influencer">) {
   return (

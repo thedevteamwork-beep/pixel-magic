@@ -43,7 +43,7 @@ export const CATALOG = {
     {
       name: "free",
       display: "Free",
-      description: "Try Pixel Magic for free",
+      description: "Try openmatte for free",
       priority: 0,
       interval: "monthly",
       amount: "0.00",

@@ -6,6 +6,7 @@ import { Header } from "@/components/layout/Header";
 import { LandingProvider } from "@/components/landing/LandingProvider";
 import { SiteChrome } from "@/components/layout/SiteChrome";
 import { OutOfCreditsProvider } from "@/components/pricing/OutOfCreditsDialog";
+import { HOME_TITLE, isIndexableDeploy, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo/metadata";
 import "./globals.css";
 
 const inter = Inter({
@@ -27,33 +28,57 @@ const instrumentSerif = Instrument_Serif({
 });
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-const websiteStructuredData = {
+const siteOrigin = new URL(siteUrl).origin;
+
+/** Who makes the site and what it is, for search engines. Keep it true to what the pages show. */
+const structuredData = {
   "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: "openmatte",
-  url: siteUrl,
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${siteOrigin}/#organization`,
+      name: SITE_NAME,
+      url: `${siteOrigin}/`,
+      logo: `${siteOrigin}/apple-icon.png`,
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${siteOrigin}/#website`,
+      name: SITE_NAME,
+      url: `${siteOrigin}/`,
+      publisher: { "@id": `${siteOrigin}/#organization` },
+    },
+    {
+      "@type": "WebApplication",
+      name: SITE_NAME,
+      url: `${siteOrigin}/`,
+      description: SITE_DESCRIPTION,
+      applicationCategory: "MultimediaApplication",
+      operatingSystem: "Any (web browser)",
+      publisher: { "@id": `${siteOrigin}/#organization` },
+    },
+  ],
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "openmatte | AI Image & Video Studio",
-    template: "%s — openmatte",
+    default: HOME_TITLE,
+    template: `%s — ${SITE_NAME}`,
   },
-  description:
-    "Create AI images and videos in one studio. Generate from prompts, animate stills, upscale images, build consistent AI characters, and make product ads.",
+  description: SITE_DESCRIPTION,
+  // Netlify deploy previews and branch deploys must not compete with the real site in search.
+  ...(isIndexableDeploy ? {} : { robots: { index: false, follow: false } }),
   openGraph: {
-    title: "openmatte | AI Image & Video Studio",
-    description:
-      "Create AI images and videos in one studio. Generate from prompts, animate stills, upscale images, build consistent AI characters, and make product ads.",
+    title: HOME_TITLE,
+    description: SITE_DESCRIPTION,
     type: "website",
-    siteName: "openmatte",
+    siteName: SITE_NAME,
   },
   twitter: {
     card: "summary_large_image",
-    title: "openmatte | AI Image & Video Studio",
-    description:
-      "Create AI images and videos in one studio. Generate from prompts, animate stills, upscale images, build consistent AI characters, and make product ads.",
+    title: HOME_TITLE,
+    description: SITE_DESCRIPTION,
   },
 };
 
@@ -78,7 +103,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col font-sans">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteStructuredData).replace(/</g, "\\u003c") }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, "\\u003c") }}
         />
         <LandingProvider>
           <a className="skip-link" href="#main-content">

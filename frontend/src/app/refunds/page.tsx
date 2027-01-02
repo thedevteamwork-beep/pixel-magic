@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import { PolicyPage } from "@/components/legal/PolicyPage";
+import { pageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = { title: "Refund Policy", alternates: { canonical: "/refunds" } };
+export const metadata: Metadata = pageMetadata({
+  title: "Refund Policy",
+  path: "/refunds",
+  description:
+    "How to cancel an openmatte subscription, request a refund for a subscription or credit pack, and what happens to your credits.",
+});
 
 export default function RefundPolicyPage() {
   return (
